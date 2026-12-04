@@ -10,7 +10,7 @@ const navFor = b => {
   const MY_TASKS = [`${b}/tasks`, 'My tasks', 'tasks', 'openTasks'];
   const ME = ['Me', [[`${b}/attendance`, 'My attendance', 'calendar'], [`${b}/salary`, 'My salary slips', 'rupee'], [`${b}/profile`, 'My profile', 'user']]];
   return {
-    'HR': [['HR', [HOME, [`${b}/team`, 'Employees', 'id'], [`${b}/team-attendance`, 'Team attendance', 'calendar'], [`${b}/salary-slips`, 'Salary slips', 'rupee'], MY_TASKS]], ME],
+    'HR': [['HR', [HOME, [`${b}/team`, 'Employees', 'id'], [`${b}/team-attendance`, 'Team attendance', 'calendar'], [`${b}/salary-slips`, 'Salary slips', 'rupee'], [`${b}/offer-letters`, 'Offer letter', 'mail'], MY_TASKS]], ME],
     'Developer': [['Work', [HOME, MY_TASKS]], ME],
     'Trainer': [['Work', [HOME, MY_TASKS]], ME],
     'Digital Marketing': [['Work', [HOME, [`${b}/campaigns`, 'Campaigns', 'mega'], MY_TASKS]], ME],

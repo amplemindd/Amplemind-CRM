@@ -13,4 +13,5 @@ router.use('/employees', require('../utils/crud')('employees', {
 }));
 router.use('/attendance', require('./attendance'));
 router.use('/salary_slips', require('./salary'));
+router.use('/offer_letters', require('./offers'));
 module.exports = router;

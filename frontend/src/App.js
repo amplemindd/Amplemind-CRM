@@ -23,6 +23,7 @@ import Settings from './pages/admin/Settings';
 import QuotationForm from './pages/admin/QuotationForm';
 import Messages from './pages/admin/Messages';
 import EmployeeLogins from './pages/admin/EmployeeLogins';
+import OfferLetters from './pages/admin/OfferLetters';
 import SalarySlips from './pages/admin/SalarySlips';
 
 import EmployeeDashboard from './pages/employee/Dashboard';
@@ -60,6 +61,7 @@ export default function App() {
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="employee-logins" element={<EmployeeLogins />} />
         <Route path="salary-slips" element={<SalarySlips />} />
+        <Route path="offer-letters" element={<OfferLetters />} />
         <Route path="customers" element={<Customers />} />
         <Route path="pipeline" element={<Pipeline />} />
         <Route path="followups" element={<Followups />} />
@@ -93,6 +95,7 @@ export default function App() {
         <Route path="team" element={<OnlyDept dept="HR"><Employees base="hr/employees" /></OnlyDept>} />
         <Route path="team-attendance" element={<OnlyDept dept="HR"><Attendance base="hr/attendance" /></OnlyDept>} />
         <Route path="salary-slips" element={<OnlyDept dept="HR"><SalarySlips base="hr/salary_slips" /></OnlyDept>} />
+        <Route path="offer-letters" element={<OnlyDept dept="HR"><OfferLetters base="hr/offer_letters" /></OnlyDept>} />
         <Route path="campaigns" element={<OnlyDept dept="Digital Marketing"><Campaigns base="dm/campaigns" /></OnlyDept>} />
         <Route path="*" element={<ToHome />} />
       </Route>

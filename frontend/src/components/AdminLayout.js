@@ -9,7 +9,7 @@ const NAV = [
     ['/admin/quotations', 'Quotations', 'file'], ['/admin/payments', 'Payments', 'wallet', 'paymentReminders'], ['/admin/payment-history', 'Payment history', 'clock'],
     ['/admin/employees', 'Employees', 'id'], ['/admin/followups', 'Follow-ups', 'bell', 'followups'], ['/admin/pipeline', 'Pipeline', 'columns'],
     ['/admin/tasks', 'Tasks', 'tasks', 'tasksDone'], ['/admin/analytics', 'Analytics', 'chart'],
-    ['/admin/salary-slips', 'Salary slips', 'rupee']]],
+    ['/admin/salary-slips', 'Salary slips', 'rupee'], ['/admin/offer-letters', 'Offer letter', 'mail']]],
   ['Employee Login', [['/admin/employee-logins', 'Employee logins', 'key']]],
   ['Admin Login', [['/admin/settings', 'Admin login', 'shield']]],
 ];

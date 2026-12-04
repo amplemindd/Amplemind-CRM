@@ -42,6 +42,7 @@ app.use('/api/tasks', ...admin, require('./routes/tasks'));
 app.use('/api/campaigns', ...admin, require('./routes/campaigns'));
 app.use('/api/attendance', ...admin, require('./routes/attendance'));
 app.use('/api/salary_slips', ...admin, require('./routes/salary'));
+app.use('/api/offer_letters', ...admin, require('./routes/offers'));
 app.use('/api/announcements', ...admin, require('./routes/announcements'));
 app.use('/api/messages', ...admin, require('./routes/messages'));
 app.use('/api/notifications', ...admin, require('./routes/notifications'));

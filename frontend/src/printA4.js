@@ -212,3 +212,70 @@ export const printSalarySlip = r => {
   </div>`;
   printA4(html, `Salary slip ${month} - ${r.employee || ''}`.trim(), SCSS);
 };
+
+// ---------- Offer letter ----------
+const OCSS = SCSS + `
+  .sheet{padding:7mm 16mm}
+  .olh{display:flex;justify-content:space-between;align-items:flex-end;margin:3mm 0 2mm}
+  .olh h1{margin:0;font-size:22px;letter-spacing:2px;color:#2f7d1c}
+  .olh .m{text-align:right;font-size:11.5px;line-height:1.5;color:#2b3b34}
+  .olb{font-size:11.7px;line-height:1.45;color:#1f2d27}
+  .olb p{margin:0 0 2mm}
+  .olb .to b{font-size:12.8px}
+  .olb .sub{margin:2.5mm 0 2mm;font-weight:700;font-size:12.8px}
+  .ot{width:100%;border-collapse:collapse;margin:2mm 0 3mm;font-size:11.6px}
+  .ot td{border:1px solid #dfe6e1;padding:1.2mm 3mm;vertical-align:top}
+  .ot td:first-child{width:34%;background:#f2f6f3;color:#4a5a52;font-weight:600}
+  .ot td b{color:#10241d}.ot small{color:#5a6a62}
+  .olb ol{margin:0 0 2mm;padding-left:5mm;font-size:11.2px}.olb li{margin-bottom:.6mm}
+  .sg2{margin-top:4mm}
+  .sg2 .hs .sig{height:11mm;font-size:23px}
+  .sg2 .st img{width:23mm;height:23mm}
+  .sg2 .cap{padding-top:1.2mm;font-size:11px}
+  .acc{margin-top:3mm;border:1px dashed #b8c7be;padding:2.2mm 4mm;font-size:11px;page-break-inside:avoid}
+  .acc .row{display:flex;gap:10mm;margin-top:5mm}.acc .row div{flex:1;border-top:1px solid #10241d;padding-top:1mm;font-size:10.5px;color:#4a5a52}
+  .sheet .ft{margin-top:auto;padding:3mm 0}
+`;
+
+export const printOfferLetter = r => {
+  const hr = String(r.hr_name || '').trim();
+  const ref = 'OL-' + String(r.id || '').padStart(3, '0');
+  const per = r.salary_type === 'Per year' ? 'per annum' : 'per month';
+  const sal = Number(r.salary) || 0;
+  const row = (k, v) => (v ? `<tr><td>${esc(k)}</td><td>${v}</td></tr>` : '');
+  const html = `<div class="sheet">
+    <div class="top"><div class="lg"><div class="bd"><img src="${LOGO}" alt="Logo"></div><div class="nm"><b>AMPLE<i>MIND</i></b><span>Technologies.Pvt.Ltd</span></div></div><div class="co"><b>${esc(COMPANY)}</b><span>${esc(EMAIL)}</span><span>${esc(WEBSITE)}</span></div></div>
+    <div class="olh"><h1>OFFER LETTER</h1><div class="m">Ref no: <b>${esc(ref)}</b><br>Date: <b>${esc(fmtDate(r.issue_date || new Date().toISOString()))}</b></div></div>
+    <div class="olb">
+      <p class="to">To,<br><b>${esc(r.candidate || '—')}</b>${r.address ? `<br>${nl(r.address)}` : ''}${r.phone ? `<br>Phone: ${esc(r.phone)}` : ''}${r.email ? `<br>Email: ${esc(r.email)}` : ''}</p>
+      <div class="sub">Subject: Offer of employment as ${esc(r.designation || '—')}</div>
+      <p>Dear ${esc(r.candidate || 'Candidate')},</p>
+      <p>We are pleased to offer you the position of <b>${esc(r.designation || '—')}</b>${r.department ? ` in the <b>${esc(r.department)}</b> department` : ''} at <b>${esc(COMPANY)}</b>. We were impressed with your skills and believe you will be a valuable member of our team. The terms of your employment are given below.</p>
+      <table class="ot">
+        ${row('Designation', `<b>${esc(r.designation || '—')}</b>`)}
+        ${row('Department', esc(r.department))}
+        ${row('Date of joining', r.joining_date ? `<b>${esc(fmtDate(r.joining_date))}</b>` : '')}
+        ${row('Work location', esc(r.work_location))}
+        ${sal ? row('Salary', `<b>${inr(sal)}</b> ${per}<br><small>${esc(rupeesInWords(sal))}</small>`) : ''}
+        ${row('Probation period', esc(r.probation))}
+        ${row('Working hours', esc(r.work_hours))}
+      </table>
+      <ol>
+        <li>This offer is subject to submission of your identity, address and educational documents on the date of joining.</li>
+        <li>Your employment will be governed by the policies and rules of the company as updated from time to time.</li>
+        <li>Either party may end the employment by giving notice as per company policy.</li>
+      </ol>
+      ${r.notes ? `<p>${nl(r.notes)}</p>` : ''}
+      <p>${r.valid_till ? `This offer is valid until <b>${esc(fmtDate(r.valid_till))}</b>. ` : ''}Please sign and return a copy of this letter as your acceptance. We look forward to welcoming you to the team.</p>
+      <p>Yours sincerely,</p>
+    </div>
+    <div class="sg2">
+      <div class="hs"><div class="sig">${hr ? esc(hr) : '&nbsp;'}</div><div class="cap">HR signature<small>${hr ? esc(hr) + ' (HR)' : 'Human Resources'}</small></div></div>
+      <div class="st"><img src="${STAMP}" alt="Company stamp"><div class="cap">For ${esc(COMPANY)}<small>Authorised signatory</small></div></div>
+    </div>
+    <div class="acc"><b>Acceptance:</b> I, ${esc(r.candidate || '__________')}, accept the above offer and will join on the stated date.
+      <div class="row"><div>Candidate signature</div><div>Date</div></div></div>
+    <div class="ft"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; ${esc(EMAIL)} &nbsp;|&nbsp; ${esc(WEBSITE)}<br>This is a computer generated offer letter</div>
+  </div>`;
+  printA4(html, `Offer letter - ${r.candidate || ''}`.trim(), OCSS);
+};
