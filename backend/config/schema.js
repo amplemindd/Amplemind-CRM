@@ -12,7 +12,7 @@ module.exports = {
               auto_reminder: 's', remind_before: 'i', repeat_days: 'i', last_reminded: 'd', method: 's' },
   payment_history: { payment_id: 'n', receipt_no: 's', client: 's', phone: 's', for_what: 's', method: 's', reference: 's', amount: 'n', paid_on: 'd' },
   employees: { name: 's', role: 's', phone: 's', email: 's', joined: 'd', address: 't', referred_by: 's', photo: 'l',
-               aadhaar: 's', aadhaar_photo: 'l', passbook_photo: 'l', address_proof: 'l', resume: 'l', offer_letter: 'l', bank: 's', bank_holder: 's', bank_name: 's', bank_account: 's', ifsc: 's', branch: 's', upi: 's', notes: 't',
+               aadhaar: 's', aadhaar_photo: 'l', signature: 'l', passbook_photo: 'l', address_proof: 'l', resume: 'l', offer_letter: 'l', bank: 's', bank_holder: 's', bank_name: 's', bank_account: 's', ifsc: 's', branch: 's', upi: 's', notes: 't',
                status: 's', username: 's', password_hash: 's', login_enabled: 'i', last_login: 'dt', department: 's' },
   tasks: { title: 's', description: 't', employee: 's', employee_id: 'i', priority: 's', deadline: 'd', deadline_time: 's', related: 's',
            status: 's', remark: 't', completed_at: 'dt' },
@@ -35,6 +35,6 @@ module.exports = {
   // Offer letters: HR / admin banate hain, PDF me company stamp + HR signature aata hai
   offer_letters: { candidate: 's', email: 's', phone: 's', address: 't', designation: 's', department: 's', joining_date: 'd', issue_date: 'd',
                    duration: 't', responsibilities: 't', exposure_title: 's', technologies: 't', salary: 'n', salary_type: 's', increment: 't', terms: 't',
-                   signatory: 's', signatory_title: 's', status: 's' },
+                   signatory: 's', signatory_title: 's', hr_name: 's', status: 's' },
   announcements: { title: 's', message: 't', posted_on: 'd' },
 };

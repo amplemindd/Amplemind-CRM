@@ -3,12 +3,14 @@ import { api } from '../../api';
 import Icon from '../../components/Icon';
 import PageHead from '../../components/PageHead';
 import { useUI } from '../../components/UI';
+import { loadHrSigs } from '../../hrSign';
 import { printSalarySlip } from '../../printA4';
 import { fmtDate, fmtMonth, inr } from '../../utils';
 
 export default function MySalary() {
   const ui = useUI();
   const [rows, setRows] = useState(null);
+  useEffect(() => { loadHrSigs('my'); }, []);
   useEffect(() => { api('GET', 'my/salary').then(setRows).catch(e => { setRows([]); ui.toast(e.message, 'err'); }); }, [ui]);
   return (
     <>

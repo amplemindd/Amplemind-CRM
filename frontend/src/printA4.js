@@ -1,6 +1,7 @@
 import { COMPANY, EMAIL, WEBSITE } from './config';
 import { CONTACT, LOGO } from './brand';
 import { SIGN, STAMP } from './stamp';
+import { HR_SIGS } from './hrSign';
 import { calcQuote, itemsOf } from './quote';
 import { fmtDate, fmtMonth, inr } from './utils';
 
@@ -251,7 +252,7 @@ export const printSalarySlip = r => {
       <div class="inw">Amount in words: <b>${esc(rupeesInWords(net))}</b></div>
       ${r.notes ? `<div class="nt"><h4>Notes</h4>${nl(r.notes)}</div>` : ''}
       <div class="sgn">
-        <div class="b"><div class="sig t">${hr ? esc(hr) : '&nbsp;'}</div><div class="cap">HR signature<small>${hr ? esc(hr) + ' (HR)' : 'Human Resources'}</small></div></div>
+        <div class="b"><div class="sig${HR_SIGS[hr] ? '' : ' t'}">${HR_SIGS[hr] ? `<img src="${HR_SIGS[hr]}" alt="HR signature">` : hr ? esc(hr) : '&nbsp;'}</div><div class="cap">HR signature<small>${hr ? esc(hr) + ' (HR)' : 'Human Resources'}</small></div></div>
         <div class="b"><div class="sig"><img src="${SIGN}" alt="Signature"></div><div class="cap">Authorised signatory<small>Sunny Mate, CEO &amp; Founder</small></div></div>
         <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
       </div>
@@ -287,6 +288,10 @@ const OCSS = SCSS + `
   .olbot .wr{font-family:'Times New Roman',Times,serif;font-size:12.6px;line-height:1.4}
   .olbot .wr img{width:32mm;display:block;margin-bottom:-1mm}
   .olbot .wr .sig{font-family:'Dancing Script','Brush Script MT',cursive;font-size:27px;font-weight:600;color:#1f3a9a;line-height:1.1;height:13mm;display:flex;align-items:flex-end}
+  .olbot .hrs{width:48mm;font-family:'Times New Roman',Times,serif;font-size:12.6px;line-height:1.4;text-align:center}
+  .olbot .hrs .si{height:15mm;display:flex;align-items:flex-end;justify-content:center}.olbot .hrs .si img{height:14mm;width:auto;max-width:100%;display:block}
+  .olbot .hrs .si.t{font-family:'Dancing Script','Brush Script MT',cursive;font-size:24px;font-weight:600;color:#1f3a9a}
+  .olbot .hrs .cp{border-top:1.4px solid #10241d;padding-top:1mm}
   .olbot .stp img{width:33mm;height:33mm;display:block}
   .olf{margin-top:6mm;border-top:2px solid #10241d;padding-top:2mm;text-align:center;font-size:10.5px;color:#2b3b34}
 `;
@@ -307,6 +312,8 @@ export const printOfferLetter = r => {
   const signName = String(r.signatory || '').trim();
   const signTitle = String(r.signatory_title || '').trim();
   const useImg = /sunny/i.test(signName);
+  const hrName = String(r.hr_name || '').trim();
+  const hrImg = HR_SIGS[hrName];
   const blank = '<span class="ln0"></span>';
   const body = `
     <div class="top"><div class="lg"><div class="bd"><img src="${LOGO}" alt="Logo"></div><div class="nm"><b>AMPLE<i>MIND</i></b><span>Technologies.Pvt.Ltd</span></div></div><div class="co"><b>${esc(COMPANY)}</b><span>${esc(EMAIL)}</span><span>${esc(WEBSITE)}</span></div></div>
@@ -333,6 +340,7 @@ export const printOfferLetter = r => {
         </div>
         <div class="olbot">
           <div class="wr">${useImg ? `<img src="${SIGN}" alt="Signature">` : `<div class="sig">${esc(signName)}</div>`}Warm Regards,<br><b>${esc(signName || '')}</b><br>${esc(signTitle || '')}<br><b>${short}</b></div>
+          ${hrName ? `<div class="hrs"><div class="si${hrImg ? '' : ' t'}">${hrImg ? `<img src="${hrImg}" alt="HR signature">` : esc(hrName)}</div><div class="cp"><b>${esc(hrName)}</b><br>HR, ${short}</div></div>` : ''}
           <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
         </div>
         <div class="olf"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; ${esc(EMAIL)} &nbsp;|&nbsp; ${esc(WEBSITE)}</div>

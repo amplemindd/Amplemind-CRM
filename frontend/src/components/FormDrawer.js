@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import Icon from './Icon';
 import FilePick from './FilePick';
+import SignaturePick from './SignaturePick';
 import ImagePick from './ImagePick';
 import { useUI } from './UI';
 
@@ -36,6 +37,8 @@ export default function FormDrawer({ resource, cfg, row, onClose, onSaved }) {
   const save = async () => {
     const req = cfg.required || [cfg.fields[0].name];
     const e = {}; req.forEach(k => { if (!String(vals[k] ?? '').trim()) e[k] = `${cfg.fields.find(f => f.name === k).label} is required`; });
+    // f.requiredIf(vals) = kisi condition me hi compulsory (e.g. HR department ka signature)
+    cfg.fields.filter(f => f.requiredIf && f.requiredIf(vals)).forEach(f => { if (!String(vals[f.name] ?? '').trim()) e[f.name] = `${f.label} is required`; });
     if (Object.keys(e).length) return setErrs(e);
     const body = { ...vals };
     lazy.forEach(f => { if (!loaded.includes(f.name)) delete body[f.name]; }); // load nahi hui scan ko khali na kar do
@@ -52,7 +55,7 @@ export default function FormDrawer({ resource, cfg, row, onClose, onSaved }) {
           <div className="fg">
             {cfg.fields.map((f, i) => {
               const opts = f.type === 'select' ? f.opts.map(o => ({ v: o, l: o })) : refs[f.name] || [];
-              const wide = f.type === 'textarea' || f.type === 'image' || f.type === 'file' || f.full;
+              const wide = f.type === 'textarea' || f.type === 'image' || f.type === 'file' || f.type === 'signature' || f.full;
               return (
                 <div key={f.name} style={{ display: 'contents' }}>
                   {f.section && <h3 className="fsec w">{f.section}</h3>}
@@ -67,6 +70,8 @@ export default function FormDrawer({ resource, cfg, row, onClose, onSaved }) {
                     ) : f.type === 'image' ? (
                       <ImagePick id={'f_' + f.name} value={vals[f.name]} round={f.round} maxPx={f.maxPx || 400} quality={f.quality || 0.82} label={f.pick || 'Choose file'}
                         onChange={v => set(f.name, v)} />
+                    ) : f.type === 'signature' ? (
+                      <SignaturePick id={'f_' + f.name} value={vals[f.name]} onChange={v => set(f.name, v)} />
                     ) : f.type === 'file' ? (
                       <FilePick id={'f_' + f.name} value={vals[f.name]} label={f.pick || 'Choose file'} onChange={v => set(f.name, v)} />
                     ) : (

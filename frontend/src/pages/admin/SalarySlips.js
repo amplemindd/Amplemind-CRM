@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { loadHrSigs } from '../../hrSign';
 import { useAuth } from '../../components/AuthContext';
 import ListPage from '../../components/ListPage';
 import { printSalarySlip } from '../../printA4';
@@ -53,5 +55,6 @@ const make = (hr, me) => ({
 
 export default function SalarySlips({ base = 'salary_slips' }) {
   const { user } = useAuth();
+  useEffect(() => { loadHrSigs(base !== 'salary_slips' ? 'hr/employees' : 'employees'); }, [base]);
   return <ListPage resource={base} cfg={make(base !== 'salary_slips', (user && user.name) || '')} />;
 }

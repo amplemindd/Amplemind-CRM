@@ -5,12 +5,17 @@ const wrap = require('../utils/wrap');
 const DEPTS = require('../config/departments');
 
 // Bhaari documents (photo / PDF): list me nahi aate, edit ya detail kholne par alag se load hote hain
-const DOCS = ['aadhaar_photo', 'passbook_photo', 'address_proof', 'resume', 'offer_letter'];
+const DOCS = ['aadhaar_photo', 'passbook_photo', 'address_proof', 'resume', 'offer_letter', 'signature'];
+const { requireHrSignature, hrSignatures } = require('../utils/hrSignature');
 
 const router = require('../utils/crud')('employees', {
   hide: ['password_hash', ...DOCS],
   readonly: ['username', 'password_hash', 'login_enabled', 'last_login'],
+  beforeSave: requireHrSignature,
 });
+
+// Salary slip / offer letter PDF ke liye HR signatures
+router.get('/signatures', wrap(hrSignatures));
 
 // Documents: Aadhaar, bank passbook, address proof, resume, offer letter
 router.get('/:id/documents', wrap(async (req, res) => {
@@ -30,6 +35,7 @@ router.post('/:id/login', wrap(async (req, res) => {
   const enabled = req.body.enabled === false ? 0 : 1;
   const department = String(req.body.department || e.department || '');
   checkDept(department);
+  if (department === 'HR' && !e.signature) throw wrap.err(400, 'HR signature is required. First add the signature in the employee profile (Edit employee > HR signature).');
 
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw wrap.err(400, 'Username: 3-30 characters, only letters, numbers, dot, dash or underscore');
   const [[dup]] = await db.pool.query('SELECT id FROM employees WHERE username=? AND id<>?', [username, e.id]);
@@ -51,13 +57,14 @@ router.post('/with-login', wrap(async (req, res) => {
   const department = String(req.body.department || '');
   if (!name) throw wrap.err(400, 'Name is required');
   checkDept(department);
+  if (department === 'HR') throw wrap.err(400, 'HR needs a signature. Please add the HR from Employees > Add employee (HR signature is compulsory there), then create the login.');
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw wrap.err(400, 'Username: 3-30 characters, only letters, numbers, dot, dash or underscore');
   if (password.length < 6) throw wrap.err(400, 'Password must be at least 6 characters');
   const [[dup]] = await db.pool.query('SELECT id FROM employees WHERE username=?', [username]);
   if (dup) throw wrap.err(400, 'This username is already used by another employee');
   const [x] = await db.pool.query('INSERT INTO employees SET ?', [{
     name, role: String(req.body.role || '').trim() || department, phone: String(req.body.phone || '').trim() || null,
-    department, status: 'Active', joined: db.today, username, password_hash: await bcrypt.hash(password, 10), login_enabled: 1,
+    department, status: 'Active', joined: db.today, username, password_hash: await bcrypt.hash(password, 10), login_enabled: 1, 
   }]);
   res.json({ id: x.insertId, username });
 }));

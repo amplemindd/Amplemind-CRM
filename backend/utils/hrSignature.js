@@ -1,0 +1,22 @@
+// HR ka signature: HR department ke employee ke liye compulsory.
+// Salary slip aur offer letter PDF me yahi signature apne aap aata hai.
+const db = require('../config/db');
+const wrap = require('./wrap');
+
+// crud ke beforeSave me lagta hai (admin aur HR dono ke employee routes)
+exports.requireHrSignature = async (d, req) => {
+  const id = req.params && req.params.id;
+  let row = null;
+  if (id) [[row]] = await db.pool.query('SELECT department, signature FROM employees WHERE id=?', [id]);
+  const dept = 'department' in d ? d.department : row && row.department;
+  if (dept !== 'HR') return;
+  const sig = 'signature' in d ? d.signature : row && row.signature;
+  if (!sig) throw wrap.err(400, 'HR signature is required. Please add the signature image in the "HR signature" box.');
+  if (!/^data:image\//.test(sig)) throw wrap.err(400, 'HR signature must be an image');
+};
+
+// { "HR naam": "data:image/png;base64,..." }  (sirf HR department ke employees)
+exports.hrSignatures = async (req, res) => {
+  const [rows] = await db.pool.query("SELECT name, signature FROM employees WHERE department='HR' AND signature IS NOT NULL AND signature<>''");
+  res.json(Object.fromEntries(rows.map(r => [r.name, r.signature])));
+};

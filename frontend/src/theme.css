@@ -137,3 +137,7 @@ table.rt .acts .btn.icon.del{background:var(--ico-bg);color:var(--ico-grey)}
 .qcard input,.qcard select,.qcard textarea{max-width:100%;min-width:0;box-sizing:border-box}
 .qcard select{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .qhead .sel{max-width:100%;text-overflow:ellipsis}
+.sigpick{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.sigbox{width:200px;height:84px;border:1px dashed #c3cbd8;border-radius:12px;background:repeating-conic-gradient(#f4f6f9 0 25%,#fff 0 50%) 0 0/14px 14px;display:grid;place-items:center;overflow:hidden;color:#8a95a8;font-size:12px}
+.sigbox.has{border-style:solid;border-color:var(--line)}.sigbox img{max-width:92%;max-height:92%;object-fit:contain}
+.sigbox span{display:flex;align-items:center;gap:6px}.sigbox .ico{width:16px;height:16px}

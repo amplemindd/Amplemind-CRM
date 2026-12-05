@@ -7,16 +7,16 @@ import { manageLogin } from '../../components/manageLogin';
 import { DEPARTMENTS } from '../../config';
 import { F, fmtDate } from '../../utils';
 
-const DOCS = [['aadhaar_photo', 'Aadhaar card'], ['passbook_photo', 'Bank passbook'], ['address_proof', 'Address proof'], ['resume', 'Resume'], ['offer_letter', 'Offer letter']];
+const DOCS = [['signature', 'HR signature'], ['aadhaar_photo', 'Aadhaar card'], ['passbook_photo', 'Bank passbook'], ['address_proof', 'Address proof'], ['resume', 'Resume'], ['offer_letter', 'Offer letter']];
 
 // Side panel me employee ke documents (kholne ke liye View dabao)
-function Docs({ resource, id, name }) {
+function Docs({ resource, id, name, dept }) {
   const [d, setD] = useState(null);
   useEffect(() => { let on = true; api('GET', `${resource}/${id}/documents`).then(x => { if (on) setD(x); }).catch(() => { if (on) setD({}); }); return () => { on = false; }; }, [resource, id]);
   return (
     <div className="docs" style={{ marginTop: 14 }}>
       <div className="kv" style={{ display: 'block' }}><span>Documents</span></div>
-      {d === null ? <p className="muted">Loading…</p> : DOCS.map(([k, label]) => (
+      {d === null ? <p className="muted">Loading…</p> : DOCS.filter(([k]) => k !== 'signature' || dept === 'HR').map(([k, label]) => (
         <div className="drow" key={k}>
           <Icon name="file" /><span>{label}</span>
           {d[k] ? <button type="button" className="btn sm" onClick={() => openDataUrl(d[k], `${name || 'employee'}-${k}`)}>View</button> : <span className="muted" style={{ flex: 'none' }}>Not added</span>}
@@ -54,11 +54,12 @@ const make = hr => ({
     F('address_proof', 'Address proof (optional)', 'file', { lazy: true, pick: 'Choose photo / PDF', section: 'Documents', hint: 'Photo, PDF or Word file, max 3 MB each' }),
     F('resume', 'Resume (optional)', 'file', { lazy: true, pick: 'Choose PDF / Word' }),
     F('offer_letter', 'Offer letter (optional)', 'file', { lazy: true, pick: 'Choose PDF / Word' }),
+    F('signature', 'HR signature', 'signature', { lazy: true, section: 'HR signature', requiredIf: v => v.department === 'HR', hint: 'Compulsory for the HR department. Sign on white paper with a dark pen and upload a clear photo. It appears automatically on salary slips and offer letters issued by this HR.' }),
     F('notes', 'Notes', 'textarea', { section: 'Other' }),
   ],
   cols: ['id', 'name', 'department', 'role', 'phone', 'joined', 'status', ...(hr ? [] : ['login'])],
   detailFields: ['id', 'department', 'role', 'phone', 'email', 'joined', 'referred_by', 'address', 'aadhaar', 'bank_holder', 'bank_name', 'bank_account', 'ifsc', 'branch', 'upi', 'notes', ...(hr ? [] : ['login'])],
-  detailExtra: r => <Docs key={r.id} resource={hr ? 'hr/employees' : 'employees'} id={r.id} name={r.name} />,
+  detailExtra: r => <Docs key={r.id} resource={hr ? 'hr/employees' : 'employees'} id={r.id} name={r.name} dept={r.department} />,
   detailTop: r => (r.photo ? <img className="dphoto" src={r.photo} alt={r.name} /> : null),
   render: {
     name: r => (

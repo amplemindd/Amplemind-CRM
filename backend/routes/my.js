@@ -81,6 +81,8 @@ router.get('/products', wrap(async (req, res) => res.json((await db.pool.query('
 router.get('/salary', wrap(async (req, res) => {
   res.json((await db.pool.query('SELECT * FROM salary_slips WHERE employee_id=? ORDER BY slip_month DESC, id DESC', [req.user.id]))[0]);
 }));
+// HR signatures (apni salary slip PDF me HR ka signature dikhane ke liye)
+router.get('/signatures', wrap(require('../utils/hrSignature').hrSignatures));
 router.get('/departments', (req, res) => res.json(require('../config/departments')));
 
 // ---------- Notices ----------
