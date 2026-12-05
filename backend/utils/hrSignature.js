@@ -16,7 +16,10 @@ exports.requireHrSignature = async (d, req) => {
 };
 
 // { "HR naam": "data:image/png;base64,..." }  (sirf HR department ke employees)
+// ORDER BY id ASC: same naam ke do HR hon to sabse naya (bada id) jeetta hai, purana nahi
+// no-store: browser purani signature cache na kare
 exports.hrSignatures = async (req, res) => {
-  const [rows] = await db.pool.query("SELECT name, signature FROM employees WHERE department='HR' AND signature IS NOT NULL AND signature<>''");
+  const [rows] = await db.pool.query("SELECT name, signature FROM employees WHERE department='HR' AND signature IS NOT NULL AND signature<>'' ORDER BY id ASC");
+  res.set('Cache-Control', 'no-store');
   res.json(Object.fromEntries(rows.map(r => [r.name, r.signature])));
 };
