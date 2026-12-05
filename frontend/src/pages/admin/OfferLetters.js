@@ -22,7 +22,6 @@ const emailOffer = (r, ui) => {
   else window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&${q}`, '_blank');
   ui.toast('Email opened. Click Print > Save as PDF and attach the offer letter before sending.');
 };
-const thisMonth = () => today().slice(0, 7);
 
 // base = 'offer_letters' (admin) ya 'hr/offer_letters' (HR login)
 const make = (hr = false, me = '') => ({
