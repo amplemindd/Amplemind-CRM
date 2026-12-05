@@ -3,6 +3,9 @@ import { api } from './api';
 // HR ke signatures (naam -> image). PDF print karte waqt yahin se milte hain.
 // Page khulte hi loadHrSigs(base) chala do: base = 'employees' (admin), 'hr/employees' (HR) ya 'my' (employee)
 export const HR_SIGS = {};
+// Kuch files isse import karti hain, isliye same object ka dusra naam (build error na aaye)
+export const HR_SIG_STATE = HR_SIGS;
+
 export const loadHrSigs = async base => {
   try {
     // ?t= = browser cache se purani signature na aaye
