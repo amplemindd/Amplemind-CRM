@@ -286,10 +286,11 @@ const OCSS = SCSS + `
   .olb .fl div{margin:1.4mm 0}
   .olbot{display:flex;justify-content:space-between;align-items:flex-end;gap:6mm;margin-top:6mm;font-family:'Figtree',Arial,sans-serif;break-inside:avoid;page-break-inside:avoid}
   .olbot .b{width:56mm;flex:none}
-  .olbot .sig{height:19mm;display:flex;align-items:flex-end}
+  .olbot .sig{height:25mm;display:flex;align-items:flex-end}
   .olbot .sig img{height:17mm;width:auto;max-width:100%;display:block}
-  .olbot .cap{border-top:1.6px solid #10241d;padding-top:1.8mm;font-size:12px;font-weight:700;line-height:1.35}
+  .olbot .cap{padding-top:1.5mm;font-size:12px;font-weight:700;line-height:1.35}
   .olbot .cap small{display:block;color:#6b7a72;font-size:10.5px;font-weight:400;margin-top:.8mm}
+  .olbot .ceo img{height:24mm;margin-left:7mm}
   .olbot .stp{width:34mm;flex:none;text-align:center}
   .olbot .stp img{width:31mm;height:31mm;display:block;margin:0 auto}
   .olf{margin-top:6mm;border-top:2px solid #10241d;padding-top:2mm;text-align:center;font-size:10.5px;color:#2b3b34}
@@ -338,7 +339,7 @@ export const printOfferLetter = r => {
         </div>
         <p style="margin:5mm 0 0"><b>Warm Regards,</b></p>
         <div class="olbot">
-          <div class="b"><div class="sig"><img src="${SIGN}" alt="CEO signature"></div><div class="cap">${esc(CEO_NAME)}<small>${esc(CEO_TITLE)}, ${short}</small></div></div>
+          <div class="b ceo"><div class="sig"><img src="${SIGN}" alt="CEO signature"></div><div class="cap">${esc(CEO_NAME)}<small>${esc(CEO_TITLE)}, ${short}</small></div></div>
           <div class="b"><div class="sig">${hrImg ? `<img src="${hrImg}" alt="HR signature">` : '&nbsp;'}</div><div class="cap">${esc(hrName || 'HR')}<small>HR &ndash; Human Resources, ${short}</small></div></div>
           <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
         </div>
