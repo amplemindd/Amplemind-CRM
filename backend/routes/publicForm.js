@@ -1,0 +1,118 @@
+// PUBLIC lead form (bina login): client ko bheja gaya link kholta hai, details bharta hai, lead banti hai.
+// Server.js me ye authenticate se PEHLE lagta hai: /api/public/form/...
+const express = require('express');
+const db = require('../config/db');
+const wrap = require('../utils/wrap');
+const notify = require('../utils/notify');
+
+const r = express.Router();
+
+// ---------- Spam se bachav: ek IP se 10 minute me zyada se zyada 30 request ----------
+const hits = new Map();
+const WINDOW = 10 * 60 * 1000, MAX = 30;
+r.use((req, res, next) => {
+  const k = req.ip || '', h = hits.get(k);
+  if (!h || Date.now() - h.t >= WINDOW) hits.set(k, { n: 1, t: Date.now() });
+  else if (++h.n > MAX) return res.status(429).send('Too many attempts. Please try again after some time.');
+  if (hits.size > 5000) for (const [key, v] of hits) if (Date.now() - v.t >= WINDOW) hits.delete(key);
+  next();
+});
+
+// ---------- Check helpers ----------
+const clean = (v, max) => String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max);
+const MAX_DOCS = 5, MAX_FILE_BYTES = 3 * 1024 * 1024;
+const DOC_TYPES = ['GST certificate', 'PAN card', 'ID proof (Aadhaar etc.)', 'Business logo / visiting card', 'Other document'];
+const MIME = {
+  'application/pdf': { ext: 'pdf', magic: [0x25, 0x50, 0x44, 0x46] },
+  'image/jpeg': { ext: 'jpg', magic: [0xff, 0xd8, 0xff] },
+  'image/png': { ext: 'png', magic: [0x89, 0x50, 0x4e, 0x47] },
+  'application/msword': { ext: 'doc', magic: [0xd0, 0xcf, 0x11, 0xe0] },
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': { ext: 'docx', magic: [0x50, 0x4b] },
+};
+
+// Data URL asli file hai ya nahi (type + file ke shuru ke bytes match karne chahiye)
+const checkDoc = d => {
+  const m = /^data:([a-z0-9.+\/-]+);base64,([A-Za-z0-9+\/=]+)$/.exec(String(d.data || ''));
+  if (!m || !MIME[m[1]]) throw wrap.err(400, 'Only photo (JPG / PNG), PDF or Word files are allowed');
+  const buf = Buffer.from(m[2], 'base64');
+  if (!buf.length) throw wrap.err(400, 'One of the files is empty');
+  if (buf.length > MAX_FILE_BYTES) throw wrap.err(400, 'Each file must be smaller than 3 MB');
+  if (!MIME[m[1]].magic.every((b, i) => buf[i] === b)) throw wrap.err(400, 'One of the files is not a valid ' + MIME[m[1]].ext.toUpperCase() + ' file');
+  const type = DOC_TYPES.includes(d.type) ? d.type : 'Other document';
+  const base = clean(d.name, 120).replace(/[\\/:*?"<>|]/g, '_') || 'document';
+  return { doc_type: type, file_name: base, file_type: m[1], file_size: buf.length, data: m[0] };
+};
+
+// Link ko dekho: sahi hai, band to nahi, expire to nahi, pehle submit to nahi
+const getLink = async token => {
+  if (!/^[a-f0-9]{24}$/.test(String(token))) throw wrap.err(404, 'This link is not valid.');
+  const [[l]] = await db.pool.query('SELECT * FROM lead_forms WHERE token=?', [token]);
+  if (!l) throw wrap.err(404, 'This link is not valid.');
+  if (l.status === 'Submitted') throw wrap.err(410, 'This form has already been submitted. Thank you!');
+  if (l.status === 'Disabled') throw wrap.err(410, 'This link is no longer active. Please contact us for a new link.');
+  if (l.status !== 'Active') throw wrap.err(409, 'This form is being submitted. Please wait a moment.');
+  if (l.expires_on && l.expires_on < new Date().toISOString().slice(0, 10)) throw wrap.err(410, 'This link has expired. Please contact us for a new link.');
+  return l;
+};
+
+// Form kholne par: prefill + products ki list
+r.get('/:token', wrap(async (req, res) => {
+  const l = await getLink(req.params.token);
+  const [p] = await db.pool.query(`SELECT name FROM products WHERE COALESCE(status,'Active') <> 'Inactive' ORDER BY name`);
+  res.json({ label: l.label, contact: l.contact || '', phone: l.phone || '', products: p.map(x => x.name), docTypes: DOC_TYPES, maxDocs: MAX_DOCS });
+}));
+
+// Form submit
+r.post('/:token', wrap(async (req, res) => {
+  const l = await getLink(req.params.token);
+  const b = req.body || {};
+
+  const business = clean(b.business, 200), contact = clean(b.contact, 200);
+  const phone = clean(b.phone, 20).replace(/[^\d+]/g, '');
+  const whatsapp = clean(b.whatsapp, 20).replace(/[^\d+]/g, '');
+  const email = clean(b.email, 200), city = clean(b.city, 100);
+  if (!business) throw wrap.err(400, 'Please enter your business name');
+  if (!contact) throw wrap.err(400, 'Please enter the contact person name');
+  if (phone.replace(/\D/g, '').length < 10) throw wrap.err(400, 'Please enter a valid phone number');
+  if (!city) throw wrap.err(400, 'Please enter your city');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw wrap.err(400, 'Please enter a valid email address');
+  if (b.consent !== true) throw wrap.err(400, 'Please tick the confirmation box');
+
+  const products = (Array.isArray(b.products) ? b.products : []).map(x => clean(x, 120)).filter(Boolean).slice(0, 12);
+  const docs = (Array.isArray(b.docs) ? b.docs : []).slice(0, MAX_DOCS).map(checkDoc);
+  if (Array.isArray(b.docs) && b.docs.length > MAX_DOCS) throw wrap.err(400, `You can upload up to ${MAX_DOCS} files`);
+
+  // Ek link se sirf ek baar submit: pehle "claim" karo taaki double click / do baar na ho
+  const [claim] = await db.pool.query(`UPDATE lead_forms SET status='Submitting' WHERE id=? AND status='Active'`, [l.id]);
+  if (!claim.affectedRows) throw wrap.err(409, 'This form has already been submitted.');
+
+  try {
+    const lead = {
+      business, contact, phone, city, email: email || null, whatsapp: whatsapp || null,
+      designation: clean(b.designation, 100) || null, state: clean(b.state, 100) || null,
+      address: clean(b.address, 1000) || null, gst_no: clean(b.gst_no, 30).toUpperCase() || null,
+      website: clean(b.website, 200) || null, business_type: clean(b.business_type, 100) || null,
+      product: products.join(', ').slice(0, 255) || null,
+      requirement: clean(b.requirement, 3000) || null, budget: clean(b.budget, 100) || null,
+      timeline: clean(b.timeline, 100) || null, best_time: clean(b.best_time, 100) || null,
+      stage: 'Lead', temperature: 'Warm', lead_source: 'Form link',
+      referred_by: clean(b.referred_by, 200) || null,
+      assigned_to: l.assigned_to || null, assigned_id: l.assigned_id || null,
+      followup_date: db.today, followup_type: 'Call', followup_subject: 'New lead from form link - call and confirm details',
+      form_link_id: l.id,
+    };
+    const [x] = await db.pool.query('INSERT INTO customers SET ?', [lead]);
+    for (const d of docs) await db.pool.query('INSERT INTO lead_docs SET ?', [{ ...d, customer_id: x.insertId, link_id: l.id }]);
+    await db.pool.query(`UPDATE lead_forms SET status='Submitted', submitted_at=NOW(), customer_id=? WHERE id=?`, [x.insertId, l.id]);
+
+    const body = `${contact}${city ? ' - ' + city : ''}${docs.length ? ` (${docs.length} file${docs.length > 1 ? 's' : ''})` : ''}`;
+    await notify({ to_role: 'admin', kind: 'task_done', title: `New lead: ${business}`, body, link: '/admin/customers' });
+    if (l.assigned_id) await notify({ to_role: 'employee', to_id: l.assigned_id, kind: 'task', title: `New lead assigned: ${business}`, body, link: '' });
+    res.json({ ok: true });
+  } catch (e) {
+    await db.pool.query(`UPDATE lead_forms SET status='Active' WHERE id=? AND status='Submitting'`, [l.id]).catch(() => {});
+    throw e;
+  }
+}));
+
+module.exports = r;
