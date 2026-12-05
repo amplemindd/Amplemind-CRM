@@ -117,15 +117,19 @@ export default function BuilderForm({ token, info, preview = false }) {
           {info.fields.map(f => {
             if (f.type === 'section') return <div key={f.id} className="lf-sec"><h2>{f.label}</h2>{f.help && <p className="lf-sub">{f.help}</p>}</div>;
             const val = v[f.id];
+            // help me "Example: ..." ho to wo input ke andar halke example ki tarah dikhta hai
+            const ex = /\s*Example:\s*(.+)$/i.exec(f.help || '');
+            const ph = ex ? 'e.g. ' + ex[1].trim() : undefined;
+            const hint = ex ? (f.help || '').slice(0, ex.index).trim() : f.help;
             return (
               <div key={f.id} className={'lf-f' + (['textarea', 'radio', 'checkbox', 'file'].includes(f.type) ? ' full' : '') + (errs[f.id] ? ' err' : '')}>
                 <span>{f.label}{f.required && <i> *</i>}</span>
-                {f.help && <small style={{ marginTop: -2, marginBottom: 6 }}>{f.help}</small>}
+                {hint && <small>{hint}</small>}
 
                 {INPUT_TYPE[f.type] && (
                   <input type={INPUT_TYPE[f.type]} inputMode={f.type === 'phone' ? 'tel' : f.type === 'number' ? 'decimal' : undefined}
-                    value={val || ''} maxLength={500} onChange={e => set(f.id, e.target.value)} aria-label={f.label} />)}
-                {f.type === 'textarea' && <textarea rows={4} maxLength={3000} value={val || ''} onChange={e => set(f.id, e.target.value)} aria-label={f.label} />}
+                    value={val || ''} maxLength={500} placeholder={ph} onChange={e => set(f.id, e.target.value)} aria-label={f.label} />)}
+                {f.type === 'textarea' && <textarea rows={4} maxLength={3000} placeholder={ph} value={val || ''} onChange={e => set(f.id, e.target.value)} aria-label={f.label} />}
                 {f.type === 'select' && (
                   <select value={val || ''} onChange={e => set(f.id, e.target.value)} aria-label={f.label}>
                     <option value="">Select</option>{f.options.map(o => <option key={o}>{o}</option>)}</select>)}
@@ -151,6 +155,7 @@ export default function BuilderForm({ token, info, preview = false }) {
         </div>
         {sendErr && <p className="lf-error">{sendErr}</p>}
         <button className="lf-btn primary big" type="submit" disabled={busy} style={{ marginTop: 18 }}>{busy ? 'Submitting…' : 'Submit'}</button>
+        {!preview && <p className="lf-sub" style={{ textAlign: 'center', margin: '12px 0 0' }}>Your details are safe with us and are used only to contact you about this enquiry.</p>}
         {preview && <p className="lf-sub" style={{ textAlign: 'center', margin: '10px 0 0' }}>Preview only. Nothing is sent from here.</p>}
       </form>
     </>);
