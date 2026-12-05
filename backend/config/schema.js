@@ -33,7 +33,8 @@ module.exports = {
   salary_slips: { employee_id: 'i', employee: 's', designation: 's', slip_month: 's', working_days: 'n', days_present: 'n', basic: 'n', hra: 'n',
                   allowances: 'n', bonus: 'n', deductions: 'n', net: 'n', paid_on: 'd', notes: 't', hr_name: 's' },
   // Offer letters: HR / admin banate hain, PDF me company stamp + HR signature aata hai
-  offer_letters: { candidate: 's', email: 's', phone: 's', address: 't', designation: 's', department: 's', joining_date: 'd', work_location: 's',
-                   salary: 'n', salary_type: 's', probation: 's', work_hours: 's', issue_date: 'd', valid_till: 'd', hr_name: 's', status: 's', notes: 't' },
+  offer_letters: { candidate: 's', email: 's', phone: 's', address: 't', designation: 's', department: 's', joining_date: 'd', issue_date: 'd',
+                   duration: 't', responsibilities: 't', technologies: 't', salary: 'n', salary_type: 's', increment: 't', terms: 't',
+                   signatory: 's', signatory_title: 's', status: 's' },
   announcements: { title: 's', message: 't', posted_on: 'd' },
 };
