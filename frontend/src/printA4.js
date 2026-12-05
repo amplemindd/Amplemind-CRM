@@ -8,6 +8,17 @@ import { fmtDate, fmtMonth, inr } from './utils';
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nl = v => esc(v).replace(/\n/g, '<br>');
 
+// CEO signature: kitne degree right (clockwise) tilt ho. Kam / zyada karna ho to yahi number badlo.
+const CEO_TILT = 20;
+
+// HR ki signature dhundho: naam exact mile to wahi; na mile to capital / extra space ignore karke; HR name khali ho aur company me ek hi HR signature ho to wahi
+const findHrSig = name => {
+  const want = String(name || '').trim();
+  const keys = Object.keys(HR_SIGS);
+  const key = HR_SIGS[want] ? want : (want ? keys.find(k => k.trim().toLowerCase() === want.toLowerCase()) : (keys.length === 1 ? keys[0] : '')) || '';
+  return { name: want || key, img: key ? HR_SIGS[key] : '' };
+};
+
 const CSS = `
   @page{size:A4 portrait;margin:14mm}
   *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -217,7 +228,9 @@ const SLIPCSS = QCSS + `
   .sgn .b{width:56mm}
   .sgn .sig{height:19mm;display:flex;align-items:flex-end}
   .sgn .sig.t{font-family:'Dancing Script','Brush Script MT',cursive;font-size:27px;font-weight:600;color:#1f3a9a;line-height:1;padding-bottom:1mm}
-  .sgn .sig img{height:17mm;width:auto;display:block}
+  .sgn .sig img{height:17mm;width:auto;max-width:100%;display:block}
+  .sgn .sig.ceo{height:24mm;overflow:visible}
+  .sgn .sig.ceo img{height:22mm;max-width:none;transform:rotate(${CEO_TILT}deg);transform-origin:center bottom;margin-left:6mm}
   .sgn .cap{border-top:1.6px solid #10241d;padding-top:1.8mm;font-size:12px;font-weight:600}
   .sgn .cap small{display:block;color:#6b7a72;font-size:10.5px;font-weight:400;margin-top:.8mm}
   .sgn .stp{width:34mm;text-align:center}.sgn .stp img{width:31mm;height:31mm;display:block;margin:0 auto}
@@ -231,7 +244,7 @@ export const printSalarySlip = r => {
   const ded = n(r.deductions);
   const net = r.net !== undefined && r.net !== null && r.net !== '' ? n(r.net) : earn - ded;
   const month = fmtMonth(r.slip_month);
-  const hr = String(r.hr_name || '').trim();
+  const hrS = findHrSig(r.hr_name);
   const empId = 'EMP-' + String(r.employee_id || '').padStart(3, '0');
   const ln = (k, v) => `<div class="ln"><span>${k}</span><span>${inr(v)}</span></div>`;
   const html = `<div class="sheet">
@@ -252,8 +265,8 @@ export const printSalarySlip = r => {
       <div class="inw">Amount in words: <b>${esc(rupeesInWords(net))}</b></div>
       ${r.notes ? `<div class="nt"><h4>Notes</h4>${nl(r.notes)}</div>` : ''}
       <div class="sgn">
-        <div class="b"><div class="sig${HR_SIGS[hr] ? '' : ' t'}">${HR_SIGS[hr] ? `<img src="${HR_SIGS[hr]}" alt="HR signature">` : hr ? esc(hr) : '&nbsp;'}</div><div class="cap">HR signature<small>${hr ? esc(hr) + ' (HR)' : 'Human Resources'}</small></div></div>
-        <div class="b"><div class="sig"><img src="${SIGN}" alt="Signature"></div><div class="cap">Authorised signatory<small>Sunny Mate, CEO &amp; Founder</small></div></div>
+        <div class="b"><div class="sig${hrS.img ? '' : ' t'}">${hrS.img ? `<img src="${hrS.img}" alt="HR signature">` : hrS.name ? esc(hrS.name) : '&nbsp;'}</div><div class="cap">HR signature<small>${hrS.name ? esc(hrS.name) + ' (HR)' : 'Human Resources'}</small></div></div>
+        <div class="b"><div class="sig ceo"><img src="${SIGN}" alt="Signature" style="height:22mm;transform:rotate(30deg);transform-origin:center bottom"></div><div class="cap">Authorised signatory<small>Sunny Mate, CEO &amp; Founder</small></div></div>
         <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
       </div>
       <div class="ftr"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; ${esc(EMAIL)} &nbsp;|&nbsp; ${esc(WEBSITE)}<br>This is a computer generated salary slip</div>
@@ -290,7 +303,8 @@ const OCSS = SCSS + `
   .olbot .sig img{height:17mm;width:auto;max-width:100%;display:block}
   .olbot .cap{padding-top:1.5mm;font-size:12px;font-weight:700;line-height:1.35}
   .olbot .cap small{display:block;color:#6b7a72;font-size:10.5px;font-weight:400;margin-top:.8mm}
-  .olbot .ceo img{height:24mm;margin-left:7mm}
+  .olbot .ceo .sig{overflow:visible}
+  .olbot .ceo img{height:24mm;max-width:none;margin-left:7mm;transform:rotate(${CEO_TILT}deg);transform-origin:center bottom}
   .olbot .stp{width:34mm;flex:none;text-align:center}
   .olbot .stp img{width:31mm;height:31mm;display:block;margin:0 auto}
   .olf{margin-top:6mm;border-top:2px solid #10241d;padding-top:2mm;text-align:center;font-size:10.5px;color:#2b3b34}
@@ -311,12 +325,9 @@ export const printOfferLetter = r => {
   const first = String(r.candidate || 'Candidate').trim().split(/\s+/)[0];
   const sal = Number(r.salary) || 0;
   const yearly = r.salary_type === 'Per year';
-  // HR ki signature: naam exact mile to wahi; na mile to bina capital / extra space ke match; HR name khali ho aur company me ek hi HR signature ho to wahi
-  const want = String(r.hr_name || '').trim();
-  const keys = Object.keys(HR_SIGS);
-  const hrKey = HR_SIGS[want] ? want : keys.find(k => k.trim().toLowerCase() === want.toLowerCase() && want) || (!want && keys.length === 1 ? keys[0] : '');
-  const hrName = want || hrKey;
-  const hrImg = hrKey ? HR_SIGS[hrKey] : '';
+  const hrS = findHrSig(r.hr_name);
+  const hrName = hrS.name;
+  const hrImg = hrS.img;
   const blank = '<span class="ln0"></span>';
   const body = `
     <div class="top"><div class="lg"><div class="bd"><img src="${LOGO}" alt="Logo"></div><div class="nm"><b>AMPLE<i>MIND</i></b><span>Technologies.Pvt.Ltd</span></div></div><div class="co"><b>${esc(COMPANY)}</b><span>${esc(EMAIL)}</span><span>${esc(WEBSITE)}</span></div></div>
@@ -343,7 +354,7 @@ export const printOfferLetter = r => {
         </div>
         <p style="margin:5mm 0 0"><b>Warm Regards,</b></p>
         <div class="olbot">
-          <div class="b ceo"><div class="sig"><img src="${SIGN}" alt="CEO signature"></div><div class="cap">${esc(CEO_NAME)}<small>${esc(CEO_TITLE)}, ${short}</small></div></div>
+          <div class="b ceo"><div class="sig"><img src="${SIGN}" alt="CEO signature" style="transform:rotate(30deg);transform-origin:center bottom"></div><div class="cap">${esc(CEO_NAME)}<small>${esc(CEO_TITLE)}, ${short}</small></div></div>
           <div class="b"><div class="sig">${hrImg ? `<img src="${hrImg}" alt="HR signature">` : '&nbsp;'}</div><div class="cap">${esc(hrName || 'HR')}<small>HR &ndash; Human Resources, ${short}</small></div></div>
           <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
         </div>
