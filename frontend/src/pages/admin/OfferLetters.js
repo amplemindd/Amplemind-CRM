@@ -1,13 +1,27 @@
 import { useEffect } from 'react';
 import { useAuth } from '../../components/AuthContext';
-import { HR_SIGS, HR_SIG_STATE, loadHrSigs } from '../../hrSign';
+import { loadHrSigs } from '../../hrSign';
 import ListPage from '../../components/ListPage';
-import { DEPARTMENTS } from '../../config';
+import { COMPANY, DEPARTMENTS } from '../../config';
 import { fillOffer } from '../../offerTemplates';
 import { printOfferLetter } from '../../printA4';
 import { F, fmtDate, inr, today } from '../../utils';
 
 const STATUS = ['Draft', 'Sent', 'Accepted', 'Declined'];
+
+// Email button: offer letter me jo email likha hai usi ko compose window khulti hai (phone me mail app, computer par Gmail)
+const emailOffer = (r, ui) => {
+  const to = String(r.email || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return ui.toast('No valid email is added in this offer letter. Click Edit and add the candidate email.', 'err');
+  const first = String(r.candidate || '').trim().split(/\s+/)[0] || 'Candidate';
+  const subject = `Offer Letter - ${r.designation || 'Job offer'} | ${COMPANY}`;
+  const body = `Dear ${first},\n\nWe are pleased to offer you the position of ${r.designation || ''} at ${COMPANY}.`
+    + `${r.joining_date ? ` Your joining date is ${fmtDate(r.joining_date)}.` : ''}\n\nPlease find your offer letter attached. Kindly review it and confirm your acceptance by replying to this email.\n\nWarm Regards,\n${r.signatory || 'Sunny Mate'}\n${r.signatory_title || 'CEO & Founder'}\n${COMPANY}`;
+  const q = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) window.location.href = `mailto:${to}?${q}`;
+  else window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&${q}`, '_blank');
+  ui.toast('Email opened. Click Print > Save as PDF and attach the offer letter before sending.');
+};
 const thisMonth = () => today().slice(0, 7);
 
 // base = 'offer_letters' (admin) ya 'hr/offer_letters' (HR login)
@@ -45,10 +59,7 @@ const make = (hr = false, me = '') => ({
     salary: r => (r.salary ? <b>{inr(r.salary)}<span className="muted"> {r.salary_type === 'Per year' ? '/yr' : '/mo'}</span></b> : <span className="muted">—</span>),
     status: r => <span className={'pill ' + (r.status === 'Accepted' ? 'green' : r.status === 'Declined' ? 'red' : r.status === 'Sent' ? 'amber' : 'gray')}>{r.status || 'Draft'}</span> },
   detailFields: ['phone', 'email', 'department', 'joining_date', 'salary', 'salary_type', 'signatory', 'signatory_title', 'hr_name', 'status'],
-  actions: (r, load, ui) => [['Print', () => {
-    if (!Object.keys(HR_SIGS).length) ui.toast(HR_SIG_STATE.error ? 'HR signature could not be loaded: ' + HR_SIG_STATE.error : 'No HR signature is saved yet. Open Employees, edit the HR and add the HR signature.', 'err');
-    printOfferLetter(r);
-  }]],
+  actions: (r, load, ui) => [['Print', () => printOfferLetter(r)], ['Email', () => emailOffer(r, ui)]],
 });
 
 export default function OfferLetters({ base = 'offer_letters' }) {

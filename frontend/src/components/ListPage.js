@@ -8,7 +8,7 @@ import StatCards from './StatCards';
 import StatStrip from './StatStrip';
 import { useUI } from './UI';
 
-const ACT_ICON = { WhatsApp: 'chat', Print: 'print', Receipt: 'download', Receive: 'rupee', Remind: 'bell', Done: 'check', Complete: 'check', Login: 'key' };
+const ACT_ICON = { WhatsApp: 'chat', Print: 'print', Email: 'mail', Receipt: 'download', Receive: 'rupee', Remind: 'bell', Done: 'check', Complete: 'check', Login: 'key' };
 const LATE_COLS = ['followup_date', 'next_due', 'deadline', 'valid_till'];
 const CLOSED = ['Done', 'Paid', 'Customer', 'Lost', 'Accepted', 'Rejected'];
 const PERIODS = ['All time', 'Today', 'This month', 'Last month', 'Last 30 days'];
