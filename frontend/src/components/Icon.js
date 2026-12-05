@@ -43,6 +43,8 @@ const P = {
   send: 'M22 2 11 13M22 2l-7 20-4-9-9-4z',
   pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
   flip: 'M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5',
+  up: 'M12 19V5M5 12l7-7 7 7',
+  down: 'M12 5v14M19 12l-7 7-7-7',
   copy: 'M9 9h11v11H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
 };
 export default function Icon({ name }) {

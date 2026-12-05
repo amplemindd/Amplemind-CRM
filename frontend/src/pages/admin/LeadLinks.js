@@ -6,99 +6,92 @@ import PageHead from '../../components/PageHead';
 import { useUI } from '../../components/UI';
 import { COMPANY } from '../../config';
 import { copyText, fmtDate, wa } from '../../utils';
+import FormBuilder from './FormBuilder';
 
 const TONE = { Active: 'green', Submitted: 'blue', Disabled: 'gray', Expired: 'amber', Submitting: 'amber' };
-const EXPIRY = [['7', '7 days'], ['15', '15 days'], ['30', '30 days'], ['0', 'No expiry']];
 const linkOf = t => `${window.location.origin}/form/${t}`;
-const EMPTY = { label: '', contact: '', phone: '', assigned_id: '', days: '15', note: '' };
+const msgOf = (title, url) => `Hello,\nThis is ${COMPANY}. Please fill in this form:\n${title}\n${url}`;
 
 export default function LeadLinks() {
   const ui = useUI();
   const nav = useNavigate();
   const [rows, setRows] = useState(null);
   const [emps, setEmps] = useState([]);
-  const [f, setF] = useState(EMPTY);
-  const [busy, setBusy] = useState(false);
-  const [fresh, setFresh] = useState(null); // abhi banaya hua link
+  const [edit, setEdit] = useState(null);   // null = list, {} = naya form, row = edit
+  const [fresh, setFresh] = useState(null); // abhi save hua form ka link
 
   const load = useCallback(() => api('GET', 'lead_forms').then(setRows).catch(e => { setRows([]); ui.toast(e.message, 'err'); }), [ui]);
   useEffect(() => { load(); api('GET', 'employees').then(l => setEmps(l.filter(e => e.status !== 'Inactive'))).catch(() => {}); }, [load]);
 
-  const set = (k, v) => setF(s => ({ ...s, [k]: v }));
-  const msg = (r, url) => `Hello ${r.contact || ''},\nThis is ${COMPANY}. Please fill in your business details using this link:\n${url}`;
   const copy = async url => ui.toast((await copyText(url)) ? 'Link copied' : 'Could not copy. Please copy it manually.');
-
-  const create = async () => {
-    if (!f.label.trim()) return ui.toast('Please enter the client / business name', 'err');
-    setBusy(true);
-    try {
-      const r = await api('POST', 'lead_forms', f);
-      setFresh({ ...f, url: linkOf(r.token) });
-      setF(EMPTY); load();
-    } catch (e) { ui.toast(e.message, 'err'); }
-    setBusy(false);
-  };
   const toggle = async r => {
-    try { await api('PUT', `lead_forms/${r.id}/status`, { status: r.state === 'Disabled' ? 'Active' : 'Disabled' }); ui.toast(r.state === 'Disabled' ? 'Link enabled' : 'Link disabled'); load(); }
+    try { await api('PUT', `lead_forms/${r.id}/status`, { status: r.state === 'Disabled' ? 'Active' : 'Disabled' }); ui.toast(r.state === 'Disabled' ? 'Form enabled' : 'Form disabled'); load(); }
     catch (e) { ui.toast(e.message, 'err'); }
   };
   const remove = async r => {
-    if (!(await ui.confirm(r.customer_id ? 'This link will be deleted. The lead that was created from it will stay in Customers & leads.' : 'This link will stop working and be deleted.'))) return;
-    try { await api('DELETE', `lead_forms/${r.id}`); ui.toast('Link deleted'); load(); } catch (e) { ui.toast(e.message, 'err'); }
+    if (!(await ui.confirm('This link will stop working and the form will be deleted. Leads that already came from it will stay in Customers & leads.'))) return;
+    try { await api('DELETE', `lead_forms/${r.id}`); ui.toast('Form deleted'); load(); } catch (e) { ui.toast(e.message, 'err'); }
   };
+  const duplicate = async r => {
+    try {
+      await api('POST', 'lead_forms', { title: (r.title || r.label) + ' (copy)', intro: r.intro, thanks: r.thanks, assigned_id: r.assigned_id, max_responses: r.max_responses, fields: r.fields });
+      ui.toast('Form duplicated'); load();
+    } catch (e) { ui.toast(e.message, 'err'); }
+  };
+
+  if (edit) {
+    return (
+      <>
+        <PageHead title={edit.id ? 'Edit form' : 'Create a form'} desc="Choose your own questions, then share one link. Every response becomes a lead." />
+        <FormBuilder form={edit.id ? edit : null} emps={emps} onCancel={() => setEdit(null)}
+          onSaved={(token, edited) => {
+            setEdit(null); load();
+            api('GET', 'lead_forms').then(l => { const f = l.find(x => x.token === token); setFresh({ title: f ? f.title || f.label : 'Your form', url: linkOf(token), edited }); }).catch(() => setFresh({ title: 'Your form', url: linkOf(token), edited }));
+          }} />
+      </>);
+  }
 
   return (
     <>
-      <PageHead title="Lead form links" desc="Create a private link, send it to your client, and their details land in Customers & leads." />
+      <PageHead title="Lead form links" desc="Make your own form like Google Forms, share one link with many people, and every response lands in Customers & leads.">
+        <button className="btn primary" onClick={() => { setFresh(null); setEdit({}); }}><Icon name="plus" />Create new form</button>
+      </PageHead>
 
-      <div className="panel" style={{ padding: 20, marginBottom: 18 }}>
-        <h3 style={{ margin: '0 0 14px' }}>Create a new link</h3>
-        <div className="fg">
-          <div className="w"><label htmlFor="ll_label">Client / business name *</label><input id="ll_label" value={f.label} onChange={e => set('label', e.target.value)} placeholder="e.g. Sharma Traders" /></div>
-          <div><label htmlFor="ll_contact">Contact person</label><input id="ll_contact" value={f.contact} onChange={e => set('contact', e.target.value)} /></div>
-          <div><label htmlFor="ll_phone">Client phone (for WhatsApp)</label><input id="ll_phone" type="tel" value={f.phone} onChange={e => set('phone', e.target.value)} /></div>
-          <div><label htmlFor="ll_emp">Assign lead to</label>
-            <select id="ll_emp" value={f.assigned_id} onChange={e => set('assigned_id', e.target.value)}>
-              <option value="">Not assigned</option>{emps.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</select></div>
-          <div><label htmlFor="ll_days">Link valid for</label>
-            <select id="ll_days" value={f.days} onChange={e => set('days', e.target.value)}>{EXPIRY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-          <div className="w"><label htmlFor="ll_note">Internal note (client will not see this)</label><input id="ll_note" value={f.note} onChange={e => set('note', e.target.value)} /></div>
-        </div>
-        <div style={{ marginTop: 16 }}><button className="btn primary" disabled={busy} onClick={create}><Icon name="plus" />{busy ? 'Creating…' : 'Generate link'}</button></div>
-
-        {fresh && (
-          <div style={{ marginTop: 16, padding: 14, borderRadius: 12, background: 'var(--green-t)' }}>
-            <b>Link ready for {fresh.label}</b>
-            <div style={{ margin: '8px 0 10px', wordBreak: 'break-all', fontFamily: 'monospace', fontSize: 13.5 }}>{fresh.url}</div>
-            <div className="row-gap">
-              <button className="btn" onClick={() => copy(fresh.url)}><Icon name="copy" />Copy link</button>
-              <button className="btn wa" onClick={() => wa(fresh.phone, msg(fresh, fresh.url))}><Icon name="chat" />Send on WhatsApp</button>
-              <button className="btn sm" onClick={() => setFresh(null)}>Close</button>
-            </div>
-          </div>)}
-      </div>
+      {fresh && (
+        <div style={{ margin: '0 0 16px', padding: 14, borderRadius: 12, background: 'var(--green-t)' }}>
+          <b>{fresh.edited ? 'Form updated' : 'Form is ready'}: {fresh.title}</b>
+          <div style={{ margin: '8px 0 10px', wordBreak: 'break-all', fontFamily: 'monospace', fontSize: 13.5 }}>{fresh.url}</div>
+          <div className="row-gap">
+            <button className="btn" onClick={() => copy(fresh.url)}><Icon name="copy" />Copy link</button>
+            <button className="btn wa" onClick={() => wa('', msgOf(fresh.title, fresh.url))}><Icon name="chat" />Share on WhatsApp</button>
+            <button className="btn sm" onClick={() => setFresh(null)}>Close</button>
+          </div>
+        </div>)}
 
       <div className="panel">
         {rows === null ? (
           <div style={{ padding: 20, display: 'grid', gap: 16 }}>{[1, 2, 3].map(i => <div className="sk" key={i} />)}</div>
         ) : rows.length === 0 ? (
-          <div className="empty"><Icon name="send" /><h3>No links yet</h3><p>Create your first link above and send it to a client.</p></div>
+          <div className="empty"><Icon name="send" /><h3>No forms yet</h3><p>Create your first form, copy its link and share it with anyone.</p>
+            <button className="btn primary" onClick={() => setEdit({})}><Icon name="plus" />Create new form</button></div>
         ) : (
           <div className="scroll"><table className="rt">
-            <thead><tr><th>For</th><th>Status</th><th>Assigned to</th><th>Created</th><th>Valid till</th><th className="act-cell">Actions</th></tr></thead>
+            <thead><tr><th>Form</th><th>Status</th><th>Responses</th><th>Assigned to</th><th>Valid till</th><th className="act-cell">Actions</th></tr></thead>
             <tbody>{rows.map(r => {
-              const url = linkOf(r.token), live = r.state === 'Active';
+              const url = linkOf(r.token), live = r.state === 'Active', custom = !!r.fields, name = r.title || r.label;
               return (
                 <tr key={r.id}>
-                  <td data-label="For"><div className="prim"><b>{r.label}</b><small>{r.contact || r.phone || ''}</small></div></td>
-                  <td data-label="Status"><span className={'pill ' + (TONE[r.state] || 'gray')}>{r.state}</span>{r.state === 'Submitted' && <small className="muted"> {fmtDate(r.submitted_at)}</small>}</td>
+                  <td data-label="Form"><div className="prim"><b>{name}</b><small>{custom ? `${r.fields.filter(f => f.type !== 'section').length} questions · created ${fmtDate(r.created_at)}` : `One client only${r.contact ? ' · ' + r.contact : ''}`}</small></div></td>
+                  <td data-label="Status"><span className={'pill ' + (TONE[r.state] || 'gray')}>{r.state}</span></td>
+                  <td data-label="Responses">{custom ? <b>{r.responses}{r.max_responses ? ` / ${r.max_responses}` : ''}</b> : r.customer_id ? '1' : <span className="muted">0</span>}</td>
                   <td data-label="Assigned to">{r.assigned_to || <span className="muted">—</span>}</td>
-                  <td data-label="Created">{fmtDate(r.created_at)}</td>
                   <td data-label="Valid till">{r.expires_on ? fmtDate(r.expires_on) : <span className="muted">No expiry</span>}</td>
                   <td className="act-cell"><div className="acts">
                     {live && <button className="btn icon" title="Copy link" aria-label="Copy link" onClick={() => copy(url)}><Icon name="copy" /></button>}
-                    {live && <button className="btn icon wa-i" title="Send on WhatsApp" aria-label="Send on WhatsApp" onClick={() => wa(r.phone, msg(r, url))}><Icon name="chat" /></button>}
-                    {r.customer_id && <button className="btn icon" title="View lead" aria-label="View lead" onClick={() => nav('/admin/customers')}><Icon name="eye" /></button>}
+                    {live && <button className="btn icon wa-i" title="Share on WhatsApp" aria-label="Share on WhatsApp" onClick={() => wa(r.phone || '', msgOf(name, url))}><Icon name="chat" /></button>}
+                    {custom && <button className="btn icon" title="Edit form" aria-label="Edit form" onClick={() => { setFresh(null); setEdit(r); }}><Icon name="edit" /></button>}
+                    {custom && <button className="btn icon" title="Duplicate form" aria-label="Duplicate form" onClick={() => duplicate(r)}><Icon name="file" /></button>}
+                    {(r.customer_id || r.responses > 0) && <button className="btn icon" title="View leads" aria-label="View leads" onClick={() => nav('/admin/customers')}><Icon name="eye" /></button>}
                     {(live || r.state === 'Disabled') && <button className="btn icon" title={live ? 'Disable link' : 'Enable link'} aria-label="Toggle link" onClick={() => toggle(r)}><Icon name={live ? 'pause' : 'play'} /></button>}
                     <button className="btn icon del" title="Delete" aria-label="Delete" onClick={() => remove(r)}><Icon name="trash" /></button>
                   </div></td>

@@ -6,7 +6,7 @@ module.exports = {
                value: 'n', due: 'n', followup_date: 'd', followup_type: 's', followup_subject: 's', followup_done_at: 'd', renewal_date: 'd',
                lead_source: 's', referred_by: 's', assigned_to: 's', assigned_id: 'i', notes: 't',
                email: 's', whatsapp: 's', designation: 's', state: 's', address: 't', gst_no: 's', website: 's', business_type: 's',
-               requirement: 't', budget: 's', timeline: 's', best_time: 's', form_link_id: 'i' },
+               requirement: 't', budget: 's', timeline: 's', best_time: 's', form_link_id: 'i', form_answers: 'l' },
   quotations: { no: 's', qdate: 'd', valid_till: 'd', client: 's', customer_id: 'i', contact: 's', client_phone: 's', client_address: 't', client_gst: 's',
                 items: 't', items_json: 'l', subtotal: 'n', discount_pct: 'n', gst_on: 'i', gst_rate: 'n', gst_amount: 'n', total: 'n',
                 status: 's', notes: 't', terms: 't' },
@@ -40,6 +40,6 @@ module.exports = {
                    signatory: 's', signatory_title: 's', status: 's' },
   announcements: { title: 's', message: 't', posted_on: 'd' },
   // Lead form links (client ko bhejne wala random link) aur us form se aaye documents
-  lead_forms: { token: 's', label: 's', contact: 's', phone: 's', note: 't', assigned_to: 's', assigned_id: 'i', status: 's', expires_on: 'd', submitted_at: 'dt', customer_id: 'i', created_by: 's' },
+  lead_forms: { token: 's', label: 's', contact: 's', phone: 's', note: 't', assigned_to: 's', assigned_id: 'i', status: 's', expires_on: 'd', submitted_at: 'dt', customer_id: 'i', created_by: 's', title: 's', intro: 't', fields: 'l', thanks: 't', responses: 'i', max_responses: 'i' },
   lead_docs: { customer_id: 'i', link_id: 'i', doc_type: 's', file_name: 's', file_type: 's', file_size: 'i', data: 'l' },
 };

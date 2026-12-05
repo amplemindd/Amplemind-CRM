@@ -4,12 +4,13 @@ const express = require('express');
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
 const notify = require('../utils/notify');
+const { parseFields, readAnswers } = require('../utils/formFields');
 
 const r = express.Router();
 
-// ---------- Spam se bachav: ek IP se 10 minute me zyada se zyada 30 request ----------
+// ---------- Spam se bachav: ek IP se 10 minute me zyada se zyada 80 request ----------
 const hits = new Map();
-const WINDOW = 10 * 60 * 1000, MAX = 30;
+const WINDOW = 10 * 60 * 1000, MAX = 80;
 r.use((req, res, next) => {
   const k = req.ip || '', h = hits.get(k);
   if (!h || Date.now() - h.t >= WINDOW) hits.set(k, { n: 1, t: Date.now() });
@@ -48,16 +49,22 @@ const getLink = async token => {
   if (!/^[a-f0-9]{24}$/.test(String(token))) throw wrap.err(404, 'This link is not valid.');
   const [[l]] = await db.pool.query('SELECT * FROM lead_forms WHERE token=?', [token]);
   if (!l) throw wrap.err(404, 'This link is not valid.');
+  const builder = !!l.fields;
   if (l.status === 'Submitted') throw wrap.err(410, 'This form has already been submitted. Thank you!');
   if (l.status === 'Disabled') throw wrap.err(410, 'This link is no longer active. Please contact us for a new link.');
   if (l.status !== 'Active') throw wrap.err(409, 'This form is being submitted. Please wait a moment.');
   if (l.expires_on && l.expires_on < new Date().toISOString().slice(0, 10)) throw wrap.err(410, 'This link has expired. Please contact us for a new link.');
+  if (builder && l.max_responses && (l.responses || 0) >= l.max_responses) throw wrap.err(410, 'This form is no longer accepting responses.');
   return l;
 };
 
 // Form kholne par: prefill + products ki list
 r.get('/:token', wrap(async (req, res) => {
   const l = await getLink(req.params.token);
+  if (l.fields) { // Form builder wala form
+    return res.json({ builder: true, title: l.title || l.label, intro: l.intro || '', thanks: l.thanks || '',
+      fields: parseFields(l.fields).map(f => ({ id: f.id, type: f.type, label: f.label, help: f.help, required: f.required, options: f.options })), maxFileMb: MAX_FILE_BYTES / 1048576 });
+  }
   const [p] = await db.pool.query(`SELECT name FROM products WHERE COALESCE(status,'Active') <> 'Inactive' ORDER BY name`);
   res.json({ label: l.label, contact: l.contact || '', phone: l.phone || '', products: p.map(x => x.name), docTypes: DOC_TYPES, maxDocs: MAX_DOCS });
 }));
@@ -66,6 +73,36 @@ r.get('/:token', wrap(async (req, res) => {
 r.post('/:token', wrap(async (req, res) => {
   const l = await getLink(req.params.token);
   const b = req.body || {};
+
+  if (l.fields) { // Form builder: ek link se kitne bhi log submit kar sakte hain, har jawab = ek nayi lead
+    const { lead: got, extra, docs } = readAnswers(parseFields(l.fields), b.answers, d => ({ ...checkDoc(d), doc_type: clean(d.type, 200) || 'Document' }));
+    // Pehle jagah "claim" karo (max responses ka dhyan rakhne ke liye)
+    const [claim] = await db.pool.query(`UPDATE lead_forms SET responses=COALESCE(responses,0)+1 WHERE id=? AND status='Active' AND (max_responses IS NULL OR COALESCE(responses,0) < max_responses)`, [l.id]);
+    if (!claim.affectedRows) throw wrap.err(410, 'This form is no longer accepting responses.');
+    try {
+      const name = got.business || got.contact || 'Form lead';
+      const lead = {
+        business: name.slice(0, 200), contact: (got.contact || got.business || '').slice(0, 200) || null, phone: got.phone || null, city: got.city || null,
+        email: got.email || null, whatsapp: got.whatsapp || null, designation: got.designation || null, state: got.state || null,
+        address: got.address || null, gst_no: got.gst_no ? got.gst_no.toUpperCase().slice(0, 30) : null, website: got.website || null,
+        business_type: got.business_type || null, product: got.product ? got.product.slice(0, 255) : null, requirement: got.requirement || null,
+        budget: got.budget || null, timeline: got.timeline || null, best_time: got.best_time || null, referred_by: got.referred_by || null,
+        stage: 'Lead', temperature: 'Warm', lead_source: 'Form link',
+        assigned_to: l.assigned_to || null, assigned_id: l.assigned_id || null,
+        followup_date: db.today, followup_type: 'Call', followup_subject: `New lead from form "${l.title || l.label}" - call and confirm details`,
+        form_link_id: l.id, form_answers: extra.length ? JSON.stringify(extra) : null,
+      };
+      const [x] = await db.pool.query('INSERT INTO customers SET ?', [lead]);
+      for (const d of docs) await db.pool.query('INSERT INTO lead_docs SET ?', [{ ...d, customer_id: x.insertId, link_id: l.id }]);
+      const body = `${l.title || l.label}${lead.city ? ' - ' + lead.city : ''}${docs.length ? ` (${docs.length} file${docs.length > 1 ? 's' : ''})` : ''}`;
+      await notify({ to_role: 'admin', kind: 'task_done', title: `New lead: ${name}`, body, link: '/admin/customers' });
+      if (l.assigned_id) await notify({ to_role: 'employee', to_id: l.assigned_id, kind: 'task', title: `New lead assigned: ${name}`, body, link: '' });
+      return res.json({ ok: true });
+    } catch (e) {
+      await db.pool.query('UPDATE lead_forms SET responses=GREATEST(COALESCE(responses,1)-1,0) WHERE id=?', [l.id]).catch(() => {});
+      throw e;
+    }
+  }
 
   const business = clean(b.business, 200), contact = clean(b.contact, 200);
   const phone = clean(b.phone, 20).replace(/[^\d+]/g, '');

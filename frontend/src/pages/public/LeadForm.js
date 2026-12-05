@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { LOGO } from '../../brand';
 import { API_BASE, COMPANY, EMAIL, WEBSITE } from '../../config';
 import { fileToDataUrl } from '../../utils';
+import BuilderForm from './BuilderForm';
 import './leadform.css';
 
 const BUSINESS_TYPES = ['Retail shop', 'Restaurant / Cafe', 'Wholesale / Distribution', 'Manufacturing', 'Service business', 'Education / Training', 'Healthcare', 'Other'];
@@ -126,6 +127,7 @@ export default function LeadForm() {
     <div className="lf-page" ref={top}>{head}
       <main className="lf-card lf-msg"><div className="lf-ic bad">!</div><h1>Link not available</h1><p>{fail}</p></main>{foot}</div>);
   if (!info) return <div className="lf-page" ref={top}>{head}<main className="lf-card lf-msg"><p>Loading…</p></main>{foot}</div>;
+  if (info.builder) return <BuilderForm token={token} info={info} />; // admin ka banaya hua custom form
   if (done) return (
     <div className="lf-page" ref={top}>{head}
       <main className="lf-card lf-msg"><div className="lf-ic ok">✓</div><h1>Thank you!</h1>
