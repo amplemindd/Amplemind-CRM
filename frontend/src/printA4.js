@@ -180,37 +180,85 @@ const SCSS = QCSS + `
   .sg2 .cap{border-top:2px solid #10241d;padding-top:1.8mm;font-size:12px}.sg2 .cap small{display:block;color:#6b7a72;font-size:10.5px;margin-top:.8mm}
 `;
 
+// ---------- Salary slip: A4, ek page, browser header / footer ke bina ----------
+const SLIPCSS = QCSS + `
+  @page{size:A4 portrait;margin:0}
+  html,body{margin:0;padding:0;background:#fff}
+  .sheet{width:210mm;height:296mm;min-height:0;padding:0;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
+  .top{padding:9mm 14mm;margin:0}
+  .top .co span{display:block;line-height:1.55}
+  .slp{flex:1;display:flex;flex-direction:column;padding:0 14mm 0}
+  .sh{display:flex;justify-content:space-between;align-items:flex-end;margin:9mm 0 6mm}
+  .sh h1{margin:0;font-size:27px;letter-spacing:2.5px;color:#10241d;line-height:1}
+  .sh h1:after{content:"";display:block;width:22mm;height:1.2mm;background:#5aa02c;margin-top:2.4mm;border-radius:1mm}
+  .sh .pd{text-align:right;font-size:11.5px;color:#4a5a52;line-height:1.6}
+  .sh .pd b{display:inline-block;background:#10241d;color:#fff;padding:1mm 3.5mm;border-radius:99px;font-size:12px;letter-spacing:.3px;margin-bottom:1mm}
+  .emp{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm 6mm;padding:5mm 6mm;background:#f4f8f5;border:1px solid #dfe8e2;border-left:1.4mm solid #5aa02c;border-radius:1.5mm;margin:0 0 6mm}
+  .emp .k{font-size:9.5px;letter-spacing:1.3px;text-transform:uppercase;color:#6b7a72;margin-bottom:.8mm}
+  .emp .v{font-size:13.5px;font-weight:600;color:#10241d}
+  .two2{display:flex;gap:6mm;align-items:stretch}
+  .two2>.cd{flex:1}
+  .cd{border:1px solid #dfe8e2;border-radius:1.5mm;overflow:hidden;display:flex;flex-direction:column;break-inside:avoid}
+  .cd h5{margin:0;background:#10241d;color:#fff;font-size:11.5px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;padding:3mm 4mm;display:flex;justify-content:space-between}
+  .cd .rw{flex:1}
+  .cd .ln{display:flex;justify-content:space-between;padding:3.2mm 4mm;border-bottom:1px solid #e7eee9;font-size:12.5px}
+  .cd .ln:nth-child(even){background:#fafcfb}
+  .cd .ln:last-child{border-bottom:0}
+  .cd .ln span:last-child{font-weight:600}
+  .cd .tl{display:flex;justify-content:space-between;padding:3.4mm 4mm;background:#eaf3ec;border-top:2px solid #10241d;font-weight:700;font-size:13px}
+  .netbox{margin-top:6mm;background:linear-gradient(90deg,#10241d,#1c3d2f);color:#fff;padding:5.5mm 7mm;display:flex;justify-content:space-between;align-items:center;border-radius:1.5mm;break-inside:avoid}
+  .netbox small{display:block;color:#b9d0c3;font-size:10.5px;margin-top:1mm}
+  .netbox .l{font-size:13px;letter-spacing:1.4px;text-transform:uppercase;font-weight:600}
+  .netbox .amt{font-size:30px;font-weight:700;color:#fff;letter-spacing:.3px}
+  .inw{margin-top:3.5mm;padding:3.2mm 4mm;border:1px dashed #b8c7be;border-radius:1.5mm;font-size:12px;color:#2b3b34}.inw b{color:#10241d}
+  .nt{margin-top:4mm;font-size:11.5px;color:#2b3b34;line-height:1.5}.nt h4{margin:0 0 1mm;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#6b7a72}
+  .sgn{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:6mm;padding-top:8mm}
+  .sgn .b{width:56mm}
+  .sgn .sig{height:19mm;display:flex;align-items:flex-end}
+  .sgn .sig.t{font-family:'Dancing Script','Brush Script MT',cursive;font-size:27px;font-weight:600;color:#1f3a9a;line-height:1;padding-bottom:1mm}
+  .sgn .sig img{height:17mm;width:auto;display:block}
+  .sgn .cap{border-top:1.6px solid #10241d;padding-top:1.8mm;font-size:12px;font-weight:600}
+  .sgn .cap small{display:block;color:#6b7a72;font-size:10.5px;font-weight:400;margin-top:.8mm}
+  .sgn .stp{width:34mm;text-align:center}.sgn .stp img{width:31mm;height:31mm;display:block;margin:0 auto}
+  .ftr{margin:8mm -14mm 0;padding:4mm 14mm 6mm;background:#10241d;color:#cfe0d6;text-align:center;font-size:10.5px;line-height:1.6}
+  .ftr b{color:#fff}
+`;
+
 export const printSalarySlip = r => {
   const n = v => Number(v) || 0;
   const earn = n(r.basic) + n(r.hra) + n(r.allowances) + n(r.bonus);
-  const net = r.net !== undefined && r.net !== null && r.net !== '' ? n(r.net) : earn - n(r.deductions);
+  const ded = n(r.deductions);
+  const net = r.net !== undefined && r.net !== null && r.net !== '' ? n(r.net) : earn - ded;
   const month = fmtMonth(r.slip_month);
   const hr = String(r.hr_name || '').trim();
   const empId = 'EMP-' + String(r.employee_id || '').padStart(3, '0');
   const ln = (k, v) => `<div class="ln"><span>${k}</span><span>${inr(v)}</span></div>`;
   const html = `<div class="sheet">
     <div class="top"><div class="lg"><div class="bd"><img src="${LOGO}" alt="Logo"></div><div class="nm"><b>AMPLE<i>MIND</i></b><span>Technologies.Pvt.Ltd</span></div></div><div class="co"><b>${esc(COMPANY)}</b><span>${esc(EMAIL)}</span><span>${esc(WEBSITE)}</span></div></div>
-    <div class="ttl"><h1>SALARY SLIP</h1>
-      <div class="m">Pay period: <b>${esc(month)}</b><br>Slip for: <b>${esc(empId)}</b>${r.paid_on ? `<br>Paid on: <b>${esc(fmtDate(r.paid_on))}</b>` : ''}</div></div>
-    <div class="emp">
-      <div><div class="k">Employee name</div><div class="v">${esc(r.employee || '—')}</div></div>
-      <div><div class="k">Employee ID</div><div class="v">${esc(empId)}</div></div>
-      <div><div class="k">Designation</div><div class="v">${esc(r.designation || '—')}</div></div>
+    <div class="slp">
+      <div class="sh"><h1>SALARY SLIP</h1>
+        <div class="pd"><b>${esc(month)}</b><br>Slip no: ${esc(empId)}-${esc(String(r.slip_month || '').replace('-', ''))}${r.paid_on ? `<br>Paid on: <b style="background:none;color:#10241d;padding:0;font-size:11.5px">${esc(fmtDate(r.paid_on))}</b>` : ''}</div></div>
+      <div class="emp">
+        <div><div class="k">Employee name</div><div class="v">${esc(r.employee || '—')}</div></div>
+        <div><div class="k">Employee ID</div><div class="v">${esc(empId)}</div></div>
+        <div><div class="k">Designation</div><div class="v">${esc(r.designation || '—')}</div></div>
+      </div>
+      <div class="two2">
+        <div class="cd"><h5><span>Earnings</span><span>Amount</span></h5><div class="rw">${ln('Basic salary', r.basic)}${ln('HRA', r.hra)}${ln('Allowances', r.allowances)}${ln('Bonus', r.bonus)}</div><div class="tl"><span>Total earnings</span><span>${inr(earn)}</span></div></div>
+        <div class="cd"><h5><span>Deductions</span><span>Amount</span></h5><div class="rw">${ln('Deductions', ded)}</div><div class="tl"><span>Total deductions</span><span>${inr(ded)}</span></div></div>
+      </div>
+      <div class="netbox"><div><div class="l">Net salary</div><small>Total earnings − Total deductions</small></div><div class="amt">${inr(net)}</div></div>
+      <div class="inw">Amount in words: <b>${esc(rupeesInWords(net))}</b></div>
+      ${r.notes ? `<div class="nt"><h4>Notes</h4>${nl(r.notes)}</div>` : ''}
+      <div class="sgn">
+        <div class="b"><div class="sig t">${hr ? esc(hr) : '&nbsp;'}</div><div class="cap">HR signature<small>${hr ? esc(hr) + ' (HR)' : 'Human Resources'}</small></div></div>
+        <div class="b"><div class="sig"><img src="${SIGN}" alt="Signature"></div><div class="cap">Authorised signatory<small>Sunny Mate, CEO &amp; Founder</small></div></div>
+        <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
+      </div>
+      <div class="ftr"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; ${esc(EMAIL)} &nbsp;|&nbsp; ${esc(WEBSITE)}<br>This is a computer generated salary slip</div>
     </div>
-    <div class="two2">
-      <div class="cd"><h5><span>Earnings</span><span>Amount</span></h5><div class="rw">${ln('Basic salary', r.basic)}${ln('HRA', r.hra)}${ln('Allowances', r.allowances)}${ln('Bonus', r.bonus)}</div><div class="tl"><span>Total earnings</span><span>${inr(earn)}</span></div></div>
-      <div class="cd"><h5><span>Deductions</span><span>Amount</span></h5><div class="rw">${ln('Deductions', r.deductions)}</div><div class="tl"><span>Total deductions</span><span>${inr(r.deductions)}</span></div></div>
-    </div>
-    <div class="netbox"><div><div class="l">Net salary</div><small>Total earnings − Total deductions</small></div><div class="amt">${inr(net)}</div></div>
-    <div class="inw">Amount in words: <b>${esc(rupeesInWords(net))}</b></div>
-    ${r.notes ? `<div class="nt"><h4>Notes</h4>${nl(r.notes)}</div>` : ''}
-    <div class="sg2">
-      <div class="hs"><div class="sig">${hr ? esc(hr) : '&nbsp;'}</div><div class="cap">HR signature<small>${hr ? esc(hr) + ' (HR)' : 'Human Resources'}</small></div></div>
-      <div class="st"><img src="${STAMP}" alt="Company stamp"><div class="cap">For ${esc(COMPANY)}<small>Authorised signatory</small></div></div>
-    </div>
-    <div class="ft"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; ${esc(EMAIL)} &nbsp;|&nbsp; ${esc(WEBSITE)}<br>This is a computer generated salary slip</div>
   </div>`;
-  printA4(html, `Salary slip ${month} - ${r.employee || ''}`.trim(), SCSS);
+  printA4(html, `Salary slip ${month} - ${r.employee || ''}`.trim(), SLIPCSS);
 };
 
 // ---------- Offer letter (multi-page, company ke format me) ----------
