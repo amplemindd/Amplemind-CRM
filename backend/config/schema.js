@@ -15,7 +15,7 @@ module.exports = {
   payment_history: { payment_id: 'n', receipt_no: 's', client: 's', phone: 's', for_what: 's', method: 's', reference: 's', amount: 'n', paid_on: 'd' },
   employees: { name: 's', role: 's', phone: 's', email: 's', joined: 'd', address: 't', referred_by: 's', photo: 'l',
                aadhaar: 's', aadhaar_photo: 'l', passbook_photo: 'l', address_proof: 'l', resume: 'l', offer_letter: 'l', bank: 's', bank_holder: 's', bank_name: 's', bank_account: 's', ifsc: 's', branch: 's', upi: 's', notes: 't',
-               status: 's', username: 's', password_hash: 's', login_enabled: 'i', last_login: 'dt', department: 's' },
+               status: 's', username: 's', password_hash: 's', login_enabled: 'i', last_login: 'dt', department: 's', signature: 'l' },
   tasks: { title: 's', description: 't', employee: 's', employee_id: 'i', priority: 's', deadline: 'd', deadline_time: 's', related: 's',
            status: 's', remark: 't', completed_at: 'dt' },
   // Chat: task_id khali = employee aur admin ki seedhi baat-cheet, task_id bhara = us task ki chat
