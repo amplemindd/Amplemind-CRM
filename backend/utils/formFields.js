@@ -12,6 +12,8 @@ const MAPS = {
   email: 'Email', city: 'City', state: 'State', address: 'Address', designation: 'Designation', gst_no: 'GST number',
   website: 'Website / social link', business_type: 'Business type', product: 'Interested products', requirement: 'Requirement',
   budget: 'Budget', timeline: 'Timeline', best_time: 'Best time to call', referred_by: 'Referred by',
+  stage: 'Stage', temperature: 'Temperature', lead_source: 'Lead source', value: 'Lead value', due: 'Amount due',
+  followup_date: 'Next follow-up', renewal_date: 'Renewal date', notes: 'Notes',
 };
 // Kis type ke field ko kahan map kar sakte hain
 const OK_TYPES = {

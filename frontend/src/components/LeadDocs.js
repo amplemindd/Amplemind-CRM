@@ -5,7 +5,7 @@ import { useUI } from './UI';
 
 const sizeText = n => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
 
-// Lead ke detail panel me: form se aaye hue jawab aur documents (sirf form-link wali leads me dikhta hai)
+// Lead ke detail panel me: form se aaye hue documents (sirf form-link wali leads me dikhta hai)
 export default function LeadDocs({ row }) {
   const ui = useUI();
   const [docs, setDocs] = useState(null);

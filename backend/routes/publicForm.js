@@ -8,7 +8,7 @@ const { parseFields, readAnswers } = require('../utils/formFields');
 
 const r = express.Router();
 
-// ---------- Spam se bachav: ek IP se 10 minute me zyada se zyada 80 request ----------
+// ---------- Spam se bachav: ek IP se 10 minute me zyada se zyada 30 request ----------
 const hits = new Map();
 const WINDOW = 10 * 60 * 1000, MAX = 80;
 r.use((req, res, next) => {
@@ -21,6 +21,7 @@ r.use((req, res, next) => {
 
 // ---------- Check helpers ----------
 const clean = (v, max) => String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max);
+const num = v => { const n = parseFloat(String(v || '').replace(/,/g, '')); return Number.isFinite(n) ? n : null; };
 const MAX_DOCS = 5, MAX_FILE_BYTES = 3 * 1024 * 1024;
 const DOC_TYPES = ['GST certificate', 'PAN card', 'ID proof (Aadhaar etc.)', 'Business logo / visiting card', 'Other document'];
 const MIME = {
@@ -87,9 +88,10 @@ r.post('/:token', wrap(async (req, res) => {
         address: got.address || null, gst_no: got.gst_no ? got.gst_no.toUpperCase().slice(0, 30) : null, website: got.website || null,
         business_type: got.business_type || null, product: got.product ? got.product.slice(0, 255) : null, requirement: got.requirement || null,
         budget: got.budget || null, timeline: got.timeline || null, best_time: got.best_time || null, referred_by: got.referred_by || null,
-        stage: 'Lead', temperature: 'Warm', lead_source: 'Form link',
+        stage: got.stage || 'Lead', temperature: got.temperature || 'Warm', lead_source: got.lead_source || 'Form link',
+        value: num(got.value), due: num(got.due), renewal_date: got.renewal_date || null, notes: got.notes || null,
         assigned_to: l.assigned_to || null, assigned_id: l.assigned_id || null,
-        followup_date: db.today, followup_type: 'Call', followup_subject: `New lead from form "${l.title || l.label}" - call and confirm details`,
+        followup_date: got.followup_date || db.today, followup_type: 'Call', followup_subject: `New lead from form "${l.title || l.label}" - call and confirm details`,
         form_link_id: l.id, form_answers: extra.length ? JSON.stringify(extra) : null,
       };
       const [x] = await db.pool.query('INSERT INTO customers SET ?', [lead]);

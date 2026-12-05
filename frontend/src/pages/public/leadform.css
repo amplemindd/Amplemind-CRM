@@ -62,9 +62,8 @@
   .lf-docbtn{justify-content:flex-start}
 }
 .lf-btn input[type=file]{display:none}
-
 /* Form builder wala form */
-.lf-sec{padding-top:8px}
+.lf-sec{padding-top:8px;grid-column:1/-1}
 .lf-sec h2{margin:6px 0 0;padding-top:16px;border-top:1px solid #e3e7ee;font-size:16px;color:#2557d6}
 .lf-sec:first-child h2{border-top:0;padding-top:0}
 .lf-sec .lf-sub{margin:4px 0 0}

@@ -1,15 +1,7 @@
-/* Admin form builder (Google Form jaisa). Classes fb- se shuru hoti hain. */
+/* Admin form link screen. Classes fb- se shuru hoti hain. */
 .fb-tabs{display:flex;gap:8px;margin:0 0 14px}
 .fb-tabs .btn.on{background:var(--primary);border-color:var(--primary);color:#fff}
-.fb-card{border:1.5px solid var(--line);border-radius:14px;background:var(--surface);padding:16px;margin-bottom:12px}
-.fb-card.sec{border-left:5px solid var(--primary)}
-.fb-top{display:grid;grid-template-columns:1fr 190px;gap:12px;align-items:start}
-.fb-map{display:grid;gap:4px;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--gray-t,#f3f5f9)}
-.fb-map small{color:var(--muted)}
-.fb-foot{display:flex;gap:6px;justify-content:flex-end;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
-.fb-add{display:flex;gap:8px;flex-wrap:wrap;padding:14px;border:1.5px dashed var(--line);border-radius:14px;margin-bottom:16px;align-items:center}
-.fb-add b{margin-right:4px}
-.fb-num{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:8px;background:var(--gray-t,#eceff3);font-size:13px;font-weight:800;margin-right:8px}
 .fb-hint{color:var(--muted);font-size:13px;margin-top:4px}
+.fb-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.fb-chips span{padding:6px 12px;border-radius:999px;background:var(--gray-t,#eceff3);font-size:13px;font-weight:600}
 .fb-prev{border:1.5px solid var(--line);border-radius:14px;background:#f3f5f9;padding:6px 0 18px}
-@media (max-width:700px){.fb-top{grid-template-columns:1fr}}

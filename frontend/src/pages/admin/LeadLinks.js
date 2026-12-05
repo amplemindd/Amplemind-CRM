@@ -34,15 +34,15 @@ export default function LeadLinks() {
   };
   const duplicate = async r => {
     try {
-      await api('POST', 'lead_forms', { title: (r.title || r.label) + ' (copy)', intro: r.intro, thanks: r.thanks, assigned_id: r.assigned_id, max_responses: r.max_responses, fields: r.fields });
-      ui.toast('Form duplicated'); load();
+      const x = await api('POST', 'lead_forms', { title: (r.title || r.label) + ' (copy)', intro: r.intro, thanks: r.thanks, assigned_id: r.assigned_id, max_responses: r.max_responses, fields: r.fields });
+      ui.toast('Form duplicated'); load(); return x;
     } catch (e) { ui.toast(e.message, 'err'); }
   };
 
   if (edit) {
     return (
       <>
-        <PageHead title={edit.id ? 'Edit form' : 'Create a form'} desc="Choose your own questions, then share one link. Every response becomes a lead." />
+        <PageHead title={edit.id ? 'Edit form' : 'Create a form'} desc="The form has the same fields as Add lead. Share one link and every response becomes a lead." />
         <FormBuilder form={edit.id ? edit : null} emps={emps} onCancel={() => setEdit(null)}
           onSaved={(token, edited) => {
             setEdit(null); load();
@@ -53,12 +53,12 @@ export default function LeadLinks() {
 
   return (
     <>
-      <PageHead title="Lead form links" desc="Make your own form like Google Forms, share one link with many people, and every response lands in Customers & leads.">
+      <PageHead title="Lead form links" desc="Create a form link with the same fields as Add lead. Share it anywhere and every response lands in Customers & leads.">
         <button className="btn primary" onClick={() => { setFresh(null); setEdit({}); }}><Icon name="plus" />Create new form</button>
       </PageHead>
 
       {fresh && (
-        <div style={{ margin: '0 0 16px', padding: 14, borderRadius: 12, background: 'var(--green-t)' }}>
+        <div className="fb-link" style={{ margin: '0 0 16px', padding: 14, borderRadius: 12, background: 'var(--green-t)' }}>
           <b>{fresh.edited ? 'Form updated' : 'Form is ready'}: {fresh.title}</b>
           <div style={{ margin: '8px 0 10px', wordBreak: 'break-all', fontFamily: 'monospace', fontSize: 13.5 }}>{fresh.url}</div>
           <div className="row-gap">

@@ -113,12 +113,12 @@ export default function BuilderForm({ token, info, preview = false }) {
         <p style={{ marginTop: 6 }}>Questions marked <i>*</i> are required.</p>
       </div>
       <form className="lf-card" onSubmit={submit} noValidate>
-        <div className="lf-grid" style={{ gridTemplateColumns: '1fr' }}>
+        <div className="lf-grid">
           {info.fields.map(f => {
             if (f.type === 'section') return <div key={f.id} className="lf-sec"><h2>{f.label}</h2>{f.help && <p className="lf-sub">{f.help}</p>}</div>;
             const val = v[f.id];
             return (
-              <div key={f.id} className={'lf-f full' + (errs[f.id] ? ' err' : '')}>
+              <div key={f.id} className={'lf-f' + (['textarea', 'radio', 'checkbox', 'file'].includes(f.type) ? ' full' : '') + (errs[f.id] ? ' err' : '')}>
                 <span>{f.label}{f.required && <i> *</i>}</span>
                 {f.help && <small style={{ marginTop: -2, marginBottom: 6 }}>{f.help}</small>}
 
