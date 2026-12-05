@@ -64,7 +64,7 @@ r.get('/:token', wrap(async (req, res) => {
   const l = await getLink(req.params.token);
   if (l.fields) { // Form builder wala form
     return res.json({ builder: true, title: l.title || l.label, intro: l.intro || '', thanks: l.thanks || '',
-      fields: parseFields(l.fields).map(f => ({ id: f.id, type: f.type, label: f.label, help: f.help, required: f.required, options: f.options })), maxFileMb: MAX_FILE_BYTES / 1048576 });
+      fields: parseFields(l.fields).map(f => ({ id: f.id, type: f.type, label: f.label, help: f.help, required: f.required, options: f.options, showWhen: f.showWhen || null })), maxFileMb: MAX_FILE_BYTES / 1048576 });
   }
   const [p] = await db.pool.query(`SELECT name FROM products WHERE COALESCE(status,'Active') <> 'Inactive' ORDER BY name`);
   res.json({ label: l.label, contact: l.contact || '', phone: l.phone || '', products: p.map(x => x.name), docTypes: DOC_TYPES, maxDocs: MAX_DOCS });

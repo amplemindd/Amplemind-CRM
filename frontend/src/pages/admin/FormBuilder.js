@@ -5,9 +5,10 @@ import { useUI } from '../../components/UI';
 import BuilderForm from '../public/BuilderForm';
 import './formbuilder.css';
 
-// Customer ke liye form: sirf 7 sawal (Business name, Full name, Phone, City, State, Product, Email).
+// Customer ke liye form: sirf 7 sawal (+ Product = Others chunne par ek requirement box) (Business name, Full name, Phone, City, State, Product, Email).
 // Product dropdown me Products page ke naam + aakhir me "Others".
 // Baaki internal fields (Stage, Temperature, Lead value, Follow-up) customer ko nahi dikhte, lead banne par apne aap set hote hain.
+const OTHERS_WHEN = { id: 'f_product', value: 'Others' };
 const buildFields = products => {
   const q = (map, type, label, x = {}) => ({ id: 'f_' + map, type, label, help: '', required: false, options: [], map, ...x });
   const sec = (id, label, help = '') => ({ id: 'f_' + id, type: 'section', label, help, required: false, options: [], map: '' });
@@ -21,6 +22,10 @@ const buildFields = products => {
     q('state', 'text', 'State', { help: 'Example: Maharashtra' }),
     q('product', 'select', 'Product', { required: true, options }),
     q('email', 'email', 'Email', { help: 'Example: rahul@sharmatraders.com' }),
+
+    // "Others" chunne par ye sawal customer ko dikhta hai; jawab lead ke Requirement me jata hai
+    { ...sec('others', 'Tell us what you need', 'You chose Others. Please describe the product or service you are looking for.'), showWhen: OTHERS_WHEN },
+    q('requirement', 'textarea', 'Your requirement', { required: true, help: 'Example: I need a custom billing app for my 2 retail shops', showWhen: OTHERS_WHEN }),
   ];
 };
 

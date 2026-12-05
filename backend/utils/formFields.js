@@ -33,7 +33,7 @@ const clean = (v, max) => String(v === undefined || v === null ? '' : v).replace
 const sanitizeFields = raw => {
   if (!Array.isArray(raw) || !raw.length) throw wrap.err(400, 'Please add at least one question to the form');
   if (raw.length > MAX_FIELDS) throw wrap.err(400, `A form can have up to ${MAX_FIELDS} questions`);
-  const ids = new Set(), used = new Set();
+  const ids = new Set(), used = new Set(), built = [];
   let files = 0, asks = 0;
   const out = raw.map((f, i) => {
     const type = TYPES.includes(f && f.type) ? f.type : 'text';
@@ -43,6 +43,12 @@ const sanitizeFields = raw => {
     if (!id || ids.has(id)) id = 'q' + Date.now().toString(36) + i;
     ids.add(id);
     const o = { id, type, label, help: clean(f && f.help, 300), required: type !== 'section' && !!(f && f.required), options: [], map: '' };
+    // showWhen = { id, value }: ye sawal tabhi dikhta hai jab pehle wale sawal (id) me value chuni gayi ho (e.g. Product = Others)
+    if (f && f.showWhen && typeof f.showWhen === 'object') {
+      const src = built.find(x => x.id === clean(f.showWhen.id, 24).replace(/[^a-zA-Z0-9_-]/g, ''));
+      const val = clean(f.showWhen.value, 120);
+      if (src && CHOICE.includes(src.type) && src.options.includes(val)) o.showWhen = { id: src.id, value: val };
+    }
     if (CHOICE.includes(type)) {
       const seen = new Set();
       o.options = (Array.isArray(f.options) ? f.options : []).map(x => clean(x, 120)).filter(x => x && !seen.has(x) && seen.add(x)).slice(0, MAX_OPTIONS);
@@ -56,6 +62,7 @@ const sanitizeFields = raw => {
       if (used.has(map)) throw wrap.err(400, `Two questions are saved to "${MAPS[map]}". Each lead field can be used only once.`);
       used.add(map); o.map = map;
     }
+    built.push(o);
     return o;
   });
   if (!asks) throw wrap.err(400, 'Please add at least one question to the form');
@@ -71,8 +78,15 @@ const parseFields = s => { try { const a = JSON.parse(s || '[]'); return Array.i
 const readAnswers = (fields, answers, fileCheck) => {
   const ans = answers && typeof answers === 'object' ? answers : {};
   const lead = {}, extra = [], docs = [];
+  // showWhen wale sawal tabhi maane jaate hain jab trigger wala jawab mila ho (hidden sawal ka jawab / required ignore)
+  const shown = f => {
+    if (!f.showWhen) return true;
+    const p = ans[f.showWhen.id];
+    return Array.isArray(p) ? p.includes(f.showWhen.value) : p === f.showWhen.value;
+  };
   for (const f of fields) {
     if (f.type === 'section') continue;
+    if (!shown(f)) continue;
     const raw = ans[f.id];
     let val = '';
     if (f.type === 'file') {

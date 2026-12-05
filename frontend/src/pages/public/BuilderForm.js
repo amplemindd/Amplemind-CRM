@@ -42,6 +42,12 @@ export default function BuilderForm({ token, info, preview = false }) {
   const [done, setDone] = useState(false);
   const top = useRef();
 
+  // showWhen wale sawal tabhi dikhte hain jab trigger wala option chuna ho (e.g. Product = Others)
+  const visible = f => {
+    if (!f.showWhen) return true;
+    const p = v[f.showWhen.id];
+    return Array.isArray(p) ? p.includes(f.showWhen.value) : p === f.showWhen.value;
+  };
   const clear = id => setErrs(e => ({ ...e, [id]: '' }));
   const set = (id, val) => { setV(s => ({ ...s, [id]: val })); clear(id); };
   const toggle = (id, opt) => { const cur = v[id] || []; set(id, cur.includes(opt) ? cur.filter(x => x !== opt) : [...cur, opt]); };
@@ -59,7 +65,7 @@ export default function BuilderForm({ token, info, preview = false }) {
   const validate = () => {
     const e = {};
     for (const f of info.fields) {
-      if (f.type === 'section') continue;
+      if (f.type === 'section' || !visible(f)) continue;
       const val = v[f.id];
       const empty = f.type === 'file' ? !files[f.id] : f.type === 'checkbox' ? !(val && val.length) : !String(val || '').trim();
       if (empty) { if (f.required) e[f.id] = 'This question is required'; continue; }
@@ -85,7 +91,7 @@ export default function BuilderForm({ token, info, preview = false }) {
     try {
       const answers = {};
       for (const f of info.fields) {
-        if (f.type === 'section') continue;
+        if (f.type === 'section' || !visible(f)) continue;
         if (f.type === 'file') { if (files[f.id]) answers[f.id] = { name: files[f.id].name, data: files[f.id].data }; }
         else if (v[f.id] !== undefined) answers[f.id] = v[f.id];
       }
@@ -115,6 +121,7 @@ export default function BuilderForm({ token, info, preview = false }) {
       <form className="lf-card" onSubmit={submit} noValidate>
         <div className="lf-grid">
           {info.fields.map(f => {
+            if (!visible(f)) return null;
             if (f.type === 'section') return <div key={f.id} className="lf-sec"><h2>{f.label}</h2>{f.help && <p className="lf-sub">{f.help}</p>}</div>;
             const val = v[f.id];
             // help me "Example: ..." ho to wo input ke andar halke example ki tarah dikhta hai
