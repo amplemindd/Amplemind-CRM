@@ -284,14 +284,12 @@ const OCSS = SCSS + `
   .two{display:flex;gap:10mm}.two>div{flex:1}
   .olb .ln0{display:inline-block;min-width:48mm;border-bottom:1px solid #111}
   .olb .fl div{margin:1.4mm 0}
-  .olbot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:6mm}
-  .olbot .wr{font-family:'Times New Roman',Times,serif;font-size:12.6px;line-height:1.4}
-  .olbot .wr img{width:32mm;display:block;margin-bottom:-1mm}
-  .olbot .wr .sig{font-family:'Dancing Script','Brush Script MT',cursive;font-size:27px;font-weight:600;color:#1f3a9a;line-height:1.1;height:13mm;display:flex;align-items:flex-end}
-  .olbot .hrs{width:48mm;font-family:'Times New Roman',Times,serif;font-size:12.6px;line-height:1.4;text-align:center}
-  .olbot .hrs .si{height:15mm;display:flex;align-items:flex-end;justify-content:center}.olbot .hrs .si img{height:14mm;width:auto;max-width:100%;display:block}
-  .olbot .hrs .si.t{font-family:'Dancing Script','Brush Script MT',cursive;font-size:24px;font-weight:600;color:#1f3a9a}
-  .olbot .hrs .cp{border-top:1.4px solid #10241d;padding-top:1mm}
+  .olbot{display:flex;justify-content:space-between;align-items:flex-start;gap:6mm;margin-top:3mm}
+  .olbot .sg{width:54mm;font-family:'Times New Roman',Times,serif;font-size:12.6px;line-height:1.4;text-align:center}
+  .olbot .sg .si{height:17mm;display:flex;align-items:flex-end;justify-content:center;margin-bottom:1mm}
+  .olbot .sg .si img{height:16mm;width:auto;max-width:100%;display:block}
+  .olbot .sg .cp{border-top:1.4px solid #10241d;padding-top:1mm}
+  .olbot .stp{align-self:center}
   .olbot .stp img{width:33mm;height:33mm;display:block}
   .olf{margin-top:6mm;border-top:2px solid #10241d;padding-top:2mm;text-align:center;font-size:10.5px;color:#2b3b34}
 `;
@@ -305,13 +303,12 @@ const dmy = v => (v ? new Date(String(v).slice(0, 10) + 'T00:00:00').toLocaleDat
 export const printOfferLetter = r => {
   const cmp = COMPANY.toUpperCase().replace('PVT LTD', 'PVT. LTD.');
   const short = 'AMPLEMIND';
+  const CEO_NAME = 'Sunny Mate';
+  const CEO_TITLE = 'CEO & Founder';
   const des = esc(r.designation || '—');
   const first = String(r.candidate || 'Candidate').trim().split(/\s+/)[0];
   const sal = Number(r.salary) || 0;
   const yearly = r.salary_type === 'Per year';
-  const signName = String(r.signatory || '').trim();
-  const signTitle = String(r.signatory_title || '').trim();
-  const useImg = /sunny/i.test(signName);
   const hrName = String(r.hr_name || '').trim();
   const hrImg = HR_SIGS[hrName];
   const blank = '<span class="ln0"></span>';
@@ -334,14 +331,15 @@ export const printOfferLetter = r => {
         <p>We are delighted to welcome you to <b>${esc(cmp)}</b> and look forward to your valuable contribution to our organization. We wish you a successful and rewarding career with us.</p>
         <div class="two" style="margin-top:4mm">
           <div class="fl"><p><b>For ${short}</b><br><b>Authorized Signatory</b></p>
-            <div>Name: ${signName ? esc(signName) : blank}</div><div>Designation: ${signTitle ? esc(signTitle) : blank}</div><div>Date: ${esc(dmy(r.issue_date)) || blank}</div></div>
+            <div>Name: ${esc(CEO_NAME)}</div><div>Designation: ${esc(CEO_TITLE)}</div><div>Date: ${esc(dmy(r.issue_date)) || blank}</div></div>
           <div class="fl"><p><b>Candidate Acceptance</b><br>I, <b>${esc(r.candidate || '__________')}</b>, accept the above offer and agree to the terms and conditions mentioned in this letter.</p>
             <div><b>Signature:</b> ${blank}</div><div><b>Date:</b> ${blank}</div></div>
         </div>
+        <p style="margin:5mm 0 0"><b>Warm Regards,</b></p>
         <div class="olbot">
-          <div class="wr">${useImg ? `<img src="${SIGN}" alt="Signature">` : `<div class="sig">${esc(signName)}</div>`}Warm Regards,<br><b>${esc(signName || '')}</b><br>${esc(signTitle || '')}<br><b>${short}</b></div>
-          ${hrName ? `<div class="hrs"><div class="si${hrImg ? '' : ' t'}">${hrImg ? `<img src="${hrImg}" alt="HR signature">` : esc(hrName)}</div><div class="cp"><b>${esc(hrName)}</b><br>HR, ${short}</div></div>` : ''}
+          <div class="sg"><div class="si"><img src="${SIGN}" alt="CEO signature"></div><div class="cp"><b>${esc(CEO_NAME)}</b><br>${esc(CEO_TITLE)}<br><b>${short}</b></div></div>
           <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
+          <div class="sg"><div class="si">${hrImg ? `<img src="${hrImg}" alt="HR signature">` : ''}</div><div class="cp"><b>${esc(hrName || '')}</b><br>HR &ndash; Human Resources<br><b>${short}</b></div></div>
         </div>
         <div class="olf"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; ${esc(EMAIL)} &nbsp;|&nbsp; ${esc(WEBSITE)}</div>
       </div>
