@@ -284,12 +284,12 @@ const OCSS = SCSS + `
   .two{display:flex;gap:10mm}.two>div{flex:1}
   .olb .ln0{display:inline-block;min-width:48mm;border-bottom:1px solid #111}
   .olb .fl div{margin:1.4mm 0}
-  .olbot{display:flex;justify-content:space-between;align-items:flex-start;gap:6mm;margin-top:3mm}
-  .olbot .sg{width:54mm;font-family:'Times New Roman',Times,serif;font-size:12.6px;line-height:1.4;text-align:center}
-  .olbot .sg .si{height:17mm;display:flex;align-items:flex-end;justify-content:center;margin-bottom:1mm}
+  .olbot{display:flex;justify-content:flex-start;align-items:flex-start;gap:9mm;margin-top:3mm}
+  .olbot .sg{width:52mm;flex:none;font-family:'Times New Roman',Times,serif;font-size:12.6px;line-height:1.4;text-align:center}
+  .olbot .sg .cp{white-space:nowrap}
+  .olbot .sg .si{height:17mm;margin-top:1mm;display:flex;align-items:flex-end;justify-content:center;border-bottom:1.4px solid #10241d}
   .olbot .sg .si img{height:16mm;width:auto;max-width:100%;display:block}
-  .olbot .sg .cp{border-top:1.4px solid #10241d;padding-top:1mm}
-  .olbot .stp{align-self:center}
+  .olbot .stp{margin-left:auto;align-self:center}
   .olbot .stp img{width:33mm;height:33mm;display:block}
   .olf{margin-top:6mm;border-top:2px solid #10241d;padding-top:2mm;text-align:center;font-size:10.5px;color:#2b3b34}
 `;
@@ -337,9 +337,9 @@ export const printOfferLetter = r => {
         </div>
         <p style="margin:5mm 0 0"><b>Warm Regards,</b></p>
         <div class="olbot">
-          <div class="sg"><div class="si"><img src="${SIGN}" alt="CEO signature"></div><div class="cp"><b>${esc(CEO_NAME)}</b><br>${esc(CEO_TITLE)}<br><b>${short}</b></div></div>
+          <div class="sg"><div class="cp"><b>${esc(CEO_NAME)}</b><br>${esc(CEO_TITLE)}<br><b>${short}</b></div><div class="si"><img src="${SIGN}" alt="CEO signature"></div></div>
+          <div class="sg"><div class="cp"><b>${esc(hrName || '')}</b><br>HR &ndash; Human Resources<br><b>${short}</b></div><div class="si">${hrImg ? `<img src="${hrImg}" alt="HR signature">` : ''}</div></div>
           <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
-          <div class="sg"><div class="si">${hrImg ? `<img src="${hrImg}" alt="HR signature">` : ''}</div><div class="cp"><b>${esc(hrName || '')}</b><br>HR &ndash; Human Resources<br><b>${short}</b></div></div>
         </div>
         <div class="olf"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; ${esc(EMAIL)} &nbsp;|&nbsp; ${esc(WEBSITE)}</div>
       </div>
