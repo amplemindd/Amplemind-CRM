@@ -4,7 +4,9 @@ module.exports = {
   products: { name: 's', price: 'n', description: 't', category: 's', sku: 's', stock: 'i', status: 's' },
   customers: { business: 's', contact: 's', phone: 's', city: 's', product: 's', stage: 's', temperature: 's',
                value: 'n', due: 'n', followup_date: 'd', followup_type: 's', followup_subject: 's', followup_done_at: 'd', renewal_date: 'd',
-               lead_source: 's', referred_by: 's', assigned_to: 's', assigned_id: 'i', notes: 't' },
+               lead_source: 's', referred_by: 's', assigned_to: 's', assigned_id: 'i', notes: 't',
+               email: 's', whatsapp: 's', designation: 's', state: 's', address: 't', gst_no: 's', website: 's', business_type: 's',
+               requirement: 't', budget: 's', timeline: 's', best_time: 's', form_link_id: 'i' },
   quotations: { no: 's', qdate: 'd', valid_till: 'd', client: 's', customer_id: 'i', contact: 's', client_phone: 's', client_address: 't', client_gst: 's',
                 items: 't', items_json: 'l', subtotal: 'n', discount_pct: 'n', gst_on: 'i', gst_rate: 'n', gst_amount: 'n', total: 'n',
                 status: 's', notes: 't', terms: 't' },
@@ -12,7 +14,7 @@ module.exports = {
               auto_reminder: 's', remind_before: 'i', repeat_days: 'i', last_reminded: 'd', method: 's' },
   payment_history: { payment_id: 'n', receipt_no: 's', client: 's', phone: 's', for_what: 's', method: 's', reference: 's', amount: 'n', paid_on: 'd' },
   employees: { name: 's', role: 's', phone: 's', email: 's', joined: 'd', address: 't', referred_by: 's', photo: 'l',
-               aadhaar: 's', aadhaar_photo: 'l', signature: 'l', passbook_photo: 'l', address_proof: 'l', resume: 'l', offer_letter: 'l', bank: 's', bank_holder: 's', bank_name: 's', bank_account: 's', ifsc: 's', branch: 's', upi: 's', notes: 't',
+               aadhaar: 's', aadhaar_photo: 'l', passbook_photo: 'l', address_proof: 'l', resume: 'l', offer_letter: 'l', bank: 's', bank_holder: 's', bank_name: 's', bank_account: 's', ifsc: 's', branch: 's', upi: 's', notes: 't',
                status: 's', username: 's', password_hash: 's', login_enabled: 'i', last_login: 'dt', department: 's' },
   tasks: { title: 's', description: 't', employee: 's', employee_id: 'i', priority: 's', deadline: 'd', deadline_time: 's', related: 's',
            status: 's', remark: 't', completed_at: 'dt' },
@@ -35,6 +37,9 @@ module.exports = {
   // Offer letters: HR / admin banate hain, PDF me company stamp + HR signature aata hai
   offer_letters: { candidate: 's', email: 's', phone: 's', address: 't', designation: 's', department: 's', joining_date: 'd', issue_date: 'd',
                    duration: 't', responsibilities: 't', exposure_title: 's', technologies: 't', salary: 'n', salary_type: 's', increment: 't', terms: 't',
-                   signatory: 's', signatory_title: 's', hr_name: 's', status: 's' },
+                   signatory: 's', signatory_title: 's', status: 's' },
   announcements: { title: 's', message: 't', posted_on: 'd' },
+  // Lead form links (client ko bhejne wala random link) aur us form se aaye documents
+  lead_forms: { token: 's', label: 's', contact: 's', phone: 's', note: 't', assigned_to: 's', assigned_id: 'i', status: 's', expires_on: 'd', submitted_at: 'dt', customer_id: 'i', created_by: 's' },
+  lead_docs: { customer_id: 'i', link_id: 'i', doc_type: 's', file_name: 's', file_type: 's', file_size: 'i', data: 'l' },
 };

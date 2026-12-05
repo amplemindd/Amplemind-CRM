@@ -5,7 +5,7 @@ import Shell from './Shell';
 
 // Admin ka sidebar. Aur page chahiye to yahan ek line add karo (route App.js me pehle se hai).
 const NAV = [
-  ['Menu', [['/admin/dashboard', 'Dashboard', 'grid'], ['/admin/customers', 'Customers & leads', 'users'], ['/admin/products', 'Products', 'box'],
+  ['Menu', [['/admin/dashboard', 'Dashboard', 'grid'], ['/admin/customers', 'Customers & leads', 'users'], ['/admin/lead-links', 'Lead form links', 'send'], ['/admin/products', 'Products', 'box'],
     ['/admin/quotations', 'Quotations', 'file'], ['/admin/payments', 'Payments', 'wallet', 'paymentReminders'], ['/admin/payment-history', 'Payment history', 'clock'],
     ['/admin/employees', 'Employees', 'id'], ['/admin/followups', 'Follow-ups', 'bell', 'followups'], ['/admin/pipeline', 'Pipeline', 'columns'],
     ['/admin/tasks', 'Tasks', 'tasks', 'tasksDone'], ['/admin/analytics', 'Analytics', 'chart'],

@@ -15,6 +15,9 @@ app.use(express.json({ limit: '30mb' })); // photos + documents (PDF / photo) JS
 // Public: login
 app.use('/api/auth', require('./routes/auth'));
 
+// Public: client ka lead form (bina login, random link se)
+app.use('/api/public/form', require('./routes/publicForm'));
+
 // Live alerts (sound) + voice calls: admin aur employee dono ke liye
 app.use('/api/live', authenticate, require('./routes/live'));
 
@@ -33,6 +36,7 @@ app.use('/api/dm/campaigns', ...emp, requireDept('Digital Marketing'), require('
 const admin = [authenticate, requireRole('admin')];
 app.use('/api/dashboard', ...admin, require('./routes/dashboard'));
 app.use('/api/customers', ...admin, require('./routes/customers'));
+app.use('/api/lead_forms', ...admin, require('./routes/leadForms'));
 app.use('/api/products', ...admin, require('./routes/products'));
 app.use('/api/quotations', ...admin, require('./routes/quotations'));
 app.use('/api/payments', ...admin, require('./routes/payments'));

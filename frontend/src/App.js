@@ -4,6 +4,7 @@ import AdminLayout from './components/AdminLayout';
 import EmployeeLayout from './components/EmployeeLayout';
 
 import Welcome from './pages/Welcome';
+import LeadForm from './pages/public/LeadForm';
 
 import AdminDashboard from './pages/admin/Dashboard';
 import Customers from './pages/admin/Customers';
@@ -25,6 +26,7 @@ import Messages from './pages/admin/Messages';
 import EmployeeLogins from './pages/admin/EmployeeLogins';
 import OfferLetters from './pages/admin/OfferLetters';
 import SalarySlips from './pages/admin/SalarySlips';
+import LeadLinks from './pages/admin/LeadLinks';
 
 import EmployeeDashboard from './pages/employee/Dashboard';
 import MyTasks from './pages/employee/MyTasks';
@@ -54,6 +56,7 @@ export default function App() {
       <Route path="/" element={<Welcome />} />
       <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
       <Route path="/login/:slug" element={<OldLogin />} />
+      <Route path="/form/:token" element={<LeadForm />} />
 
       {/* Admin panel */}
       <Route path="/admin" element={<RequireRole role="admin"><AdminLayout /></RequireRole>}>
@@ -63,6 +66,7 @@ export default function App() {
         <Route path="salary-slips" element={<SalarySlips />} />
         <Route path="offer-letters" element={<OfferLetters />} />
         <Route path="customers" element={<Customers />} />
+        <Route path="lead-links" element={<LeadLinks />} />
         <Route path="pipeline" element={<Pipeline />} />
         <Route path="followups" element={<Followups />} />
         <Route path="quotations" element={<Quotations />} />
