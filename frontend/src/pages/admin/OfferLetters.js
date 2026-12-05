@@ -3,50 +3,29 @@ import { useAuth } from '../../components/AuthContext';
 import { loadHrSigs } from '../../hrSign';
 import ListPage from '../../components/ListPage';
 import { COMPANY, DEPARTMENTS } from '../../config';
-import { api } from '../../api';
-import { GOOGLE_CLIENT_ID, downloadDataUrl, getGmailToken, sendGmail } from '../../gmailSend';
-import { offerPdfDataUrl } from '../../offerPdf';
 import { fillOffer } from '../../offerTemplates';
 import { printOfferLetter } from '../../printA4';
 import { F, fmtDate, inr, today } from '../../utils';
 
 const STATUS = ['Draft', 'Sent', 'Accepted', 'Declined'];
 
-// Email button: offer letter ka PDF banakar apne Gmail se seedha candidate ke email par bhejta hai (jo email offer letter me likha hai)
-const emailOffer = async (r, load, ui, base) => {
+// Email button: offer letter me jo email likha hai usi ko compose window khulti hai (phone me mail app, computer par Gmail)
+const emailOffer = (r, ui) => {
   const to = String(r.email || '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return ui.toast('No valid email is added in this offer letter. Click Edit and add the candidate email.', 'err');
   const first = String(r.candidate || '').trim().split(/\s+/)[0] || 'Candidate';
   const subject = `Offer Letter - ${r.designation || 'Job offer'} | ${COMPANY}`;
-  const text = `Dear ${first},\n\nWe are pleased to offer you the position of ${r.designation || ''} at ${COMPANY}.`
+  const body = `Dear ${first},\n\nWe are pleased to offer you the position of ${r.designation || ''} at ${COMPANY}.`
     + `${r.joining_date ? ` Your joining date is ${fmtDate(r.joining_date)}.` : ''}\n\nPlease find your offer letter attached. Kindly review it and confirm your acceptance by replying to this email.\n\nWarm Regards,\n${r.signatory || 'Sunny Mate'}\n${r.signatory_title || 'CEO & Founder'}\n${COMPANY}`;
-  const filename = `Offer Letter - ${String(r.candidate || 'Candidate').replace(/[^\w\- ]+/g, '').trim() || 'Candidate'}.pdf`;
-  try {
-    // 1) Google sign-in (button dabate hi, taaki popup block na ho)
-    const accessToken = GOOGLE_CLIENT_ID ? await getGmailToken() : '';
-    if (accessToken && !(await ui.confirm(`Send the offer letter PDF to ${to}?`))) return;
-    ui.toast('Preparing the offer letter PDF…');
-    // 2) printOfferLetter ka HTML pakdo (print window kholne ki jagah) aur PDF banao
-    let cap = null;
-    window.__captureA4 = x => { cap = x; };
-    try { printOfferLetter(r); } finally { window.__captureA4 = null; }
-    if (!cap) throw new Error('Could not prepare the offer letter. Please update the app and try again.');
-    const pdfDataUrl = await offerPdfDataUrl(cap);
-    if (!accessToken) { // Google Client ID set nahi: PDF download + Gmail compose khol do, attach khud karna hoga
-      downloadDataUrl(pdfDataUrl, filename);
-      window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`, '_blank');
-      return ui.toast('PDF downloaded. Gmail is open: attach the downloaded PDF and send.');
-    }
-    // 3) Gmail se seedha bhejo
-    await sendGmail({ to, subject, text, filename, pdfDataUrl, accessToken });
-    if (!r.status || r.status === 'Draft') { try { await api('PUT', `${base}/${r.id}`, { status: 'Sent' }); } catch (e) { /* status baad me badal sakte ho */ } }
-    ui.toast(`Offer letter emailed to ${to}`);
-    load();
-  } catch (e) { ui.toast(e.message || 'Could not send the email', 'err'); }
+  const q = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) window.location.href = `mailto:${to}?${q}`;
+  else window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&${q}`, '_blank');
+  ui.toast('Email opened. Click Print > Save as PDF and attach the offer letter before sending.');
 };
+const thisMonth = () => today().slice(0, 7);
 
 // base = 'offer_letters' (admin) ya 'hr/offer_letters' (HR login)
-const make = (hr = false, me = '', base = 'offer_letters') => ({
+const make = (hr = false, me = '') => ({
   noun: 'offer letter', primary: 'candidate', secondary: r => r.designation, required: ['candidate', 'designation'],
   title: 'Offer letters', desc: 'Create offer letters for new joiners and print them as PDF.', addLabel: 'Create offer letter',
   filters: [{ field: 'status', label: 'Status' }, { field: 'designation', label: 'Designation' }],
@@ -80,12 +59,12 @@ const make = (hr = false, me = '', base = 'offer_letters') => ({
     salary: r => (r.salary ? <b>{inr(r.salary)}<span className="muted"> {r.salary_type === 'Per year' ? '/yr' : '/mo'}</span></b> : <span className="muted">—</span>),
     status: r => <span className={'pill ' + (r.status === 'Accepted' ? 'green' : r.status === 'Declined' ? 'red' : r.status === 'Sent' ? 'amber' : 'gray')}>{r.status || 'Draft'}</span> },
   detailFields: ['phone', 'email', 'department', 'joining_date', 'salary', 'salary_type', 'signatory', 'signatory_title', 'hr_name', 'status'],
-  actions: (r, load, ui) => [['Print', () => printOfferLetter(r)], ['Email', () => emailOffer(r, load, ui, base)]],
+  actions: (r, load, ui) => [['Print', () => printOfferLetter(r)], ['Email', () => emailOffer(r, ui)]],
 });
 
 export default function OfferLetters({ base = 'offer_letters' }) {
   const { user } = useAuth();
   const hr = base !== 'offer_letters';
   useEffect(() => { loadHrSigs(hr ? 'hr/employees' : 'employees'); }, [hr]);
-  return <ListPage resource={base} cfg={make(hr, (user && user.name) || '', base)} />;
+  return <ListPage resource={base} cfg={make(hr, (user && user.name) || '')} />;
 }
