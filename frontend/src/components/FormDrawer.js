@@ -31,7 +31,8 @@ export default function FormDrawer({ resource, cfg, row, onClose, onSaved }) {
     // eslint-disable-next-line
   }, []);
 
-  const set = (k, v) => { setVals(s => ({ ...s, [k]: v })); setErrs(e => ({ ...e, [k]: '' })); };
+  // f.fill(value) -> {field: text}: ek field badalne par dusre fields apne aap bhar jaate hain (e.g. department -> offer letter ka text)
+  const set = (k, v) => { const fill = (cfg.fields.find(f => f.name === k) || {}).fill; setVals(s => ({ ...s, [k]: v, ...(fill ? fill(v) : {}) })); setErrs(e => ({ ...e, [k]: '' })); };
   const save = async () => {
     const req = cfg.required || [cfg.fields[0].name];
     const e = {}; req.forEach(k => { if (!String(vals[k] ?? '').trim()) e[k] = `${cfg.fields.find(f => f.name === k).label} is required`; });
@@ -62,7 +63,7 @@ export default function FormDrawer({ resource, cfg, row, onClose, onSaved }) {
                         <option value="">Select…</option>{opts.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
                       </select>
                     ) : f.type === 'textarea' ? (
-                      <textarea id={'f_' + f.name} rows={3} value={vals[f.name]} onChange={e => set(f.name, e.target.value)} />
+                      <textarea id={'f_' + f.name} rows={f.rows || 3} value={vals[f.name]} onChange={e => set(f.name, e.target.value)} />
                     ) : f.type === 'image' ? (
                       <ImagePick id={'f_' + f.name} value={vals[f.name]} round={f.round} maxPx={f.maxPx || 400} quality={f.quality || 0.82} label={f.pick || 'Choose file'}
                         onChange={v => set(f.name, v)} />

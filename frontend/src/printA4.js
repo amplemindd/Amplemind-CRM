@@ -214,25 +214,33 @@ export const printSalarySlip = r => {
 };
 
 // ---------- Offer letter (multi-page, company ke format me) ----------
+// @page margin 0 = browser ka header / footer (date, title, page link) print nahi hota.
+// Har page ka upar-neeche ka khali hissa table ke thead / tfoot spacer se aata hai (har page par repeat hota hai).
 const OCSS = SCSS + `
-  @page{size:A4 portrait;margin:12mm 15mm}
+  @page{size:A4 portrait;margin:0}
+  html,body{margin:0;padding:0}
   .sheet{min-height:0;display:block;padding:0}
-  .olt{text-align:center;margin:7mm 0 3mm;font-size:26px;font-weight:700;color:#2f7d1c;letter-spacing:.5px}
-  .old{text-align:right;font-weight:700;font-size:12.5px;margin-bottom:4mm}
-  .olb{font-family:'Times New Roman',Times,serif;font-size:13px;line-height:1.5;color:#111}
-  .olb p{margin:0 0 3mm}
-  .olb h3{font-size:15px;margin:5mm 0 2mm;color:#111;page-break-after:avoid}
-  .olb ul{margin:0 0 3mm;padding-left:7mm;font-family:'Figtree',Arial,sans-serif;font-size:12px;line-height:1.5}
-  .olb li{margin-bottom:1.2mm}
-  .sec{page-break-inside:avoid}
-  .olb .lines div{margin:1.2mm 0}
-  .olb .ln0{display:inline-block;min-width:55mm;border-bottom:1px solid #111}
-  .olbot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:9mm;page-break-inside:avoid}
-  .olbot .wr{font-family:'Times New Roman',Times,serif;font-size:13px;line-height:1.45}
-  .olbot .wr img{width:34mm;display:block;margin-bottom:-1mm}
-  .olbot .wr .sig{font-family:'Dancing Script','Brush Script MT',cursive;font-size:28px;font-weight:600;color:#1f3a9a;line-height:1.1;height:14mm;display:flex;align-items:flex-end}
-  .olbot .stp img{width:36mm;height:36mm;display:block}
-  .olf{margin-top:8mm;border-top:2px solid #10241d;padding-top:2.5mm;text-align:center;font-size:11px;color:#2b3b34;page-break-inside:avoid}
+  table.pg{width:100%;border-collapse:collapse}
+  table.pg>thead>tr>td,table.pg>tfoot>tr>td{height:12mm;padding:0}
+  table.pg>tbody>tr>td{padding:0 15mm}
+  .olt{text-align:center;margin:6mm 0 2mm;font-size:25px;font-weight:700;color:#2f7d1c;letter-spacing:.5px}
+  .old{text-align:right;font-weight:700;font-size:12px;margin-bottom:3mm}
+  .olb{font-family:'Times New Roman',Times,serif;font-size:12.6px;line-height:1.45;color:#111}
+  .olb p{margin:0 0 2.6mm}
+  .olb h3{font-size:14.5px;margin:4.5mm 0 1.6mm;color:#111;page-break-after:avoid;break-after:avoid}
+  .olb ul{margin:0 0 2.6mm;padding-left:6.5mm;font-family:'Figtree',Arial,sans-serif;font-size:11.6px;line-height:1.45}
+  .olb li{margin-bottom:1mm;page-break-inside:avoid;break-inside:avoid}
+  .sec{page-break-inside:avoid;break-inside:avoid}
+  .end{page-break-inside:avoid;break-inside:avoid;margin-top:5mm}
+  .two{display:flex;gap:10mm}.two>div{flex:1}
+  .olb .ln0{display:inline-block;min-width:48mm;border-bottom:1px solid #111}
+  .olb .fl div{margin:1.4mm 0}
+  .olbot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:6mm}
+  .olbot .wr{font-family:'Times New Roman',Times,serif;font-size:12.6px;line-height:1.4}
+  .olbot .wr img{width:32mm;display:block;margin-bottom:-1mm}
+  .olbot .wr .sig{font-family:'Dancing Script','Brush Script MT',cursive;font-size:27px;font-weight:600;color:#1f3a9a;line-height:1.1;height:13mm;display:flex;align-items:flex-end}
+  .olbot .stp img{width:33mm;height:33mm;display:block}
+  .olf{margin-top:6mm;border-top:2px solid #10241d;padding-top:2mm;text-align:center;font-size:10.5px;color:#2b3b34}
 `;
 
 const bullets = v => {
@@ -251,7 +259,8 @@ export const printOfferLetter = r => {
   const signName = String(r.signatory || '').trim();
   const signTitle = String(r.signatory_title || '').trim();
   const useImg = /sunny/i.test(signName);
-  const html = `<div class="sheet">
+  const blank = '<span class="ln0"></span>';
+  const body = `
     <div class="top"><div class="lg"><div class="bd"><img src="${LOGO}" alt="Logo"></div><div class="nm"><b>AMPLE<i>MIND</i></b><span>Technologies.Pvt.Ltd</span></div></div><div class="co"><b>${esc(COMPANY)}</b><span>${esc(EMAIL)}</span><span>${esc(WEBSITE)}</span></div></div>
     <div class="olt">Offer Letter</div>
     <div class="old">Date: ${esc(dmy(r.issue_date) || dmy(new Date().toISOString()))}</div>
@@ -262,22 +271,25 @@ export const printOfferLetter = r => {
       <p>Your employment with the company will commence from <b>${esc(dmy(r.joining_date) || '—')}</b>.</p>
       ${r.duration ? `<div class="sec"><h3>Employment Duration</h3><p>${nl(r.duration)}</p></div>` : ''}
       ${r.responsibilities ? `<div><h3>${des} – Roles &amp; Responsibilities</h3>${bullets(r.responsibilities)}</div>` : ''}
-      ${r.technologies ? `<div class="sec"><h3>Technology &amp; Project Exposure</h3>${bullets(r.technologies)}</div>` : ''}
+      ${r.technologies ? `<div class="sec"><h3>${esc(r.exposure_title || 'Technology & Project Exposure')}</h3>${bullets(r.technologies)}</div>` : ''}
       ${sal ? `<div class="sec"><h3>Salary / Compensation</h3><p>You will receive ${yearly ? 'an annual' : 'a monthly'} salary of <b>₹ ${sal.toLocaleString('en-IN')} /-</b> for your services as <b>${des}</b> at ${short}. The salary will be paid on a ${yearly ? 'yearly' : 'monthly'} basis, subject to applicable company policies, attendance, and satisfactory performance.</p></div>` : ''}
       ${r.increment ? `<div class="sec"><h3>Incentive &amp; Salary Increment Structure</h3>${bullets(r.increment)}</div>` : ''}
       ${r.terms ? `<div><h3>General Terms &amp; Conditions</h3>${bullets(r.terms)}</div>` : ''}
-      <p>We are delighted to welcome you to <b>${esc(cmp)}</b> and look forward to your valuable contribution to our organization. We wish you a successful and rewarding career with us.</p>
-      <div class="sec lines"><p><b>For ${short}</b></p><p><b>Authorized Signatory</b></p>
-        <div>Name: ${signName ? esc(signName) : '<span class="ln0"></span>'}</div><div>Designation: ${signTitle ? esc(signTitle) : '<span class="ln0"></span>'}</div><div>Date: ${esc(dmy(r.issue_date)) || '<span class="ln0"></span>'}</div></div>
-      <div class="sec lines" style="margin-top:6mm"><h3>Candidate Acceptance</h3>
-        <p>I, <b>${esc(r.candidate || '__________')}</b>, accept the above offer and agree to the terms and conditions mentioned in this letter.</p>
-        <div><b>Signature:</b> <span class="ln0"></span></div><div><b>Date:</b> <span class="ln0"></span></div></div>
-    </div>
-    <div class="olbot">
-      <div class="wr">${useImg ? `<img src="${SIGN}" alt="Signature">` : `<div class="sig">${esc(signName)}</div>`}Warm Regards,<br><b>${esc(signName || '')}</b><br>${esc(signTitle || '')}<br><b>${short}</b></div>
-      <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
-    </div>
-    <div class="olf"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; ${esc(EMAIL)} &nbsp;|&nbsp; ${esc(WEBSITE)}</div>
-  </div>`;
+      <div class="end">
+        <p>We are delighted to welcome you to <b>${esc(cmp)}</b> and look forward to your valuable contribution to our organization. We wish you a successful and rewarding career with us.</p>
+        <div class="two" style="margin-top:4mm">
+          <div class="fl"><p><b>For ${short}</b><br><b>Authorized Signatory</b></p>
+            <div>Name: ${signName ? esc(signName) : blank}</div><div>Designation: ${signTitle ? esc(signTitle) : blank}</div><div>Date: ${esc(dmy(r.issue_date)) || blank}</div></div>
+          <div class="fl"><p><b>Candidate Acceptance</b><br>I, <b>${esc(r.candidate || '__________')}</b>, accept the above offer and agree to the terms and conditions mentioned in this letter.</p>
+            <div><b>Signature:</b> ${blank}</div><div><b>Date:</b> ${blank}</div></div>
+        </div>
+        <div class="olbot">
+          <div class="wr">${useImg ? `<img src="${SIGN}" alt="Signature">` : `<div class="sig">${esc(signName)}</div>`}Warm Regards,<br><b>${esc(signName || '')}</b><br>${esc(signTitle || '')}<br><b>${short}</b></div>
+          <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
+        </div>
+        <div class="olf"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; ${esc(EMAIL)} &nbsp;|&nbsp; ${esc(WEBSITE)}</div>
+      </div>
+    </div>`;
+  const html = `<div class="sheet"><table class="pg"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>${body}</td></tr></tbody></table></div>`;
   printA4(html, `Offer letter - ${r.candidate || ''}`.trim(), OCSS);
 };
