@@ -311,8 +311,12 @@ export const printOfferLetter = r => {
   const first = String(r.candidate || 'Candidate').trim().split(/\s+/)[0];
   const sal = Number(r.salary) || 0;
   const yearly = r.salary_type === 'Per year';
-  const hrName = String(r.hr_name || '').trim();
-  const hrImg = HR_SIGS[hrName];
+  // HR ki signature: naam exact mile to wahi; na mile to bina capital / extra space ke match; HR name khali ho aur company me ek hi HR signature ho to wahi
+  const want = String(r.hr_name || '').trim();
+  const keys = Object.keys(HR_SIGS);
+  const hrKey = HR_SIGS[want] ? want : keys.find(k => k.trim().toLowerCase() === want.toLowerCase() && want) || (!want && keys.length === 1 ? keys[0] : '');
+  const hrName = want || hrKey;
+  const hrImg = hrKey ? HR_SIGS[hrKey] : '';
   const blank = '<span class="ln0"></span>';
   const body = `
     <div class="top"><div class="lg"><div class="bd"><img src="${LOGO}" alt="Logo"></div><div class="nm"><b>AMPLE<i>MIND</i></b><span>Technologies.Pvt.Ltd</span></div></div><div class="co"><b>${esc(COMPANY)}</b><span>${esc(EMAIL)}</span><span>${esc(WEBSITE)}</span></div></div>
