@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useAuth } from '../../components/AuthContext';
-import { loadHrSigs } from '../../hrSign';
+import { HR_SIGS, HR_SIG_STATE, loadHrSigs } from '../../hrSign';
 import ListPage from '../../components/ListPage';
 import { DEPARTMENTS } from '../../config';
 import { fillOffer } from '../../offerTemplates';
@@ -45,7 +45,10 @@ const make = (hr = false, me = '') => ({
     salary: r => (r.salary ? <b>{inr(r.salary)}<span className="muted"> {r.salary_type === 'Per year' ? '/yr' : '/mo'}</span></b> : <span className="muted">—</span>),
     status: r => <span className={'pill ' + (r.status === 'Accepted' ? 'green' : r.status === 'Declined' ? 'red' : r.status === 'Sent' ? 'amber' : 'gray')}>{r.status || 'Draft'}</span> },
   detailFields: ['phone', 'email', 'department', 'joining_date', 'salary', 'salary_type', 'signatory', 'signatory_title', 'hr_name', 'status'],
-  actions: r => [['Print', () => printOfferLetter(r)]],
+  actions: (r, load, ui) => [['Print', () => {
+    if (!Object.keys(HR_SIGS).length) ui.toast(HR_SIG_STATE.error ? 'HR signature could not be loaded: ' + HR_SIG_STATE.error : 'No HR signature is saved yet. Open Employees, edit the HR and add the HR signature.', 'err');
+    printOfferLetter(r);
+  }]],
 });
 
 export default function OfferLetters({ base = 'offer_letters' }) {

@@ -37,7 +37,7 @@ module.exports = {
   // Offer letters: HR / admin banate hain, PDF me company stamp + HR signature aata hai
   offer_letters: { candidate: 's', email: 's', phone: 's', address: 't', designation: 's', department: 's', joining_date: 'd', issue_date: 'd',
                    duration: 't', responsibilities: 't', exposure_title: 's', technologies: 't', salary: 'n', salary_type: 's', increment: 't', terms: 't',
-                   signatory: 's', signatory_title: 's', status: 's' },
+                   signatory: 's', signatory_title: 's', hr_name: 's', status: 's' },
   announcements: { title: 's', message: 't', posted_on: 'd' },
   // Lead form links (client ko bhejne wala random link) aur us form se aaye documents
   lead_forms: { token: 's', label: 's', contact: 's', phone: 's', note: 't', assigned_to: 's', assigned_id: 'i', status: 's', expires_on: 'd', submitted_at: 'dt', customer_id: 'i', created_by: 's', title: 's', intro: 't', fields: 'l', thanks: 't', responses: 'i', max_responses: 'i' },
