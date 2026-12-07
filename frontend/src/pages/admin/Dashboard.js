@@ -1,4 +1,4 @@
-import { Component, useCallback, useEffect, useState } from 'react';
+import { Component, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { STAGES } from '../../config';
@@ -56,18 +56,19 @@ const CSS = `
 .dc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:22px}
 .dc-grid .wide{grid-column:span 2}
 .dc-sub{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
-.dc-body{padding:0 18px 18px}
-.dc-svg{display:block;width:100%;height:auto}
-.dc-empty{padding:26px 0 8px;text-align:center}
-.dc-donut{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.dc-donut svg{width:132px;height:132px;flex:none}
-.dc-leg{list-style:none;margin:0;padding:0;flex:1;min-width:150px;display:grid;gap:8px}
+.dc-body{box-sizing:border-box;height:244px;padding:0 18px 18px;display:flex;flex-direction:column;justify-content:center;overflow-x:hidden;overflow-y:auto}
+.dc-plot{width:100%;height:210px;flex:none}
+.dc-plot svg{display:block}
+.dc-empty{margin:auto;padding:0;color:var(--muted);text-align:center}
+.dc-donut{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap}
+.dc-donut svg{width:128px;height:128px;flex:none}
+.dc-leg{list-style:none;margin:0;padding:0;flex:1;min-width:150px;max-width:260px;display:grid;gap:9px}
 .dc-leg li{display:flex;align-items:center;gap:8px;font-size:13px}
 .dc-leg s{width:10px;height:10px;border-radius:3px;flex:none}
 .dc-leg span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dc-leg b{font-weight:800}
 .dc-leg em{font-style:normal;color:var(--muted);font-size:12px;width:36px;text-align:right}
-.dc-hb{display:grid;gap:13px;padding-top:4px}
+.dc-hb{display:grid;gap:14px;width:100%}
 .dc-hb-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
 .dc-hb-top b{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dc-hb-top span{color:var(--muted);font-size:12.5px;white-space:nowrap}
@@ -121,16 +122,36 @@ function Donut({ data, fmt = String, centerFmt, centerLabel = 'Total' }) {
   );
 }
 
-// Axis wala base: Bars aur Line dono yahi grid use karte hain
-const AX = { W: 360, L: 42, R: 8, T: 20, B: 26 };
-function Axis({ h, top, step, fmt }) {
-  const ih = h - AX.T - AX.B;
+// Chart ko card ki asli width par banate hain (viewBox se khinchte nahi), isliye text / dots hamesha normal size ke rehte hain
+function useWidth() {
+  const ref = useRef(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const set = () => setW(Math.floor(el.clientWidth));
+    set();
+    if (typeof ResizeObserver === 'undefined') { window.addEventListener('resize', set); return () => window.removeEventListener('resize', set); }
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w];
+}
+function Plot({ empty, render }) {
+  const [ref, w] = useWidth();
+  return <div className="dc-plot" ref={ref}>{empty ? <Empty /> : w > 0 ? render(w, 210) : null}</div>;
+}
+
+const PAD = { L: 40, R: 6, T: 22, B: 26 };
+function Axis({ W, h, step, fmt }) {
+  const ih = h - PAD.T - PAD.B;
   return [0, 1, 2, 3, 4].map(i => {
-    const y = AX.T + ih - (i / 4) * ih;
+    const y = PAD.T + ih - (i / 4) * ih;
     return (
       <g key={i}>
-        <line x1={AX.L} x2={AX.W - AX.R} y1={y} y2={y} stroke="#e8ecf3" strokeWidth="1" />
-        <text x={AX.L - 6} y={y + 3.5} textAnchor="end" fontSize="10" fill="#64708a">{fmt(i * step)}</text>
+        <line x1={PAD.L} x2={W - PAD.R} y1={y} y2={y} stroke="#e8ecf3" strokeWidth="1" />
+        <text x={PAD.L - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#7a8599">{fmt(i * step)}</text>
       </g>);
   });
 }
@@ -140,49 +161,54 @@ const scale = (vals, floor, int) => {
 };
 
 // Vertical bar chart: data = [{ label, value, color? }]
-function Bars({ data, fmt = short, color = PAL[0], h = 190, int = false, floor = 0, tip }) {
+function Bars({ data, fmt = short, color = PAL[0], int = false, floor = 0, tip }) {
   const vals = data.map(x => n(x.value));
-  if (!vals.some(v => v > 0)) return <Empty />;
   const { step, top } = scale(vals, floor, int);
-  const iw = AX.W - AX.L - AX.R, ih = h - AX.T - AX.B, bw = iw / data.length;
   return (
-    <svg className="dc-svg" viewBox={`0 0 ${AX.W} ${h}`} role="img" aria-label={data.map(x => `${x.label} ${fmt(n(x.value))}`).join(', ')}>
-      <Axis h={h} top={top} step={step} fmt={fmt} />
-      {data.map((x, i) => {
-        const v = n(x.value), bh = v > 0 ? Math.max(2, (v / top) * ih) : 0, bx = AX.L + i * bw + bw * 0.2, y = AX.T + ih - bh;
-        const label = String(x.label).length > 9 ? String(x.label).slice(0, 8) + '…' : x.label;
-        return (
-          <g key={x.label}>
-            <rect x={bx} y={y} width={bw * 0.6} height={bh} rx="3" fill={x.color || color}><title>{`${x.label}: ${tip ? tip(v) : fmt(v)}`}</title></rect>
-            {v > 0 && <text x={bx + bw * 0.3} y={y - 4} textAnchor="middle" fontSize="10" fontWeight="700" fill="#16213a">{fmt(v)}</text>}
-            <text x={bx + bw * 0.3} y={h - 8} textAnchor="middle" fontSize="10" fill="#64708a">{label}</text>
-          </g>);
-      })}
-    </svg>
+    <Plot empty={!vals.some(v => v > 0)} render={(W, h) => {
+      const iw = W - PAD.L - PAD.R, ih = h - PAD.T - PAD.B, bw = iw / data.length;
+      const bar = Math.min(44, bw * 0.55), maxCh = Math.max(3, Math.floor(bw / 7));
+      return (
+        <svg width={W} height={h} role="img" aria-label={data.map(x => `${x.label} ${fmt(n(x.value))}`).join(', ')}>
+          <Axis W={W} h={h} step={step} fmt={fmt} />
+          {data.map((x, i) => {
+            const v = n(x.value), bh = v > 0 ? Math.max(3, (v / top) * ih) : 0, cx = PAD.L + (i + 0.5) * bw, y = PAD.T + ih - bh;
+            const label = String(x.label).length > maxCh ? String(x.label).slice(0, maxCh - 1) + '…' : x.label;
+            return (
+              <g key={x.label}>
+                <rect x={cx - bar / 2} y={y} width={bar} height={bh} rx="4" fill={x.color || color}><title>{`${x.label}: ${tip ? tip(v) : fmt(v)}`}</title></rect>
+                {v > 0 && <text x={cx} y={y - 6} textAnchor="middle" fontSize="11" fontWeight="700" fill="#16213a">{fmt(v)}</text>}
+                <text x={cx} y={h - 8} textAnchor="middle" fontSize="11" fill="#7a8599">{label}</text>
+              </g>);
+          })}
+        </svg>);
+    }} />
   );
 }
 
 // Line + area chart
-function Line({ data, fmt = short, color = PAL[0], h = 190, int = false }) {
+function Line({ data, fmt = short, color = PAL[0], int = false }) {
   const vals = data.map(x => n(x.value));
-  if (!vals.some(v => v > 0)) return <Empty />;
   const { step, top } = scale(vals, 0, int);
-  const iw = AX.W - AX.L - AX.R, ih = h - AX.T - AX.B, bw = iw / data.length, base = AX.T + ih;
-  const pts = data.map((x, i) => [AX.L + (i + 0.5) * bw, base - (n(x.value) / top) * ih]);
-  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
-  const area = `${line} L${pts[pts.length - 1][0].toFixed(1)} ${base} L${pts[0][0].toFixed(1)} ${base} Z`;
   return (
-    <svg className="dc-svg" viewBox={`0 0 ${AX.W} ${h}`} role="img" aria-label={data.map(x => `${x.label} ${fmt(n(x.value))}`).join(', ')}>
-      <Axis h={h} top={top} step={step} fmt={fmt} />
-      <path d={area} fill={color} opacity="0.12" />
-      <path d={line} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-      {data.map((x, i) => (
-        <g key={x.label}>
-          <circle cx={pts[i][0]} cy={pts[i][1]} r="4" fill="#fff" stroke={color} strokeWidth="2"><title>{`${x.label}: ${fmt(n(x.value))}`}</title></circle>
-          {n(x.value) > 0 && <text x={pts[i][0]} y={pts[i][1] - 9} textAnchor="middle" fontSize="10" fontWeight="700" fill="#16213a">{fmt(n(x.value))}</text>}
-          <text x={pts[i][0]} y={h - 8} textAnchor="middle" fontSize="10" fill="#64708a">{x.label}</text>
-        </g>))}
-    </svg>
+    <Plot empty={!vals.some(v => v > 0)} render={(W, h) => {
+      const iw = W - PAD.L - PAD.R, ih = h - PAD.T - PAD.B, bw = iw / data.length, base = PAD.T + ih;
+      const pts = data.map((x, i) => [PAD.L + (i + 0.5) * bw, base - (n(x.value) / top) * ih]);
+      const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      const area = `${line} L${pts[pts.length - 1][0].toFixed(1)} ${base} L${pts[0][0].toFixed(1)} ${base} Z`;
+      return (
+        <svg width={W} height={h} role="img" aria-label={data.map(x => `${x.label} ${fmt(n(x.value))}`).join(', ')}>
+          <Axis W={W} h={h} step={step} fmt={fmt} />
+          <path d={area} fill={color} opacity="0.12" />
+          <path d={line} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          {data.map((x, i) => (
+            <g key={x.label}>
+              <circle cx={pts[i][0]} cy={pts[i][1]} r="4" fill="#fff" stroke={color} strokeWidth="2"><title>{`${x.label}: ${fmt(n(x.value))}`}</title></circle>
+              {n(x.value) > 0 && <text x={pts[i][0]} y={pts[i][1] - 10} textAnchor="middle" fontSize="11" fontWeight="700" fill="#16213a">{fmt(n(x.value))}</text>}
+              <text x={pts[i][0]} y={h - 8} textAnchor="middle" fontSize="11" fill="#7a8599">{x.label}</text>
+            </g>))}
+        </svg>);
+    }} />
   );
 }
 
