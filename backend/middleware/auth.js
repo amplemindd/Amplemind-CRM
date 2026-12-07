@@ -11,16 +11,26 @@ const authenticate = async (req, res, next) => {
     let p;
     try { p = jwt.verify(token, SECRET); } catch (e) { return res.status(401).send('Session expired. Please log in again.'); }
 
-    if (p.role === 'admin') {
-      const [[a]] = await db.pool.query('SELECT id,name,username FROM admins WHERE id=?', [p.id]);
-      if (!a) return res.status(401).send('Please log in');
-      req.user = { role: 'admin', id: a.id, name: a.name || a.username, username: a.username };
-    } else if (p.role === 'employee') {
-      const [[e]] = await db.pool.query('SELECT id,name,username,role,phone,status,login_enabled,department FROM employees WHERE id=?', [p.id]);
-      if (!e || !e.login_enabled || e.status === 'Inactive') return res.status(401).send('Your access is disabled. Please contact your admin.');
-      req.user = { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department };
-    } else return res.status(401).send('Please log in');
-    next();
+    // Token me us CRM ka number (t) hota hai. Purane tokens (t nahi) main CRM ke hain. CRM band / delete ho gaya to login bhi band.
+    const tenant = await db.tenantById(p.t || 0);
+    if (!tenant) return res.status(401).send('This CRM is not active. Please contact support.');
+
+    const ok = await db.runAs(tenant, async () => {
+      if (p.role === 'admin') {
+        const [[a]] = await db.pool.query('SELECT id,name,username FROM admins WHERE id=?', [p.id]);
+        if (!a) return false;
+        req.user = { role: 'admin', id: a.id, name: a.name || a.username, username: a.username };
+      } else if (p.role === 'employee') {
+        const [[e]] = await db.pool.query('SELECT id,name,username,role,phone,status,login_enabled,department FROM employees WHERE id=?', [p.id]);
+        if (!e || !e.login_enabled || e.status === 'Inactive') return 'disabled';
+        req.user = { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department };
+      } else return false;
+      return true;
+    });
+    if (ok === 'disabled') return res.status(401).send('Your access is disabled. Please contact your admin.');
+    if (!ok) return res.status(401).send('Please log in');
+    req.tenant = tenant;
+    db.runAs(tenant, next); // aage ke saare routes isi CRM ke data par chalenge
   } catch (e) { console.error(e); res.status(500).send(e.message); }
 };
 

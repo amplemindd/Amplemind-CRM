@@ -9,6 +9,7 @@
   "scripts": {
     "build": "npm --prefix frontend install --include=dev && CI=false npm --prefix frontend run build",
     "start": "node backend/server.js",
+    "crm": "node backend/scripts/crm.js",
     "vapid": "node backend/scripts/gen-vapid.js"
   },
   "dependencies": {

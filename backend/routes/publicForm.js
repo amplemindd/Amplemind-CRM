@@ -19,6 +19,24 @@ r.use((req, res, next) => {
   next();
 });
 
+// ---------- Ye link kis CRM ka hai? (token har CRM ki lead_forms table me dhundte hain, mil jaye to yaad rakhte hain) ----------
+const where = new Map();
+r.use('/:token', async (req, res, next) => {
+  try {
+    const token = String(req.params.token);
+    if (!/^[a-f0-9]{24}$/.test(token)) return next();
+    let t = where.has(token) ? await db.tenantById(where.get(token)) : null;
+    if (!t) {
+      for (const x of await db.tenants()) {
+        const [[row]] = await db.runAs(x, () => db.pool.query('SELECT id FROM lead_forms WHERE token=?', [token]));
+        if (row) { t = x; where.set(token, x.id); break; }
+      }
+    }
+    if (!t) return next(); // getLink "not valid" bol dega
+    db.runAs(t, next);
+  } catch (e) { console.error(e); res.status(500).send(e.message); }
+});
+
 // ---------- Check helpers ----------
 const clean = (v, max) => String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max);
 const num = v => { const n = parseFloat(String(v || '').replace(/,/g, '')); return Number.isFinite(n) ? n : null; };

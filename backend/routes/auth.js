@@ -13,33 +13,44 @@ const { authenticate } = require('../middleware/auth');
 const EXPIRES = process.env.JWT_EXPIRES || '365d';
 const BAD = 'Invalid username or password';
 const DUMMY = bcrypt.hashSync('not-a-real-password', 10); // user na mile tab bhi same time lage
-const sign = (role, id) => jwt.sign({ role, id }, SECRET, { expiresIn: EXPIRES });
+const sign = (role, id, t = 0) => jwt.sign({ role, id, t }, SECRET, { expiresIn: EXPIRES });
 const creds = req => [String(req.body.username || '').trim().toLowerCase(), String(req.body.password || '')];
+
+// Login kis CRM ka hai? Sab CRM me wo username dhundte hain; jahan password milta hai wahi CRM khulta hai.
+const findLogin = async (table, username, password, accept) => {
+  for (const t of await db.tenants()) {
+    const rows = await db.runAs(t, async () => (await db.pool.query(`SELECT * FROM \`${table}\` WHERE username=?`, [username]))[0]);
+    for (const row of rows) {
+      if (row.password_hash && await bcrypt.compare(password, row.password_hash)) return { tenant: t, row };
+    }
+  }
+  return null;
+};
 
 router.post('/admin-login', wrap(async (req, res) => {
   const [username, password] = creds(req);
   limiter.check(req, username);
-  const [[a]] = await db.pool.query('SELECT * FROM admins WHERE username=?', [username]);
-  const ok = await bcrypt.compare(password, a ? a.password_hash : DUMMY);
-  if (!a || !ok) { limiter.fail(req, username); throw wrap.err(401, BAD); }
+  const f = await findLogin('admins', username, password);
+  if (!f) { await bcrypt.compare(password, DUMMY); limiter.fail(req, username); throw wrap.err(401, BAD); }
+  const a = f.row;
   limiter.clear(req, username);
-  res.json({ token: sign('admin', a.id), user: { role: 'admin', id: a.id, name: a.name || a.username, username: a.username } });
+  res.json({ token: sign('admin', a.id, f.tenant.id), user: { role: 'admin', id: a.id, name: a.name || a.username, username: a.username } });
 }));
 
 router.post('/employee-login', wrap(async (req, res) => {
   const [username, password] = creds(req);
   limiter.check(req, username);
-  const [[e]] = await db.pool.query('SELECT * FROM employees WHERE username=?', [username]);
-  const ok = await bcrypt.compare(password, e && e.password_hash ? e.password_hash : DUMMY);
-  if (!e || !ok) { limiter.fail(req, username); throw wrap.err(401, BAD); }
+  const f = await findLogin('employees', username, password);
+  if (!f) { await bcrypt.compare(password, DUMMY); limiter.fail(req, username); throw wrap.err(401, BAD); }
+  const e = f.row;
   limiter.clear(req, username);
   // Department login page se aaya hai to employee usi department ka hona chahiye
   const dept = String(req.body.department || '');
   if (dept && DEPTS.some(d => d.key === dept) && e.department !== dept)
     throw wrap.err(403, `This login is not for the ${dept} department. Please use your own department's login page.`);
   if (!e.login_enabled || e.status === 'Inactive') throw wrap.err(403, 'Your login is disabled. Please contact your admin.');
-  await db.pool.query('UPDATE employees SET last_login=NOW() WHERE id=?', [e.id]);
-  res.json({ token: sign('employee', e.id), user: { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department } });
+  await db.runAs(f.tenant, () => db.pool.query('UPDATE employees SET last_login=NOW() WHERE id=?', [e.id]));
+  res.json({ token: sign('employee', e.id, f.tenant.id), user: { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department } });
 }));
 
 router.get('/me', authenticate, (req, res) => res.json(req.user));
@@ -63,7 +74,7 @@ router.put('/profile', authenticate, wrap(async (req, res) => {
   }
   if ('username' in b) {
     d.username = String(b.username || '').trim().toLowerCase();
-    if (!/^[a-z0-9._-]{3,30}$/.test(d.username)) throw wrap.err(400, 'Username: 3-30 characters, only letters, numbers, dot, dash or underscore');
+    if (!/^[a-z0-9._@+-]{3,100}$/.test(d.username)) throw wrap.err(400, 'Username: 3-100 characters, only letters, numbers, dot, dash, underscore or @');
     const [[dup]] = await db.pool.query('SELECT id FROM admins WHERE username=? AND id<>?', [d.username, req.user.id]);
     if (dup) throw wrap.err(400, 'This username is already used');
   }
