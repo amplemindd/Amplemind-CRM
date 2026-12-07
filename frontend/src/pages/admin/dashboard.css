@@ -1,0 +1,124 @@
+/* Admin Dashboard (sirf is page ke liye: sab class "ad-" se shuru hoti hain, baaki pages par asar nahi) */
+
+/* ---------- KPI row: 6 barabar cards (adhi-adhoori row nahi) ---------- */
+.ad-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.ad-kpi{display:flex;flex-direction:column;gap:2px;min-width:0;padding:16px 18px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);text-decoration:none;color:var(--text);transition:border-color .15s,box-shadow .15s,transform .15s}
+.ad-kpi:hover{border-color:#cdd5e2;box-shadow:0 2px 4px rgba(16,26,46,.06),0 10px 24px rgba(16,26,46,.08);transform:translateY(-1px)}
+.ad-kpi:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.ad-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.ad-kpi-top span{font-size:13px;font-weight:700;color:var(--muted);line-height:1.25}
+.ad-kpi-ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--ico-bg,#eceff3);color:var(--ico-black,#1a1d24)}
+.ad-kpi-ico .ico{width:18px;height:18px}
+.ad-kpi b{display:block;font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.2;overflow-wrap:anywhere}
+.ad-kpi small{display:block;margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.35}
+.ad-kpi small.warn{color:var(--red);font-weight:700}
+
+/* ---------- Main layout ---------- */
+.ad-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px;align-items:start}
+.ad-col{display:grid;gap:22px;min-width:0}
+
+/* ---------- Card ---------- */
+.ad-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);min-width:0}
+.ad-head{display:flex;align-items:center;gap:10px;padding:16px 20px 12px}
+.ad-head h3{font-size:15.5px;font-weight:800;margin:0}
+.ad-head .ad-count{font-size:12px;font-weight:800;background:var(--ico-bg,#eceff3);color:var(--ico-black,#1a1d24);border-radius:99px;padding:1px 9px}
+.ad-head .ad-count.red{background:var(--red-t);color:var(--red)}
+.ad-link{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--primary);text-decoration:none;white-space:nowrap}
+.ad-link:hover{text-decoration:underline}
+.ad-link .ico{width:14px;height:14px}
+.ad-body{padding:2px 20px 18px}
+.ad-body.flush{padding:0 0 6px}
+
+/* ---------- Needs your attention ---------- */
+.ad-attn{display:flex;align-items:center;gap:14px;padding:13px 20px;border-top:1px solid var(--line2);text-decoration:none;color:var(--text);transition:background .12s}
+.ad-attn:hover{background:#f6f8fc}
+.ad-attn:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.ad-attn-ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--ico-bg,#eceff3);color:var(--ico-black,#1a1d24)}
+.ad-attn-ico .ico{width:19px;height:19px}
+.ad-attn.red .ad-attn-ico{background:var(--red-t);color:var(--red)}
+.ad-attn.amber .ad-attn-ico{background:var(--amber-t);color:var(--amber)}
+.ad-attn-txt{flex:1;min-width:0}
+.ad-attn-txt b{display:block;font-weight:700;font-size:14.5px}
+.ad-attn-txt small{display:block;color:var(--muted);font-size:12.5px}
+.ad-attn-val{font-weight:800;font-size:17px;white-space:nowrap}
+.ad-attn.red .ad-attn-val{color:var(--red)}
+.ad-attn>.ico{width:16px;height:16px;color:#a3adbf;flex:none}
+
+.ad-clear{display:flex;align-items:center;gap:14px;margin:2px 20px 18px;padding:14px 16px;border-radius:12px;background:var(--green-t);color:var(--green)}
+.ad-clear .ad-attn-ico{background:#fff;color:var(--green)}
+.ad-clear b{display:block;font-size:14.5px}
+.ad-clear small{display:block;color:#3d6b57;font-size:12.5px}
+
+/* ---------- Attendance ---------- */
+.ad-prog{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.ad-prog .bar{flex:1;height:8px;border-radius:99px;background:var(--gray-t);overflow:hidden}
+.ad-prog .bar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .4s}
+.ad-prog span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.ad-prog span b{color:var(--text)}
+.ad-team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ad-person{display:flex;align-items:center;gap:11px;min-width:0;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:#fbfcfe}
+.ad-person .av{flex:none}
+.ad-person-main{flex:1;min-width:0}
+.ad-person-main b{display:block;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-person-main small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-person-st{flex:none;text-align:right;font-size:12px;color:var(--muted);line-height:1.3}
+.ad-person-st b{display:block;color:var(--text);font-size:12.5px}
+.ad-person.off .ad-person-st{color:var(--muted)}
+
+/* ---------- Products ---------- */
+.ad-prod{padding:11px 20px;border-top:1px solid var(--line2)}
+.ad-prod-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.ad-prod-top b{font-weight:700;font-size:14px;min-width:0}
+.ad-prod-top small{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.ad-prod .hbar{margin-top:8px}
+.ad-prod.zero .ad-prod-top b{color:var(--muted);font-weight:600}
+.ad-more{display:flex;justify-content:center;padding:10px 20px 14px;border-top:1px solid var(--line2)}
+.ad-empty{padding:6px 20px 20px;color:var(--muted)}
+
+/* ---------- Money / Tasks / Ads ---------- */
+.ad-big{padding:2px 20px 4px}
+.ad-big small{display:block;color:var(--muted);font-size:12.5px;font-weight:600}
+.ad-big b{display:block;font-size:30px;font-weight:800;letter-spacing:-.6px;line-height:1.2}
+.ad-rows{padding:6px 20px 14px}
+.ad-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line2);font-size:14px}
+.ad-row:first-child{border-top:0}
+.ad-row span{color:var(--muted)}
+.ad-row b{font-weight:800}
+.ad-row b.late{color:var(--red)}
+.ad-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:2px 20px 0}
+.ad-stat{padding:12px 12px 10px;border-radius:12px;background:#f6f8fb;border:1px solid var(--line2);min-width:0}
+.ad-stat b{display:block;font-size:21px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.ad-stat small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.ad-stat.red b{color:var(--red)}
+.ad-seg{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--gray-t);margin:14px 20px 4px}
+.ad-seg i{display:block;min-width:0}
+.ad-seg .done{background:var(--green)}
+.ad-seg .open{background:#4a8fe0}
+.ad-seg .late{background:var(--red)}
+.ad-legend{display:flex;gap:16px;flex-wrap:wrap;padding:6px 20px 18px;font-size:12px;color:var(--muted)}
+.ad-legend span{display:inline-flex;align-items:center;gap:6px}
+.ad-legend s{width:9px;height:9px;border-radius:3px;display:inline-block}
+
+/* ---------- Responsive ---------- */
+@media(max-width:1280px){
+  .ad-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:980px){
+  .ad-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+  .ad-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+  .ad-kpi{padding:13px 14px 12px;border-radius:14px}
+  .ad-kpi b{font-size:21px}
+  .ad-kpi-ico{width:30px;height:30px}
+  .ad-col,.ad-grid{gap:16px}
+  .ad-team{grid-template-columns:minmax(0,1fr)}
+  .ad-head{padding:14px 16px 10px}
+  .ad-body{padding:2px 16px 16px}
+  .ad-attn{padding:12px 16px}
+  .ad-prod,.ad-more{padding-left:16px;padding-right:16px}
+  .ad-big,.ad-rows,.ad-stats,.ad-legend{padding-left:16px;padding-right:16px}
+  .ad-seg{margin-left:16px;margin-right:16px}
+  .ad-clear{margin-left:16px;margin-right:16px}
+}
+@media(prefers-reduced-motion:reduce){.ad-kpi,.ad-prog .bar i{transition:none}.ad-kpi:hover{transform:none}}
