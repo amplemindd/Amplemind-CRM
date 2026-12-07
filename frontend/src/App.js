@@ -4,6 +4,7 @@ import AdminLayout from './components/AdminLayout';
 import EmployeeLayout from './components/EmployeeLayout';
 
 import Welcome from './pages/Welcome';
+import Register from './pages/auth/Register';
 import LeadForm from './pages/public/LeadForm';
 
 import AdminDashboard from './pages/admin/Dashboard';
@@ -52,8 +53,10 @@ function OldLogin() { const { slug } = useParams(); return <Navigate to={'/' + s
 export default function App() {
   return (
     <Routes>
-      {/* Public: / par saare logins ka chunav. Har role ka apna link: /admin, /hr, /developer, /trainer, /digital-marketing, /sales */}
+      {/* Public: / par Login page, /register par Registration. Har role ka apna link: /admin, /hr, /developer, /trainer, /digital-marketing, /sales */}
       <Route path="/" element={<Welcome />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/login" element={<Welcome />} />
       <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
       <Route path="/login/:slug" element={<OldLogin />} />
       <Route path="/form/:token" element={<LeadForm />} />

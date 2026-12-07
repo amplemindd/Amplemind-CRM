@@ -15,8 +15,14 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => { const u = (getSession() || {}).user || null; return fitsMode(u) ? u : null; });
 
   const login = useCallback(async (role, username, password, department) => {
-    const r = await api('POST', `auth/${role}-login`, { username, password, department });
+    const r = await api('POST', role === 'any' ? 'auth/login' : `auth/${role}-login`, { username, password, department });
     if (!fitsMode(r.user)) throw new Error('This app is not for this login.');
+    saveSession(r.token, r.user); setUser(r.user); return r.user;
+  }, []);
+
+  // Registration: naya fresh CRM ban kar seedha login ho jata hai
+  const register = useCallback(async form => {
+    const r = await api('POST', 'auth/register', form);
     saveSession(r.token, r.user); setUser(r.user); return r.user;
   }, []);
 
@@ -40,6 +46,6 @@ export function AuthProvider({ children }) {
     setUser(u => { const n = { ...(u || {}), ...patch }; if (s && s.token) saveSession(s.token, n); return n; });
   }, []);
 
-  const value = useMemo(() => ({ user, login, logout, updateUser }), [user, login, logout, updateUser]);
+  const value = useMemo(() => ({ user, login, register, logout, updateUser }), [user, login, register, logout, updateUser]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

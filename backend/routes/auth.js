@@ -27,30 +27,68 @@ const findLogin = async (table, username, password, accept) => {
   return null;
 };
 
+const adminReply = f => ({ token: sign('admin', f.row.id, f.tenant.id), user: { role: 'admin', id: f.row.id, name: f.row.name || f.row.username, username: f.row.username } });
+const employeeReply = async (f, dept) => {
+  const e = f.row;
+  // Department login page se aaya hai to employee usi department ka hona chahiye
+  if (dept && DEPTS.some(d => d.key === dept) && e.department !== dept)
+    throw wrap.err(403, `This login is not for the ${dept} department. Please use your own department's login page.`);
+  if (!e.login_enabled || e.status === 'Inactive') throw wrap.err(403, 'Your login is disabled. Please contact your admin.');
+  await db.runAs(f.tenant, () => db.pool.query('UPDATE employees SET last_login=NOW() WHERE id=?', [e.id]));
+  return { token: sign('employee', e.id, f.tenant.id), user: { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department } };
+};
+const bad = async (req, username, password) => { await bcrypt.compare(password, DUMMY); limiter.fail(req, username); throw wrap.err(401, BAD); };
+
 router.post('/admin-login', wrap(async (req, res) => {
   const [username, password] = creds(req);
   limiter.check(req, username);
   const f = await findLogin('admins', username, password);
-  if (!f) { await bcrypt.compare(password, DUMMY); limiter.fail(req, username); throw wrap.err(401, BAD); }
-  const a = f.row;
+  if (!f) await bad(req, username, password);
   limiter.clear(req, username);
-  res.json({ token: sign('admin', a.id, f.tenant.id), user: { role: 'admin', id: a.id, name: a.name || a.username, username: a.username } });
+  res.json(adminReply(f));
 }));
 
 router.post('/employee-login', wrap(async (req, res) => {
   const [username, password] = creds(req);
   limiter.check(req, username);
   const f = await findLogin('employees', username, password);
-  if (!f) { await bcrypt.compare(password, DUMMY); limiter.fail(req, username); throw wrap.err(401, BAD); }
-  const e = f.row;
+  if (!f) await bad(req, username, password);
   limiter.clear(req, username);
-  // Department login page se aaya hai to employee usi department ka hona chahiye
-  const dept = String(req.body.department || '');
-  if (dept && DEPTS.some(d => d.key === dept) && e.department !== dept)
-    throw wrap.err(403, `This login is not for the ${dept} department. Please use your own department's login page.`);
-  if (!e.login_enabled || e.status === 'Inactive') throw wrap.err(403, 'Your login is disabled. Please contact your admin.');
-  await db.runAs(f.tenant, () => db.pool.query('UPDATE employees SET last_login=NOW() WHERE id=?', [e.id]));
-  res.json({ token: sign('employee', e.id, f.tenant.id), user: { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department } });
+  res.json(await employeeReply(f, String(req.body.department || '')));
+}));
+
+// Ek hi login page (/): pehle admin, nahi mila to employee. Kaun kis CRM ka hai wo password se pata chalta hai.
+router.post('/login', wrap(async (req, res) => {
+  const [username, password] = creds(req);
+  limiter.check(req, username);
+  const a = await findLogin('admins', username, password);
+  if (a) { limiter.clear(req, username); return res.json(adminReply(a)); }
+  const f = await findLogin('employees', username, password);
+  if (!f) await bad(req, username, password);
+  limiter.clear(req, username);
+  res.json(await employeeReply(f, ''));
+}));
+
+// Registration: naya fresh CRM + admin login ek saath. (.env me ALLOW_REGISTER=false likho to band)
+const regHits = new Map(); // ek IP se ghante me max 5 registration
+router.post('/register', wrap(async (req, res) => {
+  if (String(process.env.ALLOW_REGISTER || 'true').toLowerCase() === 'false') throw wrap.err(403, 'Registration is closed.');
+  const ip = req.ip || '', h = regHits.get(ip);
+  if (h && Date.now() - h.t < 3600000 && h.n >= 5) throw wrap.err(429, 'Too many sign-ups from this network. Please try again after an hour.');
+  const b = req.body || {};
+  const company = String(b.company || '').trim().slice(0, 120), name = String(b.name || '').trim().slice(0, 100);
+  const email = String(b.email || '').trim().toLowerCase(), password = String(b.password || '');
+  if (!company) throw wrap.err(400, 'Please enter your company / business name');
+  if (!name) throw wrap.err(400, 'Please enter your name');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 100) throw wrap.err(400, 'Please enter a valid email');
+  if (password.length < 6) throw wrap.err(400, 'Password must be at least 6 characters');
+  let t;
+  try { t = await db.createTenant({ name: company, username: email, password, adminName: name, email }); }
+  catch (e) { if (e.code === 'DUP') throw wrap.err(409, 'This email is already registered. Please sign in.'); throw e; }
+  regHits.set(ip, h && Date.now() - h.t < 3600000 ? { t: h.t, n: h.n + 1 } : { t: Date.now(), n: 1 });
+  const tenant = await db.tenantById(t.id);
+  const [[a]] = await db.runAs(tenant, () => db.pool.query('SELECT * FROM admins WHERE username=?', [email]));
+  res.json(adminReply({ tenant, row: a }));
 }));
 
 router.get('/me', authenticate, (req, res) => res.json(req.user));

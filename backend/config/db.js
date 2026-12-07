@@ -141,7 +141,7 @@ db.createTenant = async ({ name, username, password, adminName, email, demoProdu
   const all = [MAIN, ...(await db.raw.query('SELECT id,prefix FROM crm_tenants')).at(0)];
   for (const t of all) {
     const [[dup]] = await db.raw.query(`SELECT id FROM \`${t.prefix}admins\` WHERE username=?`, [username]);
-    if (dup) throw new Error(`"${username}" pehle se kisi CRM me admin hai. Dusra email use karo.`);
+    if (dup) throw Object.assign(new Error(`"${username}" pehle se kisi CRM me admin hai. Dusra email use karo.`), { code: 'DUP' });
   }
   const [x] = await db.raw.query('INSERT INTO crm_tenants (name,prefix,admin_user) VALUES (?,?,?)', [name, 'pending', username]);
   const prefix = `t${x.insertId}_`;
