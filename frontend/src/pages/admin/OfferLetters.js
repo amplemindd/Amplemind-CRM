@@ -8,6 +8,7 @@ import { printOfferLetter } from '../../printA4';
 import { F, fmtDate, inr, today } from '../../utils';
 
 const STATUS = ['Draft', 'Sent', 'Accepted', 'Declined'];
+const thisMonth = () => today().slice(0, 7);
 
 // Email button: offer letter me jo email likha hai usi ko compose window khulti hai (phone me mail app, computer par Gmail)
 const emailOffer = (r, ui) => {
