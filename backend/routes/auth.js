@@ -32,7 +32,7 @@ const adminReply = f => ({ token: sign('admin', f.row.id, f.tenant.id), user: { 
 const employeeReply = async (f, dept) => {
   const e = f.row;
   // Department login page se aaya hai to employee usi department ka hona chahiye
-  if (dept && DEPTS.some(d => d.key === dept) && e.department !== dept)
+  if (dept && DEPTS.has(dept) && e.department !== dept)
     throw wrap.err(403, `This login is not for the ${dept} department. Please use your own department's login page.`);
   if (!e.login_enabled || e.status === 'Inactive') throw wrap.err(403, 'Your login is disabled. Please contact your admin.');
   await db.runAs(f.tenant, () => db.pool.query('UPDATE employees SET last_login=NOW() WHERE id=?', [e.id]));
@@ -100,8 +100,11 @@ router.get('/industries', wrap(async (req, res) => res.json(INDUSTRIES.publicLis
 // Logged-in CRM kis business ka hai: naam, terms (Student / Patient ...) aur form ke sawal
 router.get('/crm', authenticate, wrap(async (req, res) => {
   const t = req.tenant || db.MAIN;
-  res.json({ ...INDUSTRIES.crmInfo(t.industry), name: t.id ? t.name : '' });
+  res.json({ ...INDUSTRIES.crmInfo(t.industry), name: t.id ? t.name : '', departments: DEPTS.forIndustry(t.industry) });
 }));
+
+// Saari departments ki list (login ke bina): login page (/doctor, /teaching-staff ...) ko pata chale ki ye link kis department ka hai
+router.get('/departments', (req, res) => res.json(DEPTS.ALL));
 
 router.get('/me', authenticate, (req, res) => res.json(req.user));
 

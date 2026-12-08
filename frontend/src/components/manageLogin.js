@@ -14,11 +14,11 @@ export const showCreds = (ui, name, phone, department, username, password) => {
 };
 
 // "Login" button: admin employee ka username + password + department banata hai (ya reset / disable karta hai)
-export const manageLogin = (r, reload, ui) => async () => {
+export const manageLogin = (r, reload, ui, depts = DEPARTMENTS) => async () => {
   const has = !!r.username;
   const first = (r.name || '').split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
   const v = await ui.ask(has ? `Login for ${r.name}` : `Create login for ${r.name}`, [
-    { name: 'department', label: 'Department', opts: DEPARTMENTS.map(d => d.key), def: r.department || DEPARTMENTS[0].key },
+    { name: 'department', label: 'Department', opts: depts.map(d => d.key), def: r.department || depts[0].key },
     { name: 'username', label: 'Username', def: r.username || first, required: true, hint: 'Letters, numbers, dot, dash or underscore' },
     { name: 'password', label: has ? 'New password (leave blank to keep the old one)' : 'Password', def: has ? '' : genPassword(), required: !has, hint: 'At least 6 characters' },
     { name: 'access', label: 'Access', opts: ['Enabled', 'Disabled'], def: has && !r.login_enabled ? 'Disabled' : 'Enabled' },
@@ -33,10 +33,10 @@ export const manageLogin = (r, reload, ui) => async () => {
 };
 
 // Naya employee + login ek saath
-export const newLogin = (reload, ui, department) => async () => {
+export const newLogin = (reload, ui, department, depts = DEPARTMENTS) => async () => {
   const v = await ui.ask('New employee login', [
     { name: 'name', label: 'Full name', required: true },
-    { name: 'department', label: 'Department', opts: DEPARTMENTS.map(d => d.key), def: department || DEPARTMENTS[0].key },
+    { name: 'department', label: 'Department', opts: depts.map(d => d.key), def: department || depts[0].key },
     { name: 'phone', label: 'Phone (for WhatsApp)' },
     { name: 'username', label: 'Username', required: true, hint: 'Letters, numbers, dot, dash or underscore' },
     { name: 'password', label: 'Password', def: genPassword(), required: true, hint: 'At least 6 characters' },

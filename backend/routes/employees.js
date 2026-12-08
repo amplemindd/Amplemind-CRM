@@ -24,7 +24,11 @@ router.get('/:id/documents', wrap(async (req, res) => {
   res.json(Object.fromEntries(DOCS.map(k => [k, e[k] || ''])));
 }));
 
-const checkDept = d => { if (!DEPTS.some(x => x.key === d)) throw wrap.err(400, 'Please choose a department'); };
+// Department isi business ki list me honi chahiye (ya employee ki purani department jaisi hi ho)
+const checkDept = (req, d, current) => {
+  const ok = DEPTS.forIndustry((req.tenant || db.MAIN).industry).some(x => x.key === d) || (d && d === current);
+  if (!ok) throw wrap.err(400, 'Please choose a department');
+};
 
 // Login banao / password reset / enable-disable / department badlo
 router.post('/:id/login', wrap(async (req, res) => {
@@ -34,8 +38,8 @@ router.post('/:id/login', wrap(async (req, res) => {
   const password = String(req.body.password || '');
   const enabled = req.body.enabled === false ? 0 : 1;
   const department = String(req.body.department || e.department || '');
-  checkDept(department);
-  if (department === 'HR' && !e.signature) throw wrap.err(400, 'HR signature is required. First add the signature in the employee profile (Edit employee > HR signature).');
+  checkDept(req, department, e.department);
+  if (DEPTS.capOf(department) === 'hr' && !e.signature) throw wrap.err(400, `Signature is required for ${department}. First add the signature in the employee profile (Edit employee > Signature).`);
 
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw wrap.err(400, 'Username: 3-30 characters, only letters, numbers, dot, dash or underscore');
   const [[dup]] = await db.pool.query('SELECT id FROM employees WHERE username=? AND id<>?', [username, e.id]);
@@ -56,8 +60,8 @@ router.post('/with-login', wrap(async (req, res) => {
   const password = String(req.body.password || '');
   const department = String(req.body.department || '');
   if (!name) throw wrap.err(400, 'Name is required');
-  checkDept(department);
-  if (department === 'HR') throw wrap.err(400, 'HR needs a signature. Please add the HR from Employees > Add employee (HR signature is compulsory there), then create the login.');
+  checkDept(req, department);
+  if (DEPTS.capOf(department) === 'hr') throw wrap.err(400, `${department} needs a signature. Please add this person from Employees > Add employee (signature is compulsory there), then create the login.`);
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw wrap.err(400, 'Username: 3-30 characters, only letters, numbers, dot, dash or underscore');
   if (password.length < 6) throw wrap.err(400, 'Password must be at least 6 characters');
   const [[dup]] = await db.pool.query('SELECT id FROM employees WHERE username=?', [username]);

@@ -6,7 +6,6 @@ import Icon from '../../components/Icon';
 import ImagePick from '../../components/ImagePick';
 import PageHead from '../../components/PageHead';
 import { useUI } from '../../components/UI';
-import { DEPARTMENTS } from '../../config';
 import { copyText, deptUrl } from '../../utils';
 
 const EMPTY = { name: '', username: '', email: '', phone: '', photo: '' };
@@ -68,6 +67,7 @@ function Profile() {
 
 export default function Settings() {
   const ui = useUI();
+  const { crm } = useAuth();
   return (
     <>
       <PageHead title="Admin login" desc="Your profile, password and the login links of every department." />
@@ -80,7 +80,7 @@ export default function Settings() {
           <div className="card">
             <h3>Department login links</h3>
             <p className="hint">Create the username and password in <b>Employee logins</b>, then share the right link.</p>
-            {DEPARTMENTS.map(d => (
+            {crm.departments.map(d => (
               <div key={d.slug} style={{ marginTop: 10 }}><b>{d.label}</b>
                 <div className="linkbox"><code>{deptUrl(d.slug)}</code>
                   <button className="btn sm" onClick={async () => ui.toast((await copyText(deptUrl(d.slug))) ? 'Link copied' : 'Copy failed')}><Icon name="copy" />Copy</button></div></div>))}

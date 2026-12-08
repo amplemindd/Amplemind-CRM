@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation, useParams } from 'react-router-dom';
 import { api } from '../api';
+import { capOf } from '../config';
 import { useAuth } from './AuthContext';
 import Shell from './Shell';
 
-// Har department ka apna sidebar. b = panel ka link (/hr, /trainer ...)
+// Har department ka apna sidebar. b = panel ka link (/hr, /doctor ...)
 const navFor = b => {
   const HOME = [b, 'Dashboard', 'grid'];
   const MY_TASKS = [`${b}/tasks`, 'My tasks', 'tasks', 'openTasks'];
   const ME = ['Me', [[`${b}/attendance`, 'My attendance', 'calendar'], [`${b}/salary`, 'My salary slips', 'rupee'], [`${b}/profile`, 'My profile', 'user']]];
+  // Sidebar department ki power (cap) se banta hai, naam se nahi: har business ki department ka naam alag hota hai
   return {
-    'HR': [['HR', [HOME, [`${b}/team`, 'Employees', 'id'], [`${b}/team-attendance`, 'Team attendance', 'calendar'], [`${b}/salary-slips`, 'Salary slips', 'rupee'], [`${b}/offer-letters`, 'Offer letter', 'mail'], MY_TASKS]], ME],
-    'Developer': [['Work', [HOME, MY_TASKS]], ME],
-    'Trainer': [['Work', [HOME, MY_TASKS]], ME],
-    'Digital Marketing': [['Work', [HOME, [`${b}/campaigns`, 'Campaigns', 'mega'], MY_TASKS]], ME],
-    'Sales Team': [['Work', [HOME, [`${b}/leads`, 'My leads', 'users'], [`${b}/followups`, 'Follow-ups', 'bell', 'followups'], MY_TASKS]], ME],
+    hr: [['Management', [HOME, [`${b}/team`, 'Employees', 'id'], [`${b}/team-attendance`, 'Team attendance', 'calendar'], [`${b}/salary-slips`, 'Salary slips', 'rupee'], [`${b}/offer-letters`, 'Offer letter', 'mail'], MY_TASKS]], ME],
+    marketing: [['Work', [HOME, [`${b}/campaigns`, 'Campaigns', 'mega'], MY_TASKS]], ME],
+    sales: [['Work', [HOME, [`${b}/leads`, 'My leads', 'users'], [`${b}/followups`, 'Follow-ups', 'bell', 'followups'], MY_TASKS]], ME],
     _default: [['Work', [HOME, MY_TASKS]], ME],
   };
 };
@@ -47,5 +47,5 @@ export default function EmployeeLayout() {
     return () => { stop = true; clearInterval(t); };
   }, []);
 
-  return <Shell portal={dept || 'Employee'} root={base} nav={navs[dept] || navs._default} badges={badges} theme="employee"><Outlet /></Shell>;
+  return <Shell portal={dept || 'Employee'} root={base} nav={navs[capOf(dept)] || navs._default} badges={badges} theme="employee"><Outlet /></Shell>;
 }

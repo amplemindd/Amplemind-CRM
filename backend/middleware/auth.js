@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const SECRET = require('../config/secret');
+const DEPTS = require('../config/departments');
 
 // Har request par token check hota hai. Employee ka login disable / delete karte hi uska access turant band ho jata hai.
 const authenticate = async (req, res, next) => {
@@ -37,8 +38,13 @@ const authenticate = async (req, res, next) => {
 const requireRole = role => (req, res, next) =>
   req.user && req.user.role === role ? next() : res.status(403).send('You are not allowed to do this');
 
-// Department ke hisab se access (e.g. sirf HR)
+// Department ke hisab se access (naam se)
 const requireDept = (...depts) => (req, res, next) =>
   req.user && req.user.role === 'employee' && depts.includes(req.user.department) ? next() : res.status(403).send('This section is not for your department');
 
-module.exports = { authenticate, requireRole, requireDept };
+// Department ki power (cap) ke hisab se access: 'hr' (staff manage), 'marketing' (campaigns), 'sales' (leads).
+// Department ka naam har business me alag hota hai (School Administration, Hospital Administration ...), cap same rehti hai.
+const requireCap = cap => (req, res, next) =>
+  req.user && req.user.role === 'employee' && DEPTS.capOf(req.user.department) === cap ? next() : res.status(403).send('This section is not for your department');
+
+module.exports = { authenticate, requireRole, requireDept, requireCap };

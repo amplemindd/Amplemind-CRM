@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
+import { capOf } from '../../config';
 import { daysFrom, fmtDate, greeting, tone } from '../../utils';
 import AttendanceCard from '../../components/AttendanceCard';
 import { useAuth } from '../../components/AuthContext';
@@ -34,7 +35,7 @@ export default function Dashboard() {
       <PageHead title={`${greeting()}${first ? ', ' + first : ''}`}
         desc={`${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}. ${todo ? `${todo} thing${todo > 1 ? 's' : ''} need${todo > 1 ? '' : 's'} your attention today.` : 'Nothing urgent today.'}`} />
       <StatStrip items={[['Open tasks', s.openTasks, true], ['Due today', s.dueToday, true], ['Overdue', s.overdue, true], ['Done this month', s.doneMonth, true],
-        ...(user && user.department === 'Sales Team' ? [['My open leads', s.myLeads, true], ['Follow-ups due', s.followups, true]] : [])]} />
+        ...(user && capOf(user.department) === 'sales' ? [['My open leads', s.myLeads, true], ['Follow-ups due', s.followups, true]] : [])]} />
       <div className="dash">
         <div>
           <div className="sect"><h3>My tasks <em>{s.openTasks}</em><Link className="more" to="tasks">See all</Link></h3>

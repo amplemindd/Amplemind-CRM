@@ -4,16 +4,18 @@ import Icon from '../../components/Icon';
 import PageHead from '../../components/PageHead';
 import { manageLogin, newLogin } from '../../components/manageLogin';
 import { useUI } from '../../components/UI';
-import { DEPARTMENTS } from '../../config';
+import { useAuth } from '../../components/AuthContext';
 import { copyText, fmtDate } from '../../utils';
 
 const ALL = 'All';
 // Login link hamesha site ke root se banta hai (e.g. https://site.com/hr)
 const loginLink = slug => window.location.origin + '/' + slug;
 
-// Admin yahin se HR / Developer / Trainer / Digital Marketing / Sales Team ke login banata hai
+// Admin yahin se apne business ki departments (School = Teaching Staff ..., Hospital = Doctors ...) ke login banata hai
 export default function EmployeeLogins() {
   const ui = useUI();
+  const { crm } = useAuth();
+  const DEPARTMENTS = crm.departments; // sirf isi business ki departments
   const [rows, setRows] = useState(null);
   const [dept, setDept] = useState(ALL);
   const load = useCallback(() => api('GET', 'employees').then(setRows).catch(e => { setRows([]); ui.toast(e.message, 'err'); }), [ui]);
@@ -24,7 +26,7 @@ export default function EmployeeLogins() {
   const inDept = k => (rows || []).filter(r => r.department === k);
   const list = isAll ? (rows || []) : inDept(dept);
   const noDept = (rows || []).filter(r => !DEPARTMENTS.some(x => x.key === r.department));
-  const createNew = newLogin(load, ui, isAll ? undefined : dept);
+  const createNew = newLogin(load, ui, isAll ? undefined : dept, DEPARTMENTS);
   const copyLink = async slug => ui.toast((await copyText(loginLink(slug))) ? 'Link copied' : 'Copy failed');
 
   return (
@@ -69,7 +71,7 @@ export default function EmployeeLogins() {
                 <td data-label="Username">{r.username ? '@' + r.username : <span className="muted">No login yet</span>}</td>
                 <td data-label="Access">{r.username ? <span className={'pill ' + (r.login_enabled ? 'green' : 'gray')}>{r.login_enabled ? 'Enabled' : 'Disabled'}</span> : <span className="muted">—</span>}</td>
                 <td data-label="Last login">{r.last_login ? fmtDate(r.last_login) : <span className="muted">Never</span>}</td>
-                <td className="rt-act"><div className="acts"><button className="btn sm tint" onClick={manageLogin(r, load, ui)}><Icon name="key" />{r.username ? 'Edit login' : 'Create login'}</button></div></td>
+                <td className="rt-act"><div className="acts"><button className="btn sm tint" onClick={manageLogin(r, load, ui, DEPARTMENTS)}><Icon name="key" />{r.username ? 'Edit login' : 'Create login'}</button></div></td>
               </tr>))}</tbody>
           </table></div>)}
       </div>
@@ -79,7 +81,7 @@ export default function EmployeeLogins() {
           <div className="phead" style={{ marginTop: 30 }}><div><h1 style={{ fontSize: 18 }}>Employees without a department</h1><p>Choose a department for them so they can log in.</p></div></div>
           <div className="panel"><div className="scroll"><table className="rt"><tbody>{noDept.map(r => (
             <tr key={r.id}><td className="is-prim" data-label="Employee"><b>{r.name}</b></td><td data-label="Role">{r.role || '—'}</td>
-              <td className="rt-act"><div className="acts"><button className="btn sm tint" onClick={manageLogin(r, load, ui)}><Icon name="key" />{r.username ? 'Set department' : 'Create login'}</button></div></td></tr>))}</tbody></table></div></div>
+              <td className="rt-act"><div className="acts"><button className="btn sm tint" onClick={manageLogin(r, load, ui, DEPARTMENTS)}><Icon name="key" />{r.username ? 'Set department' : 'Create login'}</button></div></td></tr>))}</tbody></table></div></div>
         </>)}
     </>
   );

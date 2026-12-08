@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { loadHrSigs } from '../../hrSign';
 import { useAuth } from '../../components/AuthContext';
 import ListPage from '../../components/ListPage';
+import { capOf } from '../../config';
 import { printSalarySlip } from '../../printA4';
 import { F, fmtMonth, inr, today } from '../../utils';
 
@@ -41,7 +42,7 @@ const make = (hr, me) => ({
   labels: { hr_name: 'HR name', employee_id: 'Employee ID', designation: 'Designation', slip_month: 'Month', net: 'Salary (₹)', employee: 'Employee name', days_present: 'Days present', paid_on: 'Paid on' },
   fields: [F('employee_id', 'Employee', 'ref', { src: hr ? 'hr/employees' : 'employees', valKey: 'id' }), F('slip_month', 'Month', 'month', { def: () => thisMonth() }),
     F('working_days', 'Working days', 'number'), F('days_present', 'Days present', 'number'),
-    F('hr_name', 'HR name (shown on the PDF)', 'ref', { src: hr ? 'hr/employees' : 'employees', where: x => x.department === 'HR', def: () => (hr ? me : ''), hint: 'Select the HR who is generating this slip. The name appears as the HR signature on the PDF.' }),
+    F('hr_name', 'HR name (shown on the PDF)', 'ref', { src: hr ? 'hr/employees' : 'employees', where: x => capOf(x.department) === 'hr', def: () => (hr ? me : ''), hint: 'Select the HR who is generating this slip. The name appears as the HR signature on the PDF.' }),
     F('basic', 'Basic ₹', 'money'), F('hra', 'HRA ₹', 'money'), F('allowances', 'Allowances ₹', 'money'), F('bonus', 'Bonus ₹', 'money'),
     F('deductions', 'Deductions ₹', 'money'), F('paid_on', 'Paid on', 'date'), F('notes', 'Notes', 'textarea')],
   cols: ['employee_id', 'employee', 'designation', 'slip_month', 'days_present', 'net', 'paid_on'],

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useAuth } from '../../components/AuthContext';
 import { loadHrSigs } from '../../hrSign';
 import ListPage from '../../components/ListPage';
-import { COMPANY, DEPARTMENTS } from '../../config';
+import { capOf, COMPANY } from '../../config';
 import { fillOffer } from '../../offerTemplates';
 import { printOfferLetter } from '../../printA4';
 import { F, fmtDate, inr, today } from '../../utils';
@@ -25,7 +25,7 @@ const emailOffer = (r, ui) => {
 };
 
 // base = 'offer_letters' (admin) ya 'hr/offer_letters' (HR login)
-const make = (hr = false, me = '') => ({
+const make = (hr = false, me = '', depts = []) => ({
   noun: 'offer letter', primary: 'candidate', secondary: r => r.designation, required: ['candidate', 'designation'],
   title: 'Offer letters', desc: 'Create offer letters for new joiners and print them as PDF.', addLabel: 'Create offer letter',
   filters: [{ field: 'status', label: 'Status' }, { field: 'designation', label: 'Designation' }],
@@ -39,8 +39,8 @@ const make = (hr = false, me = '') => ({
     responsibilities: 'Roles & responsibilities', technologies: 'Technology / tools exposure', increment: 'Incentive & increment', terms: 'General terms',
     duration: 'Employment duration', signatory: 'Signatory name', hr_name: 'HR name', signatory_title: 'Signatory designation' },
   fields: [F('candidate', 'Candidate name', 'text'), F('phone', 'Phone'), F('email', 'Email'), F('address', 'Candidate address (city, state)', 'textarea'),
-    F('designation', 'Designation', 'text', { section: 'Job details', hint: 'Example: Full Stack Developer, Trainer, Sales Executive' }),
-    F('department', 'Department (fills the letter text)', 'select', { opts: DEPARTMENTS.map(d => d.label), fill: fillOffer, hint: 'Choose Developer, Trainer, Sales Team or Digital Marketing: the roles, technology / tools, increment and terms below fill automatically. You can edit them.' }),
+    F('designation', 'Designation', 'text', { section: 'Job details', hint: 'Example: Teacher, Staff Nurse, Sales Executive, Receptionist' }),
+    F('department', 'Department (fills the letter text)', 'select', { opts: depts.map(d => d.label), fill: fillOffer, hint: 'Choose the department: the roles, tools, increment and terms below fill automatically (where a standard text is available). You can edit them.' }),
     F('joining_date', 'Joining date', 'date', { def: () => today() }), F('issue_date', 'Offer date', 'date', { def: () => today() }),
     F('salary', 'Salary ₹', 'money', { section: 'Salary' }), F('salary_type', 'Salary is', 'select', { opts: ['Per month', 'Per year'], def: () => 'Per month' }),
     F('duration', 'Employment duration', 'textarea', { section: 'Letter content', rows: 4 }),
@@ -49,7 +49,7 @@ const make = (hr = false, me = '') => ({
     F('technologies', 'Technology / tools exposure (one point per line)', 'textarea', { rows: 6 }),
     F('increment', 'Incentive & salary increment (one point per line)', 'textarea', { rows: 4 }),
     F('terms', 'General terms & conditions (one point per line)', 'textarea', { rows: 5 }),
-    F('hr_name', 'HR name (signature shown on the PDF)', 'ref', { section: 'Signature', src: hr ? 'hr/employees' : 'employees', where: x => x.department === 'HR', def: () => (hr ? me : ''), hint: 'The HR signature added in the employee profile appears automatically on the offer letter.' }),
+    F('hr_name', 'HR name (signature shown on the PDF)', 'ref', { section: 'Signature', src: hr ? 'hr/employees' : 'employees', where: x => capOf(x.department) === 'hr', def: () => (hr ? me : ''), hint: 'The HR signature added in the employee profile appears automatically on the offer letter.' }),
     F('signatory', 'Signatory name (Warm Regards)', 'text', { section: 'Signature', def: () => 'Sunny Mate' }),
     F('signatory_title', 'Signatory designation', 'text', { def: () => 'CEO & Founder' }),
     F('status', 'Status', 'select', { opts: STATUS, def: () => 'Draft' })],
@@ -63,8 +63,8 @@ const make = (hr = false, me = '') => ({
 });
 
 export default function OfferLetters({ base = 'offer_letters' }) {
-  const { user } = useAuth();
+  const { user, crm } = useAuth();
   const hr = base !== 'offer_letters';
   useEffect(() => { loadHrSigs(hr ? 'hr/employees' : 'employees'); }, [hr]);
-  return <ListPage resource={base} cfg={make(hr, (user && user.name) || '')} />;
+  return <ListPage resource={base} cfg={make(hr, (user && user.name) || '', crm.departments)} />;
 }

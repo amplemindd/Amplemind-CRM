@@ -83,7 +83,7 @@ router.get('/salary', wrap(async (req, res) => {
 }));
 // HR signatures (apni salary slip PDF me HR ka signature dikhane ke liye)
 router.get('/signatures', wrap(require('../utils/hrSignature').hrSignatures));
-router.get('/departments', (req, res) => res.json(require('../config/departments')));
+router.get('/departments', (req, res) => res.json(require('../config/departments').forIndustry((req.tenant || db.MAIN).industry)));
 
 // ---------- Notices ----------
 router.get('/announcements', wrap(async (req, res) => {

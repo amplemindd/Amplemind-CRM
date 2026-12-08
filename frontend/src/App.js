@@ -38,12 +38,13 @@ import MyProfile from './pages/employee/MyProfile';
 import MySalary from './pages/employee/MySalary';
 import MyMessages from './pages/employee/MyMessages';
 import { useAuth } from './components/AuthContext';
+import { capOf } from './config';
 
-// Sirf us department ko dikhao (baaki ko apne dashboard par bhejo)
-function OnlyDept({ dept, children }) {
+// Sirf us power (cap) wali department ko dikhao: 'hr' (staff manage), 'marketing' (campaigns). Baaki ko apne dashboard par bhejo.
+function OnlyCap({ cap, children }) {
   const { user } = useAuth();
   const { slug } = useParams();
-  return user && user.department === dept ? children : <Navigate to={'/' + slug} replace />;
+  return user && capOf(user.department) === cap ? children : <Navigate to={'/' + slug} replace />;
 }
 // Employee panel ke andar galat page -> apna dashboard
 function ToHome() { const { slug } = useParams(); return <Navigate to={'/' + slug} replace />; }
@@ -53,7 +54,7 @@ function OldLogin() { const { slug } = useParams(); return <Navigate to={'/' + s
 export default function App() {
   return (
     <Routes>
-      {/* Public: / par Login page, /register par Registration. Har role ka apna link: /admin, /hr, /developer, /trainer, /digital-marketing, /sales */}
+      {/* Public: / par Login page, /register par Registration. Har role ka apna link: /admin aur har department ka link (/hr, /doctor, /teaching-staff ...) */}
       <Route path="/" element={<Welcome />} />
       <Route path="/register" element={<Register />} />
       <Route path="/login" element={<Welcome />} />
@@ -99,11 +100,11 @@ export default function App() {
         <Route path="profile" element={<MyProfile />} />
         <Route path="salary" element={<MySalary />} />
         <Route path="messages" element={<MyMessages />} />
-        <Route path="team" element={<OnlyDept dept="HR"><Employees base="hr/employees" /></OnlyDept>} />
-        <Route path="team-attendance" element={<OnlyDept dept="HR"><Attendance base="hr/attendance" /></OnlyDept>} />
-        <Route path="salary-slips" element={<OnlyDept dept="HR"><SalarySlips base="hr/salary_slips" /></OnlyDept>} />
-        <Route path="offer-letters" element={<OnlyDept dept="HR"><OfferLetters base="hr/offer_letters" /></OnlyDept>} />
-        <Route path="campaigns" element={<OnlyDept dept="Digital Marketing"><Campaigns base="dm/campaigns" /></OnlyDept>} />
+        <Route path="team" element={<OnlyCap cap="hr"><Employees base="hr/employees" /></OnlyCap>} />
+        <Route path="team-attendance" element={<OnlyCap cap="hr"><Attendance base="hr/attendance" /></OnlyCap>} />
+        <Route path="salary-slips" element={<OnlyCap cap="hr"><SalarySlips base="hr/salary_slips" /></OnlyCap>} />
+        <Route path="offer-letters" element={<OnlyCap cap="hr"><OfferLetters base="hr/offer_letters" /></OnlyCap>} />
+        <Route path="campaigns" element={<OnlyCap cap="marketing"><Campaigns base="dm/campaigns" /></OnlyCap>} />
         <Route path="*" element={<ToHome />} />
       </Route>
 

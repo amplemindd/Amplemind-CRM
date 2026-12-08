@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { api, setUnauthorizedHandler } from '../api';
 import { fitsMode } from '../appMode';
 import { clearSession, getSession, saveSession } from '../auth';
+import { LEGACY_DEPARTMENTS } from '../config';
 import { DEFAULT_CRM } from '../industry';
 import { unsubscribePush } from '../push';
 import { useUI } from './UI';
@@ -55,6 +56,8 @@ export function AuthProvider({ children }) {
     setUser(u => { const n = { ...(u || {}), ...patch }; if (s && s.token) saveSession(s.token, n); return n; });
   }, []);
 
-  const value = useMemo(() => ({ user, crm: crm || DEFAULT_CRM, login, register, logout, updateUser }), [user, crm, login, register, logout, updateUser]);
+  // Purane saved crm me departments nahi hoti (update se pehle ka) - tab tak purani 5 chalti hain, fresh load par business ki aa jaati hain
+  const crmFull = useMemo(() => { const c = crm || DEFAULT_CRM; return c.departments ? c : { ...c, departments: LEGACY_DEPARTMENTS }; }, [crm]);
+  const value = useMemo(() => ({ user, crm: crmFull, login, register, logout, updateUser }), [user, crmFull, login, register, logout, updateUser]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

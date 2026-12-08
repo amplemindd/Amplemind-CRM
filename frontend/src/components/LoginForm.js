@@ -12,7 +12,7 @@ const ADMIN = {
   points: ['Customers, pipeline and follow-ups', 'Quotations, payments and salary slips', 'Create a login for every department'],
 };
 
-// Admin aur Department (HR / Developer / Trainer / Digital Marketing / Sales Team) ka login form.
+// Admin aur Department (HR / Doctors / Teaching Staff ... business ke hisab se) ka login form.
 // dept = { key, label, desc } ya undefined (admin)
 export default function LoginForm({ role, dept }) {
   const c = role === 'admin' ? ADMIN : {

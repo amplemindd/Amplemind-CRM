@@ -4,10 +4,11 @@ import { openDataUrl } from '../../components/FilePick';
 import Icon from '../../components/Icon';
 import ListPage from '../../components/ListPage';
 import { manageLogin } from '../../components/manageLogin';
-import { DEPARTMENTS } from '../../config';
+import { useAuth } from '../../components/AuthContext';
+import { capOf } from '../../config';
 import { F, fmtDate } from '../../utils';
 
-const DOCS = [['signature', 'HR signature'], ['aadhaar_photo', 'Aadhaar card'], ['passbook_photo', 'Bank passbook'], ['address_proof', 'Address proof'], ['resume', 'Resume'], ['offer_letter', 'Offer letter']];
+const DOCS = [['signature', 'Signature'], ['aadhaar_photo', 'Aadhaar card'], ['passbook_photo', 'Bank passbook'], ['address_proof', 'Address proof'], ['resume', 'Resume'], ['offer_letter', 'Offer letter']];
 
 // Side panel me employee ke documents (kholne ke liye View dabao)
 function Docs({ resource, id, name, dept }) {
@@ -16,7 +17,7 @@ function Docs({ resource, id, name, dept }) {
   return (
     <div className="docs" style={{ marginTop: 14 }}>
       <div className="kv" style={{ display: 'block' }}><span>Documents</span></div>
-      {d === null ? <p className="muted">Loading…</p> : DOCS.filter(([k]) => k !== 'signature' || dept === 'HR').map(([k, label]) => (
+      {d === null ? <p className="muted">Loading…</p> : DOCS.filter(([k]) => k !== 'signature' || capOf(dept) === 'hr').map(([k, label]) => (
         <div className="drow" key={k}>
           <Icon name="file" /><span>{label}</span>
           {d[k] ? <button type="button" className="btn sm" onClick={() => openDataUrl(d[k], `${name || 'employee'}-${k}`)}>View</button> : <span className="muted" style={{ flex: 'none' }}>Not added</span>}
@@ -24,11 +25,11 @@ function Docs({ resource, id, name, dept }) {
     </div>);
 }
 
-const make = hr => ({
+const make = (hr, depts) => ({
   noun: 'employee', primary: 'name', secondary: r => r.email || r.phone, badges: ['status'], required: ['name'], drawerWide: true,
   title: 'Employees', desc: hr ? 'Manage your team, roles and details.' : 'Manage your team and roles. Logins are created from the Employee logins page.', addLabel: 'Add employee',
   tabs: [['All employees', () => true], ['Active', r => r.status === 'Active'], ['Inactive', r => r.status === 'Inactive']],
-  filters: [...(hr ? [] : [{ field: 'department', label: 'Department', opts: DEPARTMENTS.map(d => d.key) }]), { field: 'role', label: 'Role' }],
+  filters: [...(hr ? [] : [{ field: 'department', label: 'Department', opts: depts.map(d => d.key) }]), { field: 'role', label: 'Role' }],
   cards: rows => [
     ['Total employees', rows.length, true, 'users', 'blue'],
     ['Active employees', rows.filter(r => r.status === 'Active').length, true, 'check', 'green'],
@@ -41,7 +42,7 @@ const make = hr => ({
   fields: [
     F('photo', 'Profile photo', 'image', { round: true, maxPx: 400, pick: 'Choose photo' }),
     F('name', 'Full name'), F('role', 'Role / designation'),
-    ...(hr ? [] : [F('department', 'Department', 'select', { opts: DEPARTMENTS.map(d => d.key) })]),
+    ...(hr ? [] : [F('department', 'Department', 'select', { opts: depts.map(d => d.key) })]),
     F('phone', 'Phone'), F('email', 'Email'), F('joined', 'Joining date', 'date'),
     F('status', 'Status', 'select', { opts: ['Active', 'Inactive'], def: () => 'Active' }),
     F('referred_by', 'Referred by (optional)', 'text', { hint: 'Name of the person who referred this employee' }),
@@ -54,7 +55,7 @@ const make = hr => ({
     F('address_proof', 'Address proof (optional)', 'file', { lazy: true, pick: 'Choose photo / PDF', section: 'Documents', hint: 'Photo, PDF or Word file, max 3 MB each' }),
     F('resume', 'Resume (optional)', 'file', { lazy: true, pick: 'Choose PDF / Word' }),
     F('offer_letter', 'Offer letter (optional)', 'file', { lazy: true, pick: 'Choose PDF / Word' }),
-    F('signature', 'HR signature', 'signature', { lazy: true, section: 'HR signature', requiredIf: v => v.department === 'HR', hint: 'Compulsory for the HR department. Sign on white paper with a dark pen and upload a clear photo. It appears automatically on salary slips and offer letters issued by this HR.' }),
+    F('signature', 'Signature', 'signature', { lazy: true, section: 'Signature (administration staff)', requiredIf: v => capOf(v.department) === 'hr', hint: 'Compulsory for the administration department (the one that manages staff, salary slips and offer letters). Sign on white paper with a dark pen and upload a clear photo. It appears automatically on salary slips and offer letters issued by this person.' }),
     F('notes', 'Notes', 'textarea', { section: 'Other' }),
   ],
   cols: ['id', 'name', 'department', 'role', 'phone', 'joined', 'status', ...(hr ? [] : ['login'])],
@@ -74,10 +75,11 @@ const make = hr => ({
     ) : <span className="muted">No login yet</span>,
   },
   csv: { id: r => 'EMP-' + String(r.id).padStart(3, '0'), login: r => (r.username ? r.username + (r.login_enabled ? '' : ' (disabled)') : '') },
-  actions: hr ? undefined : (r, reload, ui) => [['Login', manageLogin(r, reload, ui)]],
+  actions: hr ? undefined : (r, reload, ui) => [['Login', manageLogin(r, reload, ui, depts)]],
 });
 
 // base = 'employees' (admin) ya 'hr/employees' (HR login)
 export default function Employees({ base = 'employees' }) {
-  return <ListPage resource={base} cfg={make(base !== 'employees')} />;
+  const { crm } = useAuth();
+  return <ListPage resource={base} cfg={make(base !== 'employees', crm.departments)} />;
 }

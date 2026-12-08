@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const DEPTS = require('./config/departments');
 const db = require('./config/db');
-const { authenticate, requireRole, requireDept } = require('./middleware/auth');
+const { authenticate, requireRole, requireCap } = require('./middleware/auth');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -27,10 +27,10 @@ app.use('/api/push', authenticate, require('./routes/push'));
 // Employee ke routes (sirf employee login wale)
 app.use('/api/my', authenticate, requireRole('employee'), require('./routes/my'));
 
-// Department ke routes: HR aur Digital Marketing (baaki department ko sirf /api/my milta hai)
+// Department ke routes: staff manage karne wali department (hr) aur campaigns wali (marketing). Baaki department ko sirf /api/my milta hai.
 const emp = [authenticate, requireRole('employee')];
-app.use('/api/hr', ...emp, requireDept('HR'), require('./routes/hr'));
-app.use('/api/dm/campaigns', ...emp, requireDept('Digital Marketing'), require('./routes/campaigns'));
+app.use('/api/hr', ...emp, requireCap('hr'), require('./routes/hr'));
+app.use('/api/dm/campaigns', ...emp, requireCap('marketing'), require('./routes/campaigns'));
 
 // Admin ke routes (sirf admin login wale)
 const admin = [authenticate, requireRole('admin')];
@@ -58,8 +58,15 @@ const BUILD = path.join(__dirname, '..', 'frontend', 'build');
 // Har role ka apna installable app (PWA) aur saaf link: /admin, /hr, /developer, /trainer, /digital-marketing, /sales
 // Us link par sirf usi role ka login dikhta hai, aur wahin se "Install app" hota hai.
 const APPS = { admin: { name: 'Amplemind Admin', short: 'Admin' } };
-DEPTS.forEach(d => { APPS[d.slug] = { name: `Amplemind ${d.label}`, short: d.label }; });
+DEPTS.ALL.forEach(d => { APPS[d.slug] = { name: `Amplemind ${d.label}`, short: d.label }; });
 const isApp = s => Object.prototype.hasOwnProperty.call(APPS, s);
+
+// Naye departments ke apne icon files nahi hain: jis department ka icon nahi mila, admin wala icon de do (manifest / notification dono ke liye)
+app.get('/icons/:file', (req, res, next) => {
+  const f = req.params.file;
+  if (!/^[a-z0-9-]+-(192|512)\.png$/.test(f) || fs.existsSync(path.join(BUILD, 'icons', f))) return next();
+  res.sendFile(path.join(BUILD, 'icons', f.endsWith('-512.png') ? 'admin-512.png' : 'admin-192.png'), err => { if (err) next(); });
+});
 
 app.get('/:slug/manifest.webmanifest', (req, res, next) => {
   const s = req.params.slug;

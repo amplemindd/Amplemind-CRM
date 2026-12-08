@@ -1,3 +1,5 @@
+import { capOf } from './config';
+
 // Offer letter ka standard text, department ke hisaab se alag-alag.
 // Form me department chunte hi ye text apne aap bhar jata hai, phir form me jaisa chaho edit kar sakte ho.
 // Har line PDF me ek bullet banti hai. Naya department / badlav ho to yahin text badlo.
@@ -132,7 +134,9 @@ export const OFFER_TEMPLATES = {
 };
 
 // Department chunne par form ke text fields bhar do
+// Naye business ki department ka apna standard text nahi hai to usi power (cap) wali purani department ka text lagta hai
+const BY_CAP = { hr: 'HR', sales: 'Sales Team', marketing: 'Digital Marketing' };
 export const fillOffer = dept => {
-  const t = OFFER_TEMPLATES[dept];
+  const t = OFFER_TEMPLATES[dept] || OFFER_TEMPLATES[BY_CAP[capOf(dept)]];
   return t ? { duration: t.duration, responsibilities: t.responsibilities, exposure_title: t.exposure_title, technologies: t.technologies, increment: t.increment, terms: t.terms } : {};
 };
