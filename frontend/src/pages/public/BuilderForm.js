@@ -40,6 +40,7 @@ export default function BuilderForm({ token, info, preview = false }) {
   const [busy, setBusy] = useState(false);
   const [sendErr, setSendErr] = useState('');
   const [done, setDone] = useState(false);
+  const [page, setPage] = useState('main'); // 'main' = poora form, 'others' = "Others" chunne par khula alag khali page
   const top = useRef();
 
   // showWhen wale sawal tabhi dikhte hain jab trigger wala option chuna ho (e.g. Product = Others)
@@ -48,8 +49,14 @@ export default function BuilderForm({ token, info, preview = false }) {
     const p = v[f.showWhen.id];
     return Array.isArray(p) ? p.includes(f.showWhen.value) : p === f.showWhen.value;
   };
+  // "Others" wale sawal alag page par dikhte hain, main form me nahi
+  const isOther = f => !!(f.showWhen && f.showWhen.value === 'Others');
+  const otherFields = info.fields.filter(isOther);
+  const trigger = otherFields.length ? otherFields[0].showWhen.id : null;
+  const goto = p => { setPage(p); setTimeout(() => { if (top.current) top.current.scrollIntoView({ behavior: 'smooth' }); }, 0); };
   const clear = id => setErrs(e => ({ ...e, [id]: '' }));
   const set = (id, val) => { setV(s => ({ ...s, [id]: val })); clear(id); };
+  const choose = (id, val) => { set(id, val); if (id === trigger && val === 'Others') goto('others'); };
   const toggle = (id, opt) => { const cur = v[id] || []; set(id, cur.includes(opt) ? cur.filter(x => x !== opt) : [...cur, opt]); };
 
   const pickFile = async (f, e) => {
@@ -83,6 +90,7 @@ export default function BuilderForm({ token, info, preview = false }) {
     const e = validate();
     setErrs(e); setSendErr('');
     if (Object.keys(e).length) {
+      if (otherFields.some(f => e[f.id])) { goto('others'); return; }
       const first = document.querySelector('.lf-f.err');
       if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
@@ -103,7 +111,7 @@ export default function BuilderForm({ token, info, preview = false }) {
     setBusy(false);
   };
 
-  const again = () => { setV({}); setFiles({}); setErrs({}); setDone(false); };
+  const again = () => { setV({}); setFiles({}); setErrs({}); setDone(false); setPage('main'); };
 
   if (done) return (
     <div className="lf-page" ref={top}><Head />
@@ -111,25 +119,14 @@ export default function BuilderForm({ token, info, preview = false }) {
         <p>{info.thanks || `Your response has been received. Our team at ${COMPANY} will contact you shortly.`}</p>
         <p style={{ marginTop: 18 }}><button type="button" className="lf-btn" onClick={again}>Submit another response</button></p></main><Foot /></div>);
 
-  const body = (
-    <>
-      <div className="lf-intro">
-        <h1>{info.title}</h1>
-        {info.intro && <p style={{ whiteSpace: 'pre-line' }}>{info.intro}</p>}
-        <p style={{ marginTop: 6 }}>Questions marked <i>*</i> are required.</p>
-      </div>
-      <form className="lf-card" onSubmit={submit} noValidate>
-        <div className="lf-grid">
-          {info.fields.map(f => {
-            if (!visible(f)) return null;
-            if (f.type === 'section') return <div key={f.id} className="lf-sec"><h2>{f.label}</h2>{f.help && <p className="lf-sub">{f.help}</p>}</div>;
-            const val = v[f.id];
+  const renderField = f => {
+    const val = v[f.id];
             // help me "Example: ..." ho to wo input ke andar halke example ki tarah dikhta hai
             const ex = /\s*Example:\s*(.+)$/i.exec(f.help || '');
             const ph = ex ? 'e.g. ' + ex[1].trim() : undefined;
             const hint = ex ? (f.help || '').slice(0, ex.index).trim() : f.help;
             return (
-              <div key={f.id} className={'lf-f' + (['textarea', 'radio', 'checkbox', 'file'].includes(f.type) ? ' full' : '') + (errs[f.id] ? ' err' : '')}>
+              <div key={f.id} className={'lf-f' + (f._full || ['textarea', 'radio', 'checkbox', 'file'].includes(f.type) ? ' full' : '') + (errs[f.id] ? ' err' : '')}>
                 <span>{f.label}{f.required && <i> *</i>}</span>
                 {hint && <small>{hint}</small>}
 
@@ -138,11 +135,11 @@ export default function BuilderForm({ token, info, preview = false }) {
                     value={val || ''} maxLength={500} placeholder={ph} onChange={e => set(f.id, e.target.value)} aria-label={f.label} />)}
                 {f.type === 'textarea' && <textarea rows={4} maxLength={3000} placeholder={ph} value={val || ''} onChange={e => set(f.id, e.target.value)} aria-label={f.label} />}
                 {f.type === 'select' && (
-                  <select value={val || ''} onChange={e => set(f.id, e.target.value)} aria-label={f.label}>
+                  <select value={val || ''} onChange={e => choose(f.id, e.target.value)} aria-label={f.label}>
                     <option value="">Select</option>{f.options.map(o => <option key={o}>{o}</option>)}</select>)}
                 {f.type === 'radio' && (
                   <div className="lf-opts">{f.options.map(o => (
-                    <label key={o} className="lf-opt"><input type="radio" name={'r_' + f.id} checked={val === o} onChange={() => set(f.id, o)} /> {o}</label>))}</div>)}
+                    <label key={o} className="lf-opt"><input type="radio" name={'r_' + f.id} checked={val === o} onChange={() => choose(f.id, o)} /> {o}</label>))}</div>)}
                 {f.type === 'checkbox' && (
                   <div className="lf-opts">{f.options.map(o => (
                     <label key={o} className="lf-opt"><input type="checkbox" checked={(val || []).includes(o)} onChange={() => toggle(f.id, o)} /> {o}</label>))}</div>)}
@@ -156,8 +153,60 @@ export default function BuilderForm({ token, info, preview = false }) {
                       {files[f.id] && <button type="button" className="lf-btn sm ghost" onClick={() => setFiles(s => { const n = { ...s }; delete n[f.id]; return n; })}>Remove</button>}
                     </div>
                   </div>)}
+                {f.id === trigger && val === 'Others' && (
+                  <small style={{ marginTop: 6 }}>
+                    {otherFields.filter(x => x.type !== 'section' && v[x.id]).map(x => <span key={x.id}>{String(v[x.id]).slice(0, 80)} </span>)}
+                    <button type="button" onClick={() => goto('others')} style={{ background: 'none', border: 0, padding: 0, color: '#2a56d8', fontWeight: 700, cursor: 'pointer', font: 'inherit' }}>Edit</button>
+                  </small>)}
                 {errs[f.id] && <em>{errs[f.id]}</em>}
               </div>);
+  };
+
+  // Others page: sirf "Others" ke sawal, alag khali page par
+  const othersPage = () => {
+    const sec = otherFields.find(f => f.type === 'section');
+    const asks = otherFields.filter(f => f.type !== 'section');
+    const back = () => { set(trigger, ''); goto('main'); };
+    const next = ev => {
+      ev.preventDefault();
+      const e = {};
+      for (const f of asks) if (f.required && !String(v[f.id] || '').trim()) e[f.id] = 'This question is required';
+      setErrs(x => ({ ...x, ...e }));
+      if (!Object.keys(e).length) goto('main');
+    };
+    const content = (
+      <>
+        <div className="lf-intro">
+          <h1>{sec ? sec.label : 'Tell us what you need'}</h1>
+          {sec && sec.help && <p style={{ whiteSpace: 'pre-line' }}>{sec.help}</p>}
+        </div>
+        <form className="lf-card" onSubmit={next} noValidate>
+          <div className="lf-grid">{asks.map(f => renderField({ ...f, _full: true }))}</div>
+          <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
+            <button type="button" className="lf-btn ghost big" onClick={back}>Back</button>
+            <button type="submit" className="lf-btn primary big" style={{ flex: 1 }}>Continue</button>
+          </div>
+        </form>
+      </>);
+    return preview
+      ? <div className="lf-page lf-prev" ref={top}><main>{content}</main></div>
+      : <div className="lf-page" ref={top}><Head /><main>{content}</main><Foot /></div>;
+  };
+  if (page === 'others' && otherFields.length) return othersPage();
+
+  const body = (
+    <>
+      <div className="lf-intro">
+        <h1>{info.title}</h1>
+        {info.intro && <p style={{ whiteSpace: 'pre-line' }}>{info.intro}</p>}
+        <p style={{ marginTop: 6 }}>Questions marked <i>*</i> are required.</p>
+      </div>
+      <form className="lf-card" onSubmit={submit} noValidate>
+        <div className="lf-grid">
+          {info.fields.map(f => {
+            if (!visible(f) || isOther(f)) return null;
+            if (f.type === 'section') return <div key={f.id} className="lf-sec"><h2>{f.label}</h2>{f.help && <p className="lf-sub">{f.help}</p>}</div>;
+            return renderField(f);
           })}
         </div>
         {sendErr && <p className="lf-error">{sendErr}</p>}

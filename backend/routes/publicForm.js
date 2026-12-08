@@ -104,7 +104,7 @@ r.post('/:token', wrap(async (req, res) => {
         business: name.slice(0, 200), contact: (got.contact || got.business || '').slice(0, 200) || null, phone: got.phone || null, city: got.city || null,
         email: got.email || null, whatsapp: got.whatsapp || null, designation: got.designation || null, state: got.state || null,
         address: got.address || null, gst_no: got.gst_no ? got.gst_no.toUpperCase().slice(0, 30) : null, website: got.website || null,
-        business_type: got.business_type || null, product: got.product ? got.product.slice(0, 255) : null, requirement: got.requirement || null,
+        business_type: got.business_type || null, product: got.product ? (got.product === 'Others' && got.requirement ? `Others - ${got.requirement}` : got.product).slice(0, 255) : null, requirement: got.requirement || null,
         budget: got.budget || null, timeline: got.timeline || null, best_time: got.best_time || null, referred_by: got.referred_by || null,
         stage: got.stage || 'Lead', temperature: got.temperature || 'Warm', lead_source: got.lead_source || 'Form link',
         value: num(got.value), due: num(got.due), renewal_date: got.renewal_date || null, notes: got.notes || null,

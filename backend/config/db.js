@@ -170,6 +170,21 @@ db.createTenant = async ({ name, username, password, adminName, email, industry 
   return { id: x.insertId, prefix, industry };
 };
 
+// Kisi CRM me us business ke default items (Courses / Services ...) me se jo nahi hain wo jod do (purane items ko haath nahi lagata)
+db.addMissingItems = async id => {
+  const [[t]] = await db.raw.query('SELECT id,prefix,industry FROM crm_tenants WHERE id=?', [id]);
+  if (!t) throw new Error('Is number ka CRM nahi mila.');
+  const [have] = await db.raw.query(`SELECT name FROM \`${t.prefix}products\``);
+  const names = new Set(have.map(x => String(x.name).toLowerCase()));
+  let n = 0;
+  for (const x of INDUSTRIES.seedItems(t.industry)) {
+    if (names.has(x.name.toLowerCase())) continue;
+    await db.raw.query(`INSERT INTO \`${t.prefix}products\` (name,category,status) VALUES (?,?,?)`, [x.name, x.category, x.status]);
+    n++;
+  }
+  return n;
+};
+
 // CRM ke saare tables hata do (data bhi chala jayega)
 db.dropTenant = async id => {
   const [[t]] = await db.raw.query('SELECT id,prefix FROM crm_tenants WHERE id=?', [id]);

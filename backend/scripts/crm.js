@@ -4,6 +4,7 @@
 //   npm run crm -- create "Company Name" email@x.com Password123 --industry=school  -> kisi business type ka CRM (keys: backend/config/industries.js)
 //   npm run crm -- list                                                   -> sab CRM
 //   npm run crm -- password email@x.com NayaPassword                      -> kisi CRM ke admin ka password reset
+//   npm run crm -- add-items <id>                                         -> us CRM me business ke naye default items (courses / services) jod do
 //   npm run crm -- disable <id>   /   npm run crm -- enable <id>          -> login band / chalu (data safe)
 //   npm run crm -- delete <id>                                            -> CRM aur uska poora data hamesha ke liye hata do
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
@@ -13,7 +14,7 @@ const INDUSTRIES = require('../config/industries');
 
 const [, , cmd, ...args] = process.argv;
 const flags = args.filter(a => a.startsWith('--')), rest = args.filter(a => !a.startsWith('--'));
-const usage = () => { console.log(require('fs').readFileSync(__filename, 'utf8').split('\n').slice(1, 9).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(1); };
+const usage = () => { console.log(require('fs').readFileSync(__filename, 'utf8').split('\n').slice(1, 10).map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(1); };
 
 (async () => {
   await db.init();
@@ -47,6 +48,11 @@ const usage = () => { console.log(require('fs').readFileSync(__filename, 'utf8')
     if (!Number(id)) usage();
     const [x] = await db.raw.query('UPDATE crm_tenants SET active=? WHERE id=?', [cmd === 'enable' ? 1 : 0, id]);
     console.log(x.affectedRows ? `CRM ${id} ${cmd}d. (15 second me asar)` : 'Is id ka CRM nahi mila.');
+  } else if (cmd === 'add-items') {
+    const [id] = rest;
+    if (!Number(id)) usage();
+    const n = await db.addMissingItems(id);
+    console.log(n ? `CRM ${id} me ${n} naye items jud gaye.` : `CRM ${id} me sab default items pehle se hain.`);
   } else if (cmd === 'delete') {
     const [id] = rest;
     if (!Number(id)) usage();

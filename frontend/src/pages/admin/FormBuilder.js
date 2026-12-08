@@ -13,12 +13,15 @@ const OTHERS_WHEN = { id: 'f_product', value: 'Others' };
 const buildFields = (products, crm) => {
   const q = (map, type, label, x = {}) => ({ id: 'f_' + map, type, label, help: '', required: false, options: [], map, ...x });
   const sec = (id, label, help = '') => ({ id: 'f_' + id, type: 'section', label, help, required: false, options: [], map: '' });
-  const options = [...products.filter(p => p !== 'Others'), 'Others'];
+  const options = [...products.filter(p => p !== 'Others').slice(0, 29), 'Others']; // dropdown me max 30 option, isliye 29 + Others
   const t = crm.terms;
+  const I = String(t.item || 'product').toLowerCase();
+  // "Others" chunne par client ko ek alag khali page khulta hai (BuilderForm.js), jahan wo apna khud ka option type karta hai.
+  // Jo type kare wo lead ke Requirement me jata hai aur Customers list me "Others - <jo likha>" dikhta hai.
   const others = [
-    // "Others" chunne par ye sawal customer ko dikhta hai; jawab lead ke Requirement me jata hai
-    { ...sec('others', 'Tell us what you need', 'You chose Others. Please describe what you are looking for.'), showWhen: OTHERS_WHEN },
-    q('requirement', 'textarea', 'Your requirement', { required: true, help: 'Please write a few lines about what you need', showWhen: OTHERS_WHEN }),
+    { ...sec('others', `Tell us which ${I} you want`, `You chose Others. Please type the ${I} you are looking for.`), showWhen: OTHERS_WHEN },
+    q('requirement', 'text', `Type the ${I} you want`, { required: true, help: 'Example: Advanced Excel with VBA', showWhen: OTHERS_WHEN }),
+    { id: 'f_others_more', type: 'textarea', label: 'Anything else you want to tell us? (optional)', help: '', required: false, options: [], map: '', showWhen: OTHERS_WHEN },
   ];
 
   // Purana General CRM: wahi 7 sawal
@@ -68,7 +71,7 @@ export default function FormBuilder({ form, emps, onCancel, onSaved }) {
   // Product dropdown me aapke Products page ke naam aate hain
   useEffect(() => {
     api('GET', 'products')
-      .then(list => setProducts((Array.isArray(list) ? list : []).filter(p => p.status !== 'Inactive').map(p => p.name).filter(Boolean)))
+      .then(list => setProducts((Array.isArray(list) ? list : []).filter(p => p.status !== 'Inactive').sort((a, b) => (a.id || 0) - (b.id || 0)).map(p => p.name).filter(Boolean)))
       .catch(() => setProducts([]));
   }, []);
 
