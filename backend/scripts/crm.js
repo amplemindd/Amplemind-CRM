@@ -1,7 +1,7 @@
 // Multiple CRM manage karne ki script (har CRM ka alag login, alag fresh data, same server + same database).
 //
 //   npm run crm -- create "Company Name" email@x.com Password123          -> naya fresh CRM + admin login
-//   npm run crm -- create "Company Name" email@x.com Password123 --demo   -> sample products ke saath
+//   npm run crm -- create "Company Name" email@x.com Password123 --industry=school  -> kisi business type ka CRM (keys: backend/config/industries.js)
 //   npm run crm -- list                                                   -> sab CRM
 //   npm run crm -- password email@x.com NayaPassword                      -> kisi CRM ke admin ka password reset
 //   npm run crm -- disable <id>   /   npm run crm -- enable <id>          -> login band / chalu (data safe)
@@ -9,6 +9,7 @@
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
+const INDUSTRIES = require('../config/industries');
 
 const [, , cmd, ...args] = process.argv;
 const flags = args.filter(a => a.startsWith('--')), rest = args.filter(a => !a.startsWith('--'));
@@ -23,12 +24,14 @@ const usage = () => { console.log(require('fs').readFileSync(__filename, 'utf8')
     if (!name || !email || !password) usage();
     if (password.length < 6) throw new Error('Password kam se kam 6 akshar ka rakho.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Sahi email daalo.');
-    const t = await db.createTenant({ name, username: email, password, demoProducts: flags.includes('--demo') });
-    console.log(`\nNaya CRM ready (id ${t.id}).\n  Company : ${name}\n  Login   : ${email.toLowerCase()}\n  Password: ${password}\n  Page    : /admin  (ya  /#/admin/login)\nEk dum khali (fresh) hai.`);
+    const ind = (flags.find(x => x.startsWith('--industry=')) || '').slice(11) || 'general';
+    if (!INDUSTRIES.exists(ind)) throw new Error(`Ye business type nahi mila: ${ind}. Keys: ` + INDUSTRIES.publicList().map(x => x.key).join(', '));
+    const t = await db.createTenant({ name, username: email, password, industry: ind, demoProducts: flags.includes('--demo') });
+    console.log(`\nNaya CRM ready (id ${t.id}).\n  Business: ${ind}\n  Company : ${name}\n  Login   : ${email.toLowerCase()}\n  Password: ${password}\n  Page    : /admin  (ya  /#/admin/login)\nEk dum khali (fresh) hai.`);
   } else if (cmd === 'list') {
     const r = await rows();
     console.log('id 0  | Main CRM (.env wala admin)  | active');
-    r.forEach(t => console.log(`id ${t.id} | ${t.name} | ${t.admin_user} | ${t.active ? 'active' : 'DISABLED'} | ${t.created_at}`));
+    r.forEach(t => console.log(`id ${t.id} | ${t.name} | ${t.admin_user} | ${t.industry} | ${t.active ? 'active' : 'DISABLED'} | ${t.created_at}`));
     if (!r.length) console.log('(koi extra CRM nahi)');
   } else if (cmd === 'password') {
     const [email, pass] = rest;

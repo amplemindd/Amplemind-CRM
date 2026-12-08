@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
+import { useAuth } from '../../components/AuthContext';
 import Icon from '../../components/Icon';
 import { useUI } from '../../components/UI';
 import BuilderForm from '../public/BuilderForm';
@@ -9,11 +10,19 @@ import './formbuilder.css';
 // Product dropdown me Products page ke naam + aakhir me "Others".
 // Baaki internal fields (Stage, Temperature, Lead value, Follow-up) customer ko nahi dikhte, lead banne par apne aap set hote hain.
 const OTHERS_WHEN = { id: 'f_product', value: 'Others' };
-const buildFields = products => {
+const buildFields = (products, crm) => {
   const q = (map, type, label, x = {}) => ({ id: 'f_' + map, type, label, help: '', required: false, options: [], map, ...x });
   const sec = (id, label, help = '') => ({ id: 'f_' + id, type: 'section', label, help, required: false, options: [], map: '' });
   const options = [...products.filter(p => p !== 'Others'), 'Others'];
-  return [
+  const t = crm.terms;
+  const others = [
+    // "Others" chunne par ye sawal customer ko dikhta hai; jawab lead ke Requirement me jata hai
+    { ...sec('others', 'Tell us what you need', 'You chose Others. Please describe what you are looking for.'), showWhen: OTHERS_WHEN },
+    q('requirement', 'textarea', 'Your requirement', { required: true, help: 'Please write a few lines about what you need', showWhen: OTHERS_WHEN }),
+  ];
+
+  // Purana General CRM: wahi 7 sawal
+  if (crm.general) return [
     sec('you', 'Your details', 'We will use these details to contact you.'),
     q('business', 'text', 'Business name', { required: true, help: 'Example: Sharma Traders' }),
     q('contact', 'text', 'Full name', { required: true, help: 'Example: Rahul Sharma' }),
@@ -22,21 +31,36 @@ const buildFields = products => {
     q('state', 'text', 'State', { help: 'Example: Maharashtra' }),
     q('product', 'select', 'Product', { required: true, options }),
     q('email', 'email', 'Email', { help: 'Example: rahul@sharmatraders.com' }),
+    ...others,
+  ];
 
-    // "Others" chunne par ye sawal customer ko dikhta hai; jawab lead ke Requirement me jata hai
-    { ...sec('others', 'Tell us what you need', 'You chose Others. Please describe the product or service you are looking for.'), showWhen: OTHERS_WHEN },
-    q('requirement', 'textarea', 'Your requirement', { required: true, help: 'Example: I need a custom billing app for my 2 retail shops', showWhen: OTHERS_WHEN }),
+  // Baaki sab business: us business ke hisaab se sawal (Student name, Course, Preferred batch ...)
+  const extras = ((crm.form && crm.form.extras) || []).map((e, i) => ({
+    id: e.map ? 'f_' + e.map : 'x' + i, type: e.type, label: e.label, help: '', required: false, options: e.options || [], map: e.map || '',
+  }));
+  return [
+    sec('you', 'Your details', 'We will use these details to contact you.'),
+    q('business', 'text', t.who, { required: true }),
+    ...(t.contact ? [q('contact', 'text', t.contact)] : []),
+    q('phone', 'phone', 'Phone number', { required: true, help: 'We will call or WhatsApp you on this number. Example: 98765 43210' }),
+    q('city', 'text', 'City', { help: 'Example: Nashik' }),
+    q('email', 'email', 'Email', { help: 'Optional' }),
+    q('product', 'select', t.item, { required: true, options }),
+    ...(extras.length ? [sec('more', 'A few more details')] : []),
+    ...extras,
+    ...others,
   ];
 };
 
 export default function FormBuilder({ form, emps, onCancel, onSaved }) {
   const ui = useUI();
+  const { crm } = useAuth();
   const [tab, setTab] = useState('edit');
   const [busy, setBusy] = useState(false);
   const [products, setProducts] = useState(null); // null = abhi load ho rahe hain
-  const [title, setTitle] = useState(form ? form.title || form.label : 'Business enquiry form');
-  const [intro, setIntro] = useState(form ? form.intro || '' : 'Please share a few details about your business and what you need. Our team will contact you shortly.');
-  const [thanks, setThanks] = useState(form ? form.thanks || '' : 'Thank you! We have received your details and our team will contact you shortly.');
+  const [title, setTitle] = useState(form ? form.title || form.label : (crm.form ? crm.form.title : 'Business enquiry form'));
+  const [intro, setIntro] = useState(form ? form.intro || '' : (crm.form ? crm.form.intro : 'Please share a few details about your business and what you need. Our team will contact you shortly.'));
+  const [thanks, setThanks] = useState(form ? form.thanks || '' : (crm.form ? crm.form.thanks : 'Thank you! We have received your details and our team will contact you shortly.'));
   const [assigned, setAssigned] = useState(form && form.assigned_id ? String(form.assigned_id) : '');
   const [expires, setExpires] = useState(form && form.expires_on ? form.expires_on.slice(0, 10) : '');
   const [max, setMax] = useState(form && form.max_responses ? String(form.max_responses) : '');
@@ -48,7 +72,7 @@ export default function FormBuilder({ form, emps, onCancel, onSaved }) {
       .catch(() => setProducts([]));
   }, []);
 
-  const fields = buildFields(products || []);
+  const fields = buildFields(products || [], crm);
   const payload = () => ({ title, intro, thanks, assigned_id: assigned, expires_on: expires, max_responses: max, fields });
 
   const save = async () => {

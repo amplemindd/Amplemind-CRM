@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { api, setUnauthorizedHandler } from '../api';
 import { fitsMode } from '../appMode';
 import { clearSession, getSession, saveSession } from '../auth';
+import { DEFAULT_CRM } from '../industry';
 import { unsubscribePush } from '../push';
 import { useUI } from './UI';
 
@@ -13,6 +14,14 @@ export const useAuth = () => useContext(Ctx);
 export function AuthProvider({ children }) {
   const ui = useUI();
   const [user, setUser] = useState(() => { const u = (getSession() || {}).user || null; return fitsMode(u) ? u : null; });
+
+  // Ye CRM kis business ka hai (terms + form ke sawal). Reload par turant mile isliye yaad rakhte hain.
+  const [crm, setCrm] = useState(() => { try { return JSON.parse(localStorage.getItem('amplemind_crm') || 'null'); } catch (e) { return null; } });
+  const uid = user ? `${user.role}${user.id}` : '';
+  useEffect(() => {
+    if (!uid) { setCrm(null); try { localStorage.removeItem('amplemind_crm'); } catch (e) { /* ignore */ } return; }
+    api('GET', 'auth/crm').then(c => { setCrm(c); try { localStorage.setItem('amplemind_crm', JSON.stringify(c)); } catch (e) { /* ignore */ } }).catch(() => {});
+  }, [uid]);
 
   const login = useCallback(async (role, username, password, department) => {
     const r = await api('POST', role === 'any' ? 'auth/login' : `auth/${role}-login`, { username, password, department });
@@ -46,6 +55,6 @@ export function AuthProvider({ children }) {
     setUser(u => { const n = { ...(u || {}), ...patch }; if (s && s.token) saveSession(s.token, n); return n; });
   }, []);
 
-  const value = useMemo(() => ({ user, login, register, logout, updateUser }), [user, login, register, logout, updateUser]);
+  const value = useMemo(() => ({ user, crm: crm || DEFAULT_CRM, login, register, logout, updateUser }), [user, crm, login, register, logout, updateUser]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -2,6 +2,7 @@ const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
 const { AsyncLocalStorage } = require('async_hooks');
 const SCHEMA = require('./schema');
+const INDUSTRIES = require('./industries');
 const { DB_HOST = 'localhost', DB_USER = 'root', DB_PASSWORD = '', DB_NAME = 'amplemind_crm', TZ_OFFSET = '+05:30',
         ADMIN_USER, ADMIN_PASS, ADMIN_NAME } = process.env;
 const TYPE = { s: 'VARCHAR(255)', t: 'TEXT', l: 'LONGTEXT', n: 'DECIMAL(12,2)', i: 'INT', d: 'DATE', dt: 'DATETIME' };
@@ -10,7 +11,7 @@ const TYPE = { s: 'VARCHAR(255)', t: 'TEXT', l: 'LONGTEXT', n: 'DECIMAL(12,2)', 
 // Main (purana) CRM: prefix ''   |   Naya CRM #5: prefix 't5_'  (t5_customers, t5_tasks ...)
 // Request ke andar kaunsa CRM chal raha hai wo AsyncLocalStorage me rehta hai, isliye routes me kuch badalna nahi padta.
 const als = new AsyncLocalStorage();
-const MAIN = { id: 0, prefix: '', name: 'Main', active: 1 };
+const MAIN = { id: 0, prefix: '', name: 'Main', active: 1, industry: 'general' };
 const TABLES = [...Object.keys(SCHEMA), 'admins'].sort((a, b) => b.length - a.length);
 const RE = new RegExp(String.raw`\b(FROM|JOIN|INTO|UPDATE|TABLE(?:\s+IF\s+NOT\s+EXISTS)?)(\s+)(` + '`?' + String.raw`)(` + TABLES.join('|') + String.raw`)(?![A-Za-z0-9_])\3`, 'gi');
 const rewrite = (sql, prefix) => {
@@ -38,7 +39,7 @@ db.currentTenant = () => als.getStore() || MAIN;
 let cache = { at: 0, list: [] };
 db.tenants = async (force) => {                                    // sab active CRM (main + naye), 15 sec cache
   if (!force && Date.now() - cache.at < 15000) return cache.list;
-  const [rows] = await db.raw.query('SELECT id,name,prefix,admin_user,active,created_at FROM crm_tenants WHERE active=1 ORDER BY id');
+  const [rows] = await db.raw.query('SELECT id,name,prefix,admin_user,industry,active,created_at FROM crm_tenants WHERE active=1 ORDER BY id');
   cache = { at: Date.now(), list: [MAIN, ...rows] };
   return cache.list;
 };
@@ -73,6 +74,13 @@ const setupTables = async prefix => {
     const [have] = await q('SELECT 1 FROM information_schema.columns WHERE table_schema=? AND table_name=? AND column_name=?', [DB_NAME, prefix + 'admins', k]);
     if (!have.length) await q(`ALTER TABLE \`${prefix}admins\` ADD COLUMN \`${k}\` ${v} NULL`);
   }
+};
+
+// Industry ke hisaab se Products page ke items bharo (General ho to purane sample products)
+const seedIndustryItems = async (prefix, industry) => {
+  const items = INDUSTRIES.seedItems(industry);
+  if (!items.length) return seedProducts(prefix);
+  for (const x of items) await db.raw.query(`INSERT INTO \`${prefix}products\` (name,category,status) VALUES (?,?,?)`, [x.name, x.category, x.status]);
 };
 
 const seedProducts = async prefix => {
@@ -116,7 +124,10 @@ db.init = async () => {
 
   // CRM registry (har naye CRM ki ek row)
   await raw.query(`CREATE TABLE IF NOT EXISTS crm_tenants (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255) NOT NULL,
-    prefix VARCHAR(20) NOT NULL, admin_user VARCHAR(100) NULL, active TINYINT NOT NULL DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
+    prefix VARCHAR(20) NOT NULL, admin_user VARCHAR(100) NULL, industry VARCHAR(50) NOT NULL DEFAULT 'general', active TINYINT NOT NULL DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
+  // Pehle bani registry table me industry column jodo
+  const [hasInd] = await raw.query(`SELECT 1 FROM information_schema.columns WHERE table_schema=? AND table_name='crm_tenants' AND column_name='industry'`, [DB_NAME]);
+  if (!hasInd.length) await raw.query(`ALTER TABLE crm_tenants ADD COLUMN industry VARCHAR(50) NOT NULL DEFAULT 'general'`);
 
   // Main CRM
   await setupTables('');
@@ -136,24 +147,27 @@ db.init = async () => {
 };
 
 // Naya fresh CRM banao (script: npm run crm -- create ...). Poori tarah khali: na data, na products (demoProducts:true ho to sample products)
-db.createTenant = async ({ name, username, password, adminName, email, demoProducts = false }) => {
+db.createTenant = async ({ name, username, password, adminName, email, industry = 'general', demoProducts = false }) => {
+  if (!INDUSTRIES.exists(industry)) industry = 'general';
   username = String(username || '').trim().toLowerCase();
   const all = [MAIN, ...(await db.raw.query('SELECT id,prefix FROM crm_tenants')).at(0)];
   for (const t of all) {
     const [[dup]] = await db.raw.query(`SELECT id FROM \`${t.prefix}admins\` WHERE username=?`, [username]);
     if (dup) throw Object.assign(new Error(`"${username}" pehle se kisi CRM me admin hai. Dusra email use karo.`), { code: 'DUP' });
   }
-  const [x] = await db.raw.query('INSERT INTO crm_tenants (name,prefix,admin_user) VALUES (?,?,?)', [name, 'pending', username]);
+  const [x] = await db.raw.query('INSERT INTO crm_tenants (name,prefix,admin_user,industry) VALUES (?,?,?,?)', [name, 'pending', username, industry]);
   const prefix = `t${x.insertId}_`;
   try {
     await db.raw.query('UPDATE crm_tenants SET prefix=? WHERE id=?', [prefix, x.insertId]);
     await setupTables(prefix);
     await db.raw.query(`INSERT INTO \`${prefix}admins\` (username,name,email,password_hash) VALUES (?,?,?,?)`,
       [username, adminName || name, email || (username.includes('@') ? username : null), await bcrypt.hash(password, 10)]);
-    if (demoProducts) await seedProducts(prefix);
+    // Naya CRM khali rehta hai, sirf us business ke Products / Courses / Services pehle se bhare jate hain
+    if (industry !== 'general') await seedIndustryItems(prefix, industry);
+    else if (demoProducts) await seedProducts(prefix);
   } catch (e) { await db.raw.query('DELETE FROM crm_tenants WHERE id=?', [x.insertId]); throw e; }
   db.dropCache();
-  return { id: x.insertId, prefix };
+  return { id: x.insertId, prefix, industry };
 };
 
 // CRM ke saare tables hata do (data bhi chala jayega)
