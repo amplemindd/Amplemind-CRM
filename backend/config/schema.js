@@ -41,5 +41,8 @@ module.exports = {
   announcements: { title: 's', message: 't', posted_on: 'd' },
   // Lead form links (client ko bhejne wala random link) aur us form se aaye documents
   lead_forms: { token: 's', label: 's', contact: 's', phone: 's', note: 't', assigned_to: 's', assigned_id: 'i', status: 's', expires_on: 'd', submitted_at: 'dt', customer_id: 'i', created_by: 's', title: 's', intro: 't', fields: 'l', thanks: 't', responses: 'i', max_responses: 'i' },
+  // Company ki apni branding: quotation / salary slip / offer letter ke PDF me naam, logo, stamp, signature aur template yahin se aata hai (sirf 1 row)
+  company_profile: { name: 's', tagline: 's', phone: 's', email: 's', website: 's', address: 't', gst_no: 's', logo: 'l', stamp: 'l', signature: 'l',
+                     signatory_name: 's', signatory_title: 's', template: 's', color: 's', dark: 's', footer_note: 's' },
   lead_docs: { customer_id: 'i', link_id: 'i', doc_type: 's', file_name: 's', file_type: 's', file_size: 'i', data: 'l' },
 };

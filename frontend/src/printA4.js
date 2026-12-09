@@ -1,6 +1,4 @@
-import { COMPANY, EMAIL, WEBSITE } from './config';
-import { CONTACT, LOGO } from './brand';
-import { SIGN, STAMP } from './stamp';
+import { brand, palette, paint } from './company';
 import { HR_SIGS } from './hrSign';
 import { calcQuote, itemsOf } from './quote';
 import { fmtDate, fmtMonth, inr } from './utils';
@@ -48,7 +46,7 @@ const CSS = `
 `;
 
 // Kisi bhi HTML ko A4 page par print karta hai. title = PDF ka file name bhi banta hai ("Save as PDF" me)
-export const printA4 = (html, title = 'Document', css = CSS) => {
+export const printA4 = (html, title = 'Document', css = CSS, opts = {}) => {
   const w = window.open('', '_blank');
   if (!w) return alert('Please allow pop-ups for this site to print.');
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
@@ -58,7 +56,7 @@ export const printA4 = (html, title = 'Document', css = CSS) => {
   w.document.close();
   w.focus();
   // font aur logo load hone ke baad hi print (max 2.5 sec wait)
-  const go = () => { if (!w.__printed) { w.__printed = true; w.print(); } };
+  const go = () => { if (!w.__printed) { w.__printed = true; if (!opts.preview) w.print(); } }; // preview = sirf dikhao, print dialog nahi
   const ready = w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : Promise.resolve();
   const imgs = Promise.all(Array.from(w.document.images).map(i => (i.decode ? i.decode().catch(() => {}) : null)));
   Promise.race([Promise.all([ready, imgs]), new Promise(r => setTimeout(r, 2500))]).then(() => setTimeout(go, 250));
@@ -103,12 +101,94 @@ const QCSS = `
   .ft{background:#10241d;color:#fff;text-align:center;padding:2.2mm 4mm;margin-top:5mm;font-size:12px;line-height:1.55;page-break-inside:avoid}
 `;
 
-const header = (label, no, sub) => `<div class="head"><div><h1>${esc(COMPANY)}</h1><small>${esc(sub)}</small></div>
+const header = (label, no, sub) => `<div class="head"><div><h1>${esc(brand().name)}</h1><small>${esc(sub)}</small></div>
   <div class="doc"><h2>${label}</h2><div>${esc(no || '')}</div></div></div>`;
 const kv = (k, v) => (v ? `<tr><td>${esc(k)}</td><td class="r">${esc(v)}</td></tr>` : '');
 
+
+// ---------- Company ka template (Settings me admin chunta hai): quotation, salary slip aur offer letter teeno me lagta hai ----------
+const EXTRA = `
+  .top .nm b.lo{font-size:17px;letter-spacing:1.5px}
+  .top .co span{display:block;line-height:1.55}
+  .top .bd .ini{font-size:20px;font-weight:700;color:#10241d;letter-spacing:0}
+  .sg .b{position:relative}.sg .qs{position:absolute;bottom:100%;left:0;display:flex;align-items:flex-end;gap:3mm;padding-bottom:1.2mm}
+  .sg .qs img{height:17mm;width:auto;display:block}.sg .qs img.st{height:24mm}.sg.has{margin-top:28mm}
+`;
+// Har template ek function hai jo palette (p) leke CSS deta hai. 'classic' = original design (kuch badalna nahi)
+const TPL_CSS = {
+  classic: () => '',
+  modern: p => `
+  .top{background:${p.ac};color:#fff;border-radius:0 0 6mm 6mm}.top .bd{background:#fff}
+  .top .nm b,.top .nm b i{color:#fff}.top .nm span{color:rgba(255,255,255,.88)}
+  .ttl h1,.sh h1{color:${p.ac}}.sh h1:after{background:${p.dk}}
+  .cl,.emp{background:${p.soft};border:1px solid ${p.line};border-left:1px solid ${p.line};border-radius:3mm}
+  .it th{background:${p.ac};color:#fff}.it td{border-bottom:1px solid ${p.line}}
+  .tt .g td{border-top:0;background:${p.soft};color:${p.dk};padding:3mm 3mm}
+  .sg>div,.sgn .cap{border-top:2px solid ${p.ac}}
+  .ft,.ftr{background:${p.ac};color:#fff;border-radius:3mm 3mm 0 0}.ftr b,.ft b{color:#fff}
+  .cd{border-radius:3mm;border-color:${p.line}}.cd h5{background:${p.ac}}.cd .tl{background:${p.soft};border-top:2px solid ${p.ac}}
+  .netbox{background:linear-gradient(90deg,${p.ac},${p.dk});border-radius:3mm}
+  .sh .pd b{background:${p.ac}}.olt{color:${p.ac}}.olf{border-top-color:${p.ac}}`,
+  clean: p => `
+  .wrap .top{padding:5mm 0}.sheet .top{padding:8mm 14mm}
+  .top{background:#fff;color:${p.dk};border-bottom:1.2mm solid ${p.ac}}.top .bd{background:${p.soft};border:1.5px solid ${p.ac}}
+  .top .nm b{color:${p.dk}}.top .nm b i{color:${p.ac}}.top .nm span{color:#6b7a72}.top .co{color:#333}
+  .ttl h1,.sh h1{color:${p.dk}}
+  .cl,.emp{background:#fff;border:1px solid ${p.line};border-left:1.2mm solid ${p.ac}}
+  .it th{background:${p.soft};color:${p.dk};border-top:1.5px solid ${p.dk};border-bottom:1px solid ${p.dk};font-weight:700}
+  .tt .g td{border-top:1.5px solid ${p.ac};color:${p.ac}}
+  .sg>div,.sgn .cap{border-top:1.5px solid ${p.dk}}
+  .ft,.ftr{background:#fff;color:#6b7a72;border-top:1px solid ${p.line}}.ft b,.ftr b{color:${p.dk}}
+  .cd h5{background:${p.soft};color:${p.dk};border-bottom:1px solid ${p.line}}.cd .tl{background:#fff;border-top:1.5px solid ${p.dk}}
+  .netbox{background:${p.soft};color:${p.dk};border:1px solid ${p.ac}}.netbox .amt{color:${p.ac}}.netbox small{color:#6b7a72}
+  .sh .pd b{background:${p.ac}}.olt{color:${p.dk}}.olf{border-top-color:${p.ac}}`,
+  elegant: p => `
+  body{font-family:Georgia,'Times New Roman',serif}
+  .wrap .top{padding:5mm 4mm;flex-direction:column;gap:2.4mm;text-align:center}.sheet .top{padding:6mm 14mm}
+  .wrap .top .lg{flex-direction:column;gap:2mm}.wrap .top .co{text-align:center}
+  .top{background:#fff;color:${p.dk};border-top:.6mm solid ${p.dk};border-bottom:.6mm solid ${p.dk}}.top .bd{background:#fff;border:1px solid ${p.dk}}
+  .top .nm b{color:${p.dk};font-weight:400;letter-spacing:5px}.top .nm b i{color:${p.ac}}.top .nm span{color:#6b7a72}
+  .top .co b{font-weight:400;font-size:13px;letter-spacing:1px}
+  .ttl{flex-direction:column;align-items:center;text-align:center;gap:2mm}.ttl .m{text-align:center}
+  .ttl h1,.sh h1{font-weight:400;letter-spacing:6px;color:${p.dk}}.sh h1:after{background:${p.ac}}
+  .cl,.emp{background:#fff;border:0;border-top:1px solid ${p.dk};border-bottom:1px solid ${p.dk};border-radius:0}
+  .it th{background:#fff;color:${p.dk};border-top:1.5px solid ${p.dk};border-bottom:1.5px solid ${p.dk};font-weight:700}
+  .tt .g td{border-top:1.5px solid ${p.dk}}
+  .sg>div,.sgn .cap{border-top:1px solid ${p.dk}}
+  .ft,.ftr{background:#fff;color:#555;border-top:.6mm solid ${p.dk}}.ft b,.ftr b{color:${p.dk}}
+  .cd{border-radius:0;border:0}.cd h5{background:#fff;color:${p.dk};border-top:1.5px solid ${p.dk};border-bottom:1px solid ${p.dk}}.cd .tl{background:#fff;border-top:1.5px solid ${p.dk}}
+  .netbox{background:#fff;color:${p.dk};border:1.5px double ${p.dk};border-radius:0}.netbox .amt{color:${p.dk}}.netbox small{color:#6b7a72}
+  .sh .pd b{background:#fff;color:${p.dk};border:1px solid ${p.dk}}.olt{color:${p.dk};font-weight:400;letter-spacing:4px}.olf{border-top-color:${p.dk}}`,
+  split: p => `
+  .top{background:linear-gradient(100deg,${p.dk} 0%,${p.dk} 63%,${p.ac} 63.2%,${p.ac} 100%);color:#fff}
+  .top .nm b i{color:${p.ac2}}
+  .ttl h1,.sh h1{color:${p.dk};border-left:2mm solid ${p.ac};padding-left:3mm}.sh h1:after{margin-left:0}
+  .cl,.emp{background:${p.soft};border-left:2mm solid ${p.dk}}
+  .it th{background:${p.dk};color:#fff;border-bottom:2mm solid ${p.ac}}
+  .tt .g td{background:${p.dk};color:#fff;padding:3mm 3mm;border-top:0}
+  .sg>div,.sgn .cap{border-top:2px solid ${p.dk}}
+  .ft,.ftr{background:${p.dk};border-top:2mm solid ${p.ac}}
+  .cd h5{background:${p.dk};border-bottom:1.2mm solid ${p.ac}}.cd .tl{background:${p.soft}}
+  .netbox{background:${p.dk};border-right:6mm solid ${p.ac};border-radius:0}
+  .sh .pd b{background:${p.ac}}.olt{color:${p.dk}}.olf{border-top-color:${p.ac}}`,
+};
+// Base CSS ko company ke rang + chune hue template ke hisaab se final CSS banata hai
+const styleFor = (css, b) => { const p = palette(b); return paint(css + EXTRA, p) + (TPL_CSS[b.tpl] || TPL_CSS.classic)(p); };
+
+// Header: logo (nahi hai to company ke akshar) + naam + contact lines
+const coLines = (b, kind) => {
+  const L = [];
+  if (kind === 'q') { if (b.phone) L.push('Contact: ' + b.phone); if (b.set.email && b.email) L.push(b.email); if (b.set.website && b.website) L.push(b.website); }
+  else { if (b.set.phone && b.phone) L.push('Contact: ' + b.phone); if (b.email) L.push(b.email); if (b.website) L.push(b.website); }
+  if (b.gst) L.push('GSTIN: ' + b.gst);
+  if (b.address) L.push(String(b.address).replace(/\s*\n\s*/g, ', '));
+  return L;
+};
+const topHtml = (b, kind) => `<div class="top"><div class="lg"><div class="bd">${b.logo ? `<img src="${b.logo}" alt="Logo">` : `<b class="ini">${esc(b.initials)}</b>`}</div><div class="nm"><b${b.long ? ' class="lo"' : ''}>${b.wordmark}</b>${b.tagline ? `<span>${esc(b.tagline)}</span>` : ''}</div></div><div class="co"><b>${esc(b.name)}</b>${coLines(b, kind).map(l => `<span>${esc(l)}</span>`).join('')}</div></div>`;
+const signCap = b => (b.signName ? `${esc(b.signName)}${b.signTitle ? ', ' + esc(b.signTitle) : ''}` : esc(b.name));
+
 // ---------- Quotation ----------
-export const printQuotation = q => {
+export const quotationDoc = (q, b) => {
   const items = itemsOf(q);
   const gstOn = q.gst_on === undefined || q.gst_on === null ? false : Number(q.gst_on) === 1 || q.gst_on === true;
   const c = calcQuote(items, q.discount_pct, gstOn, q.gst_rate ?? 18);
@@ -117,7 +197,7 @@ export const printQuotation = q => {
     || '<tr><td colspan="6" class="c">—</td></tr>';
   const terms = String(q.terms || '').split('\n').map(s => s.trim()).filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
   const body = `<div class="wrap">
-    <div class="top"><div class="lg"><div class="bd"><img src="${LOGO}" alt="Logo"></div><div class="nm"><b>AMPLE<i>MIND</i></b><span>Technologies.Pvt.Ltd</span></div></div><div class="co"><b>${esc(COMPANY)}</b><span>Contact: ${esc(CONTACT)}</span></div></div>
+    ${topHtml(b, 'q')}
     <div class="ttl"><h1>QUOTATION</h1>
       <div class="m">Quotation no: <b>${esc(q.no || 'DRAFT')}</b><br>Date: <b>${esc(fmtDate(q.qdate))}</b><br>Valid till: <b>${esc(fmtDate(q.valid_till))}</b></div></div>
     <div class="cl"><div class="k">Quotation for</div><b>${esc(q.client)}</b>${q.contact ? `<br>${esc(q.contact)}` : ''}${q.client_address ? `<br>${nl(q.client_address)}` : ''}${q.client_phone ? `<br>Phone: ${esc(q.client_phone)}` : ''}${q.client_gst ? `<br>GSTIN: ${esc(q.client_gst)}` : ''}</div>
@@ -129,11 +209,18 @@ export const printQuotation = q => {
       <tr class="g"><td>Total</td><td class="r">${inr(c.total)}</td></tr></tbody></table>
     ${q.notes ? `<div class="nt"><h4>Notes</h4>${nl(q.notes)}</div>` : ''}
     ${terms ? `<div class="tc"><h4>Terms and conditions</h4><ol>${terms}</ol></div>` : ''}
-    <div class="sg"><div class="a">Client acceptance<small>Signature and date</small></div><div class="b">For ${esc(COMPANY)}<small>Authorised signatory</small></div></div>
-    <div class="ft"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; Contact: ${esc(CONTACT)}<br>Thank you for your business</div>
+    <div class="sg${b.set.sign || b.set.stamp ? ' has' : ''}"><div class="a">Client acceptance<small>Signature and date</small></div><div class="b">${b.set.sign || b.set.stamp ? `<div class="qs">${b.set.sign ? `<img src="${b.sign}" alt="Signature">` : ''}${b.set.stamp ? `<img class="st" src="${b.stamp}" alt="Stamp">` : ''}</div>` : ''}For ${esc(b.name)}<small>Authorised signatory${b.set.signName ? ` &mdash; ${signCap(b)}` : ''}</small></div></div>
+    <div class="ft"><b>${esc(b.name)}</b>${b.phone ? ` &nbsp;|&nbsp; Contact: ${esc(b.phone)}` : ''}<br>${esc(b.footer)}</div>
   </div>`;
-  printA4(`<table class="pg"><thead><tr><td><div class="sp"></div></td></tr></thead><tbody><tr><td>${body}</td></tr></tbody><tfoot><tr><td><div class="sp"></div></td></tr></tfoot></table>`,
-    `${q.no || 'Quotation'} - ${q.client || ''}`.trim(), QCSS);
+  return {
+    html: `<table class="pg"><thead><tr><td><div class="sp"></div></td></tr></thead><tbody><tr><td>${body}</td></tr></tbody><tfoot><tr><td><div class="sp"></div></td></tr></tfoot></table>`,
+    css: styleFor(QCSS, b),
+  };
+};
+// opts.preview = print dialog ke bina sirf dikhao; opts.brand = abhi save na hui branding (Settings preview)
+export const printQuotation = (q, opts = {}) => {
+  const d = quotationDoc(q, brand(opts.brand));
+  printA4(d.html, `${q.no || 'Quotation'} - ${q.client || ''}`.trim(), d.css, opts);
 };
 
 // ---------- Payment receipt ----------
@@ -148,7 +235,7 @@ export const printReceipt = r => {
     <table class="tot"><tbody><tr class="g"><td>Total received</td><td class="r">${inr(r.amount)}</td></tr></tbody></table>
     <p style="margin-top:18px">Amount received with thanks:</p><div class="big">${inr(r.amount)}</div>
     <div class="sign"><div>Received by</div><div>Authorised signatory</div></div>
-    <div class="foot">This is a computer generated receipt. — ${esc(COMPANY)}</div>`, `Receipt ${r.receipt_no}`);
+    <div class="foot">This is a computer generated receipt. — ${esc(brand().name)}</div>`, `Receipt ${r.receipt_no}`);
 };
 
 // ---------- Salary slip ----------
@@ -238,7 +325,7 @@ const SLIPCSS = QCSS + `
   .ftr b{color:#fff}
 `;
 
-export const printSalarySlip = r => {
+export const slipDoc = (r, b) => {
   const n = v => Number(v) || 0;
   const earn = n(r.basic) + n(r.hra) + n(r.allowances) + n(r.bonus);
   const ded = n(r.deductions);
@@ -248,7 +335,7 @@ export const printSalarySlip = r => {
   const empId = 'EMP-' + String(r.employee_id || '').padStart(3, '0');
   const ln = (k, v) => `<div class="ln"><span>${k}</span><span>${inr(v)}</span></div>`;
   const html = `<div class="sheet">
-    <div class="top"><div class="lg"><div class="bd"><img src="${LOGO}" alt="Logo"></div><div class="nm"><b>AMPLE<i>MIND</i></b><span>Technologies.Pvt.Ltd</span></div></div><div class="co"><b>${esc(COMPANY)}</b><span>${esc(EMAIL)}</span><span>${esc(WEBSITE)}</span></div></div>
+    ${topHtml(b, 's')}
     <div class="slp">
       <div class="sh"><h1>SALARY SLIP</h1>
         <div class="pd"><b>${esc(month)}</b><br>Slip no: ${esc(empId)}-${esc(String(r.slip_month || '').replace('-', ''))}${r.paid_on ? `<br>Paid on: <b style="background:none;color:#10241d;padding:0;font-size:11.5px">${esc(fmtDate(r.paid_on))}</b>` : ''}</div></div>
@@ -266,13 +353,17 @@ export const printSalarySlip = r => {
       ${r.notes ? `<div class="nt"><h4>Notes</h4>${nl(r.notes)}</div>` : ''}
       <div class="sgn">
         <div class="b"><div class="sig${hrS.img ? '' : ' t'}">${hrS.img ? `<img src="${hrS.img}" alt="HR signature">` : hrS.name ? esc(hrS.name) : '&nbsp;'}</div><div class="cap">HR signature<small>${hrS.name ? esc(hrS.name) + ' (HR)' : 'Human Resources'}</small></div></div>
-        <div class="b"><div class="sig ceo"><img src="${SIGN}" alt="Signature" style="height:22mm;transform:rotate(30deg);transform-origin:center bottom"></div><div class="cap">Authorised signatory<small>Sunny Mate, CEO &amp; Founder</small></div></div>
-        <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
+        <div class="b"><div class="sig ceo">${b.sign ? `<img src="${b.sign}" alt="Signature" style="height:22mm;transform:rotate(${b.signTilt}deg);transform-origin:center bottom">` : ''}</div><div class="cap">Authorised signatory<small>${signCap(b)}</small></div></div>
+        ${b.stamp ? `<div class="stp"><img src="${b.stamp}" alt="Company stamp"></div>` : ''}
       </div>
-      <div class="ftr"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; ${esc(EMAIL)} &nbsp;|&nbsp; ${esc(WEBSITE)}<br>This is a computer generated salary slip</div>
+      <div class="ftr"><b>${esc(b.name)}</b>${[b.email, b.website].filter(Boolean).map(x => ` &nbsp;|&nbsp; ${esc(x)}`).join('')}<br>This is a computer generated salary slip</div>
     </div>
   </div>`;
-  printA4(html, `Salary slip ${month} - ${r.employee || ''}`.trim(), SLIPCSS);
+  return { html, css: styleFor(SLIPCSS, b), month };
+};
+export const printSalarySlip = (r, opts = {}) => {
+  const d = slipDoc(r, brand(opts.brand));
+  printA4(d.html, `Salary slip ${d.month} - ${r.employee || ''}`.trim(), d.css, opts);
 };
 
 // ---------- Offer letter (multi-page, company ke format me) ----------
@@ -317,10 +408,9 @@ const bullets = v => {
 const dmy = v => (v ? new Date(String(v).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB') : '');
 
 export const printOfferLetter = r => {
-  const cmp = COMPANY.toUpperCase().replace('PVT LTD', 'PVT. LTD.');
-  const short = 'AMPLEMIND';
-  const CEO_NAME = 'Sunny Mate';
-  const CEO_TITLE = 'CEO & Founder';
+  const b = brand();
+  const cmp = b.name.toUpperCase().replace('PVT LTD', 'PVT. LTD.');
+  const short = b.short;
   const des = esc(r.designation || '—');
   const first = String(r.candidate || 'Candidate').trim().split(/\s+/)[0];
   const sal = Number(r.salary) || 0;
@@ -330,7 +420,7 @@ export const printOfferLetter = r => {
   const hrImg = hrS.img;
   const blank = '<span class="ln0"></span>';
   const body = `
-    <div class="top"><div class="lg"><div class="bd"><img src="${LOGO}" alt="Logo"></div><div class="nm"><b>AMPLE<i>MIND</i></b><span>Technologies.Pvt.Ltd</span></div></div><div class="co"><b>${esc(COMPANY)}</b><span>${esc(EMAIL)}</span><span>${esc(WEBSITE)}</span></div></div>
+    ${topHtml(b, 's')}
     <div class="olt">Offer Letter</div>
     <div class="old">Date: ${esc(dmy(r.issue_date) || dmy(new Date().toISOString()))}</div>
     <div class="olb">
@@ -348,19 +438,19 @@ export const printOfferLetter = r => {
         <p>We are delighted to welcome you to <b>${esc(cmp)}</b> and look forward to your valuable contribution to our organization. We wish you a successful and rewarding career with us.</p>
         <div class="two" style="margin-top:4mm">
           <div class="fl"><p><b>For ${short}</b><br><b>Authorized Signatory</b></p>
-            <div>Name: ${esc(CEO_NAME)}</div><div>Designation: ${esc(CEO_TITLE)}</div><div>Date: ${esc(dmy(r.issue_date)) || blank}</div></div>
+            <div>Name: ${b.signName ? esc(b.signName) : blank}</div><div>Designation: ${b.signTitle ? esc(b.signTitle) : blank}</div><div>Date: ${esc(dmy(r.issue_date)) || blank}</div></div>
           <div class="fl"><p><b>Candidate Acceptance</b><br>I, <b>${esc(r.candidate || '__________')}</b>, accept the above offer and agree to the terms and conditions mentioned in this letter.</p>
             <div><b>Signature:</b> ${blank}</div><div><b>Date:</b> ${blank}</div></div>
         </div>
         <p style="margin:5mm 0 0"><b>Warm Regards,</b></p>
         <div class="olbot">
-          <div class="b ceo"><div class="sig"><img src="${SIGN}" alt="CEO signature" style="transform:rotate(30deg);transform-origin:center bottom"></div><div class="cap">${esc(CEO_NAME)}<small>${esc(CEO_TITLE)}, ${short}</small></div></div>
+          <div class="b ceo"><div class="sig">${b.sign ? `<img src="${b.sign}" alt="Signature" style="transform:rotate(${b.signTilt}deg);transform-origin:center bottom">` : ''}</div><div class="cap">${esc(b.signName || 'Authorised signatory')}<small>${esc(b.signTitle ? b.signTitle + ', ' : '')}${esc(short)}</small></div></div>
           <div class="b"><div class="sig">${hrImg ? `<img src="${hrImg}" alt="HR signature">` : '&nbsp;'}</div><div class="cap">${esc(hrName || 'HR')}<small>HR &ndash; Human Resources, ${short}</small></div></div>
-          <div class="stp"><img src="${STAMP}" alt="Company stamp"></div>
+          ${b.stamp ? `<div class="stp"><img src="${b.stamp}" alt="Company stamp"></div>` : ''}
         </div>
-        <div class="olf"><b>${esc(COMPANY)}</b> &nbsp;|&nbsp; ${esc(EMAIL)} &nbsp;|&nbsp; ${esc(WEBSITE)}</div>
+        <div class="olf"><b>${esc(b.name)}</b>${[b.email, b.website].filter(Boolean).map(x => ` &nbsp;|&nbsp; ${esc(x)}`).join('')}</div>
       </div>
     </div>`;
   const html = `<div class="sheet"><table class="pg"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>${body}</td></tr></tbody></table></div>`;
-  printA4(html, `Offer letter - ${r.candidate || ''}`.trim(), OCSS);
+  printA4(html, `Offer letter - ${r.candidate || ''}`.trim(), styleFor(OCSS, b));
 };

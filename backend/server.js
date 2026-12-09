@@ -34,6 +34,10 @@ app.use('/api/dm/campaigns', ...emp, requireCap('marketing'), require('./routes/
 
 // Admin ke routes (sirf admin login wale)
 const admin = [authenticate, requireRole('admin')];
+// Company branding (logo, stamp, template): padhna admin + employee dono (salary slip / offer letter print karte waqt), badalna sirf admin
+const company = require('./routes/company');
+app.get('/api/company', authenticate, company.read);
+app.put('/api/company', ...admin, company.write);
 app.use('/api/dashboard', ...admin, require('./routes/dashboard'));
 app.use('/api/customers', ...admin, require('./routes/customers'));
 app.use('/api/lead_forms', ...admin, require('./routes/leadForms'));

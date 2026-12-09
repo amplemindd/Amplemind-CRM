@@ -5,6 +5,7 @@ import { clearSession, getSession, saveSession } from '../auth';
 import { LEGACY_DEPARTMENTS, STAGES } from '../config';
 import { DEFAULT_CRM } from '../industry';
 import { setStageTones } from '../utils';
+import { loadBrand, setBrandTenant } from '../company';
 import { unsubscribePush } from '../push';
 import { useUI } from './UI';
 
@@ -22,6 +23,7 @@ export function AuthProvider({ children }) {
   const uid = user ? `${user.role}${user.id}` : '';
   useEffect(() => {
     if (!uid) { setCrm(null); try { localStorage.removeItem('amplemind_crm'); } catch (e) { /* ignore */ } return; }
+    loadBrand(); // company ka logo / stamp / template (PDF ke liye)
     api('GET', 'auth/crm').then(c => { setCrm(c); try { localStorage.setItem('amplemind_crm', JSON.stringify(c)); } catch (e) { /* ignore */ } }).catch(() => {});
   }, [uid]);
 
@@ -62,6 +64,7 @@ export function AuthProvider({ children }) {
     const c = crm || DEFAULT_CRM;
     const full = c.departments && c.stages ? c : { ...c, departments: c.departments || LEGACY_DEPARTMENTS, stages: c.stages || STAGES };
     setStageTones(full.stages); // stage ke rang is business ke stages ke hisaab se
+    setBrandTenant(full.name);  // PDF me company ka naam (main CRM me khali)
     return full;
   }, [crm]);
   const value = useMemo(() => ({ user, crm: crmFull, login, register, logout, updateUser }), [user, crmFull, login, register, logout, updateUser]);

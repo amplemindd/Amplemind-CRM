@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { useAuth } from '../../components/AuthContext';
+import BrandSettings from '../../components/BrandSettings';
 import ChangePassword from '../../components/ChangePassword';
 import Icon from '../../components/Icon';
 import ImagePick from '../../components/ImagePick';
@@ -70,7 +71,7 @@ export default function Settings() {
   const { crm } = useAuth();
   return (
     <>
-      <PageHead title="Admin login" desc="Your profile, password and the login links of every department." />
+      <PageHead title="Admin login" desc="Your profile, password, company branding for PDFs and the login links of every department." />
       <div className="dash">
         <div>
           <Profile />
@@ -87,6 +88,7 @@ export default function Settings() {
           </div>
         </div>
       </div>
+      <BrandSettings />
     </>
   );
 }
