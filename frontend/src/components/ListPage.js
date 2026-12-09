@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { addDays, csvDownload, fmtDate, inr, today, tone } from '../utils';
+import { useAuth } from './AuthContext';
+import { stageInfo } from '../industry';
 import FormDrawer from './FormDrawer';
+import ImportDrawer from './ImportDrawer';
 import Icon from './Icon';
 import PageHead from './PageHead';
 import StatCards from './StatCards';
@@ -31,10 +34,13 @@ const inPeriod = (p, v) => {
 //   filter {field, opts} -> tabs      tabs [[label, row => bool]] -> custom tabs
 //   filters [{field, label, opts?}] -> dropdowns             period {field, label} -> date dropdown
 //   base(row) -> bool (list me kaun si rows aayengi)         headerActions(rows, reload, ui) -> [[label, fn, icon]]
-//   detailFields [..] / detailExtra(row) -> side panel       noAdd, noEdit, noDelete, noExport, noDetail, addLabel, pageSize
+//   detailFields [..] / detailExtra(row) -> side panel       noAdd, noEdit, noDelete, noExport, noImport, noDetail, addLabel, pageSize
+//   import {fields, required, transform(body), noDup} -> Import ke alag columns (agar form ke fields se alag chahiye)
 //   labels, render, csv, actions(row, reload, ui) -> [[label, fn]]
 export default function ListPage({ resource, cfg }) {
   const ui = useUI();
+  const { crm } = useAuth();
+  const closedStages = stageInfo(crm).closed; // is business ke jeet / haar stage (late follow-up ka laal rang nahi lagta)
   const [rows, setRows] = useState(null);
   const [q, setQ] = useState('');
   const [tab, setTab] = useState('All');
@@ -45,6 +51,7 @@ export default function ListPage({ resource, cfg }) {
   const [openId, setOpenId] = useState(null);
   const [showF, setShowF] = useState(false); // phone par filters chhupe rehte hain, button se khulte hain
   const [editing, setEditing] = useState(undefined); // undefined=band, null=new, row=edit
+  const [importing, setImporting] = useState(false); // Import drawer
   const size = cfg.pageSize || 8;
   const load = useCallback(() => api('GET', resource).then(setRows).catch(e => { setRows([]); ui.toast(e.message, 'err'); }), [resource, ui]);
   useEffect(() => { load(); }, [load]);
@@ -72,7 +79,7 @@ export default function ListPage({ resource, cfg }) {
     if (cfg.badges?.includes(k)) return r[k] ? <span className={'pill ' + tone(r[k])}>{r[k]}</span> : <span className="muted">—</span>;
     if (isMoney(k)) return inr(k === 'pending' ? r.total - r.paid : r[k]);
     if (field(k)?.type === 'date') {
-      const late = LATE_COLS.includes(k) && r[k] && r[k].slice(0, 10) < today() && !CLOSED.includes(r.status || r.stage);
+      const late = LATE_COLS.includes(k) && r[k] && r[k].slice(0, 10) < today() && !CLOSED.includes(r.status || r.stage) && !closedStages.includes(r.stage);
       return <span className={late ? 'late' : ''}>{fmtDate(r[k])}</span>;
     }
     return r[k] === null || r[k] === '' || r[k] === undefined ? <span className="muted">—</span> : (k === 'product' ? <span className="clamp">{r[k]}</span> : r[k]);
@@ -118,6 +125,7 @@ export default function ListPage({ resource, cfg }) {
       <PageHead title={cfg.title} desc={cfg.desc}>
         <div className="row-gap">
           {(cfg.headerActions ? cfg.headerActions(rows || [], load, ui) : []).map(([l, fn, ic]) => <button key={l} className="btn" onClick={fn}><Icon name={ic || 'arrow'} />{l}</button>)}
+          {!cfg.noAdd && !cfg.noImport && rows && <button className="btn" onClick={() => setImporting(true)}><Icon name="upload" />Import</button>}
           {!cfg.noExport && rows && rows.length > 0 && <button className="btn" onClick={exportCsv}><Icon name="download" />Export</button>}
           {!cfg.noAdd && <button className="btn primary" onClick={() => startAdd()}><Icon name="plus" />{cfg.addLabel || `Add ${cfg.noun}`}</button>}
         </div>
@@ -193,6 +201,7 @@ export default function ListPage({ resource, cfg }) {
         {open && <div className="dscrim" onClick={() => setOpenId(null)} />}
         {detail}
       </div>
+      {importing && <ImportDrawer resource={resource} cfg={cfg} rows={rows} onClose={() => setImporting(false)} onDone={() => { setImporting(false); load(); }} />}
       {editing !== undefined && <FormDrawer resource={resource} cfg={cfg} row={editing} onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); load(); }} />}
     </>
   );

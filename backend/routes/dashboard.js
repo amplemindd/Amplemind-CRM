@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
+const STAGES = require('../config/stages');
 
 // Charts ke liye: koi query fail ho (column / table nahi mila) to baaki dashboard na bigde, wo chart khali dikhega
 const rows = async sql => {
@@ -10,9 +11,13 @@ const rows = async sql => {
 
 router.get('/', wrap(async (req, res) => {
   const q = async sql => (await db.pool.query(sql))[0][0].v;
-  const open = "stage NOT IN ('Customer','Lost')";
-  res.json({
-    customers: await q("SELECT COUNT(*) v FROM customers WHERE stage='Customer'"),
+  const ind = (req.tenant || db.MAIN).industry;
+  const open = STAGES.openSql(ind); // is business ke stages ke hisaab se (School = Admitted / Lost ...)
+  const wonC = STAGES.wonSql(ind);
+  // Purane stage naam (Lead ...) is business ke naye naam me jod do
+  const send = d => { d.leadStages = STAGES.mergeByStage(ind, d.leadStages, ['c']); d.pipeStages = STAGES.mergeByStage(ind, d.pipeStages, ['v']); res.json(d); };
+  send({
+    customers: await q(`SELECT COUNT(*) v FROM customers WHERE ${wonC}`),
     openLeads: await q(`SELECT COUNT(*) v FROM customers WHERE ${open}`),
     pipeline: await q(`SELECT COALESCE(SUM(value),0) v FROM customers WHERE ${open}`),
     pending: await q('SELECT COALESCE(SUM(total-paid),0) v FROM payments'),
@@ -30,7 +35,7 @@ router.get('/', wrap(async (req, res) => {
     adLeads: await q("SELECT COALESCE(SUM(leads),0) v FROM campaigns WHERE start_date>=DATE_SUB(CURDATE(),INTERVAL 30 DAY)"),
     activeEmployees: await q("SELECT COUNT(*) v FROM employees WHERE status='Active'"),
     presentToday: await q("SELECT COUNT(*) v FROM attendance a JOIN employees e ON e.id=a.employee_id WHERE a.att_date=CURDATE() AND e.status='Active'"),
-    byProduct: (await db.pool.query(`SELECT p.name, SUM(c.stage='Customer') customers, SUM(c.stage NOT IN ('Customer','Lost')) leads
+    byProduct: (await db.pool.query(`SELECT p.name, SUM(${STAGES.wonSql(ind, 'c.stage')}) customers, SUM(${STAGES.openSql(ind, 'c.stage')}) leads
       FROM products p LEFT JOIN customers c ON c.product = p.name GROUP BY p.id, p.name`))[0],
     // Team performance: har active employee ka kaam
     team: (await db.pool.query(`SELECT e.id, e.name, e.role,

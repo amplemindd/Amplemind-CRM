@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import LeadDocs from '../../components/LeadDocs';
 import ListPage from '../../components/ListPage';
 import { useAuth } from '../../components/AuthContext';
-import { lc } from '../../industry';
+import { lc, stageInfo } from '../../industry';
 import { F, daysFrom, wa } from '../../utils';
-import { STAGES, COMPANY } from '../../config';
+import { COMPANY } from '../../config';
 
 const SOURCES = ['Referral', 'Meta campaign', 'Google', 'Website', 'Walk-in', 'Cold call', 'Form link', 'Other'];
 const monthKey = () => new Date().toISOString().slice(0, 7);
@@ -13,6 +13,7 @@ const monthKey = () => new Date().toISOString().slice(0, 7);
 // Screen ke naam is CRM ke business ke hisaab se badalte hain (Student / Patient / Guest ...). General CRM me purane naam hi rehte hain.
 const makeConfig = crm => {
   const t = crm.terms, g = crm.general, L = lc(t.lead), Ls = lc(t.leads);
+  const st = stageInfo(crm), STAGES = st.all; // pipeline stages is business ke hisaab se
   return {
     noun: g ? 'lead' : L, primary: 'business', secondary: r => r.contact, badges: ['stage', 'temperature'], required: ['business'],
     title: g ? 'Customers & leads' : `${t.leads} & enquiries`,
@@ -24,12 +25,12 @@ const makeConfig = crm => {
     cards: rows => [
       [g ? 'Total leads' : `Total ${Ls}`, rows.length, true, 'users', 'blue'],
       ['New this month', rows.filter(r => String(r.created_at || '').slice(0, 7) === monthKey()).length, true, 'plus', 'violet'],
-      [g ? 'Hot leads' : `Hot ${Ls}`, rows.filter(r => r.temperature === 'Hot' && !['Customer', 'Lost'].includes(r.stage)).length, true, 'bell', 'red'],
-      ['Follow-ups due', rows.filter(r => r.followup_date && daysFrom(r.followup_date.slice(0, 10)) <= 0 && !['Customer', 'Lost'].includes(r.stage)).length, true, 'calendar', 'amber'],
-      ['Converted', rows.filter(r => r.stage === 'Customer').length, true, 'check', 'green'],
+      [g ? 'Hot leads' : `Hot ${Ls}`, rows.filter(r => r.temperature === 'Hot' && !st.closed.includes(r.stage)).length, true, 'bell', 'red'],
+      ['Follow-ups due', rows.filter(r => r.followup_date && daysFrom(r.followup_date.slice(0, 10)) <= 0 && !st.closed.includes(r.stage)).length, true, 'calendar', 'amber'],
+      ['Converted', rows.filter(r => r.stage === st.won).length, true, 'check', 'green'],
     ],
     fields: [F('business', t.who), F('contact', t.contact || 'Contact person'), F('phone', 'Phone'), F('city', 'City'),
-      F('product', t.item, 'ref', { src: 'products' }), F('stage', 'Stage', 'select', { opts: STAGES, def: () => 'Lead' }),
+      F('product', t.item, 'ref', { src: 'products' }), F('stage', 'Stage', 'select', { opts: STAGES, def: () => st.first }),
       F('temperature', 'Temperature', 'select', { opts: ['Hot', 'Warm', 'Cold'] }),
       F('lead_source', 'Lead source', 'select', { opts: SOURCES }), F('referred_by', 'Referred by', 'text', { hint: 'If the lead came by a referral, who referred them?' }), F('value', g ? 'Lead value ₹' : 'Expected value ₹', 'money'),
       F('due', 'Amount due ₹', 'money'), F('followup_date', 'Next follow-up', 'date'), F('renewal_date', 'Renewal date', 'date'), F('notes', 'Notes', 'textarea'),

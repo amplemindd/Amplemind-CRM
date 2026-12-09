@@ -6,6 +6,7 @@ const db = require('../config/db');
 const wrap = require('../utils/wrap');
 const SECRET = require('../config/secret');
 const DEPTS = require('../config/departments');
+const STAGES = require('../config/stages');
 const limiter = require('../utils/rateLimit');
 const INDUSTRIES = require('../config/industries');
 const { authenticate } = require('../middleware/auth');
@@ -100,7 +101,7 @@ router.get('/industries', wrap(async (req, res) => res.json(INDUSTRIES.publicLis
 // Logged-in CRM kis business ka hai: naam, terms (Student / Patient ...) aur form ke sawal
 router.get('/crm', authenticate, wrap(async (req, res) => {
   const t = req.tenant || db.MAIN;
-  res.json({ ...INDUSTRIES.crmInfo(t.industry), name: t.id ? t.name : '', departments: DEPTS.forIndustry(t.industry) });
+  res.json({ ...INDUSTRIES.crmInfo(t.industry), name: t.id ? t.name : '', departments: DEPTS.forIndustry(t.industry), stages: STAGES.forIndustry(t.industry) });
 }));
 
 // Saari departments ki list (login ke bina): login page (/doctor, /teaching-staff ...) ko pata chale ki ye link kis department ka hai

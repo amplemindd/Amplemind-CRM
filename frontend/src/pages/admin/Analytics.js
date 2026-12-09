@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
-import { STAGES } from '../../config';
+import { useAuth } from '../../components/AuthContext';
+import { stageInfo } from '../../industry';
 import PageHead from '../../components/PageHead';
 import StatCards from '../../components/StatCards';
 import { useUI } from '../../components/UI';
@@ -10,6 +11,8 @@ const bar = (v, max) => <div className="hbar"><i style={{ width: Math.min(100, (
 
 export default function Analytics() {
   const ui = useUI();
+  const { crm } = useAuth();
+  const st = stageInfo(crm), STAGES = st.all;
   const [data, setData] = useState(null);
   useEffect(() => {
     Promise.all([api('GET', 'customers'), api('GET', 'payment_history'), api('GET', 'dashboard'), api('GET', 'quotations')])
@@ -18,7 +21,7 @@ export default function Analytics() {
   if (!data) return <div style={{ display: 'grid', gap: 14 }}>{[1, 2, 3].map(i => <div className="sk" style={{ height: 70 }} key={i} />)}</div>;
 
   const { c, h, d, q } = data;
-  const won = c.filter(x => x.stage === 'Customer').length, lost = c.filter(x => x.stage === 'Lost').length;
+  const won = c.filter(x => x.stage === st.won).length, lost = c.filter(x => x.stage === st.lost).length;
   const maxStage = Math.max(1, ...STAGES.map(s => c.filter(x => x.stage === s).length));
   const group = (rows, key, val = () => 1) => Object.entries(rows.reduce((a, x) => { const k = x[key] || 'Other'; a[k] = (a[k] || 0) + val(x); return a; }, {})).sort((a, b) => b[1] - a[1]);
   const methods = group(h, 'method', x => +x.amount || 0);

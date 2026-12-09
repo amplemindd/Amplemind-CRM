@@ -4,7 +4,8 @@ const wrap = require('../utils/wrap');
 const cleanFor = require('../utils/clean');
 const notify = require('../utils/notify');
 
-const OPEN = "stage NOT IN ('Customer','Lost')";
+const STAGES = require('../config/stages');
+const ind = req => (req.tenant || db.MAIN).industry; // is CRM ka business (stages isi se aate hain)
 const LEAD_FIELDS = ['business', 'contact', 'phone', 'city', 'product', 'stage', 'temperature', 'value', 'followup_date', 'renewal_date', 'notes'];
 const TASK_STATUS = ['Open', 'In Progress', 'Done'];
 
@@ -18,9 +19,9 @@ router.get('/dashboard', wrap(async (req, res) => {
     dueToday: await q("SELECT COUNT(*) v FROM tasks WHERE employee_id=? AND status<>'Done' AND deadline=CURDATE()"),
     overdue: await q("SELECT COUNT(*) v FROM tasks WHERE employee_id=? AND status<>'Done' AND deadline<CURDATE()"),
     doneMonth: await q("SELECT COUNT(*) v FROM tasks WHERE employee_id=? AND status='Done' AND completed_at>=DATE_FORMAT(CURDATE(),'%Y-%m-01')"),
-    myLeads: await q(`SELECT COUNT(*) v FROM customers WHERE ${OPEN}`),
-    myCustomers: await q("SELECT COUNT(*) v FROM customers WHERE stage='Customer'"),
-    followups: await q(`SELECT COUNT(*) v FROM customers WHERE ${OPEN} AND followup_date<=CURDATE()`),
+    myLeads: await q(`SELECT COUNT(*) v FROM customers WHERE ${STAGES.openSql(ind(req))}`),
+    myCustomers: await q(`SELECT COUNT(*) v FROM customers WHERE ${STAGES.wonSql(ind(req))}`),
+    followups: await q(`SELECT COUNT(*) v FROM customers WHERE ${STAGES.openSql(ind(req))} AND followup_date<=CURDATE()`),
   });
 }));
 
@@ -55,13 +56,13 @@ router.put('/tasks/:id', wrap(async (req, res) => {
 
 // ---------- Leads / customers (Sales Team ko sab leads dikhti hain) ----------
 router.get('/customers', wrap(async (req, res) => {
-  res.json((await db.pool.query('SELECT * FROM customers ORDER BY id DESC'))[0]);
+  res.json(STAGES.fixRows(ind(req), (await db.pool.query('SELECT * FROM customers ORDER BY id DESC'))[0]));
 }));
 
 router.post('/customers', wrap(async (req, res) => {
   const d = cleanFor('customers', req.body, LEAD_FIELDS);
   if (!d.business) throw wrap.err(400, 'Business name is required');
-  d.stage = d.stage || 'Lead';
+  d.stage = STAGES.normalize(ind(req), d.stage);
   const [x] = await db.pool.query('INSERT INTO customers SET ?', [d]);
   res.json({ id: x.insertId });
 }));
@@ -70,6 +71,7 @@ router.put('/customers/:id', wrap(async (req, res) => {
   const [[c]] = await db.pool.query('SELECT id FROM customers WHERE id=?', [req.params.id]);
   if (!c) throw wrap.err(404, 'Lead not found');
   const d = cleanFor('customers', req.body, LEAD_FIELDS);
+  if (d.stage) d.stage = STAGES.normalize(ind(req), d.stage);
   if (Object.keys(d).length) await db.pool.query('UPDATE customers SET ? WHERE id=?', [d, c.id]);
   res.json({ ok: true });
 }));

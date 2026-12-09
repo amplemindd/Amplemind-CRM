@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { api, setUnauthorizedHandler } from '../api';
 import { fitsMode } from '../appMode';
 import { clearSession, getSession, saveSession } from '../auth';
-import { LEGACY_DEPARTMENTS } from '../config';
+import { LEGACY_DEPARTMENTS, STAGES } from '../config';
 import { DEFAULT_CRM } from '../industry';
+import { setStageTones } from '../utils';
 import { unsubscribePush } from '../push';
 import { useUI } from './UI';
 
@@ -57,7 +58,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   // Purane saved crm me departments nahi hoti (update se pehle ka) - tab tak purani 5 chalti hain, fresh load par business ki aa jaati hain
-  const crmFull = useMemo(() => { const c = crm || DEFAULT_CRM; return c.departments ? c : { ...c, departments: LEGACY_DEPARTMENTS }; }, [crm]);
+  const crmFull = useMemo(() => {
+    const c = crm || DEFAULT_CRM;
+    const full = c.departments && c.stages ? c : { ...c, departments: c.departments || LEGACY_DEPARTMENTS, stages: c.stages || STAGES };
+    setStageTones(full.stages); // stage ke rang is business ke stages ke hisaab se
+    return full;
+  }, [crm]);
   const value = useMemo(() => ({ user, crm: crmFull, login, register, logout, updateUser }), [user, crmFull, login, register, logout, updateUser]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { daysFrom } from '../utils';
+import { stageInfo } from '../industry';
+import { useAuth } from './AuthContext';
 import FollowRow from './FollowRow';
 import Icon from './Icon';
 import { useUI } from './UI';
@@ -8,11 +10,13 @@ import { useUI } from './UI';
 // Follow-up list (Overdue / Today / Upcoming). Admin aur employee dono yahi use karte hain, bas base alag hai.
 export default function FollowBoard({ base = 'customers' }) {
   const ui = useUI();
+  const { crm } = useAuth();
+  const closed = stageInfo(crm).closed;
   const [rows, setRows] = useState(null);
   const load = useCallback(async () => {
     const c = await api('GET', base);
-    setRows(c.filter(x => x.followup_date && !['Customer', 'Lost'].includes(x.stage)).sort((a, b) => a.followup_date.localeCompare(b.followup_date)));
-  }, [base]);
+    setRows(c.filter(x => x.followup_date && !closed.includes(x.stage)).sort((a, b) => a.followup_date.localeCompare(b.followup_date)));
+  }, [base, closed]);
   useEffect(() => { load().catch(e => ui.toast(e.message, 'err')); }, [load, ui]);
 
   if (rows === null) return <div className="sk" style={{ height: 60 }} />;

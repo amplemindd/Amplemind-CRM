@@ -2,18 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import { fmtDate, inr, tone } from '../../utils';
-import { STAGES } from '../../config';
+import { stageInfo } from '../../industry';
+import { useAuth } from '../../components/AuthContext';
 import Icon from '../../components/Icon';
 import PageHead from '../../components/PageHead';
 import StatCards from '../../components/StatCards';
 import { useUI } from '../../components/UI';
 
-// Har stage me deal ke jeetne ka andaaza (weighted value ke liye)
-const PROB = { Lead: 0.1, Contacted: 0.25, Quotation: 0.5, Negotiation: 0.75, Customer: 1, Lost: 0 };
+// Har stage me deal ke jeetne ka andaaza (weighted value ke liye): position ke hisaab se (pehla 10%, ... jeet 100%, haar 0%)
+const PROB_BY_POS = [0.1, 0.25, 0.5, 0.75, 1, 0];
 
 export default function Pipeline() {
   const ui = useUI();
   const nav = useNavigate();
+  const { crm } = useAuth();
+  const st = stageInfo(crm), STAGES = st.all; // is business ke stages
+  const PROB = Object.fromEntries(STAGES.map((s, i) => [s, PROB_BY_POS[i] || 0]));
   const [rows, setRows] = useState(null);
   const [over, setOver] = useState('');
   const [q, setQ] = useState('');
@@ -27,9 +31,9 @@ export default function Pipeline() {
   };
   const all = rows || [];
   const list = all.filter(x => (!prod || x.product === prod) && JSON.stringify(Object.values(x)).toLowerCase().includes(q.toLowerCase()));
-  const open = list.filter(x => !['Customer', 'Lost'].includes(x.stage));
+  const open = list.filter(x => !st.closed.includes(x.stage));
   const sum = a => a.reduce((t, x) => t + (+x.value || 0), 0);
-  const won = list.filter(x => x.stage === 'Customer'), lost = list.filter(x => x.stage === 'Lost');
+  const won = list.filter(x => x.stage === st.won), lost = list.filter(x => x.stage === st.lost);
   const products = [...new Set(all.map(x => x.product).filter(Boolean))].sort();
 
   return (

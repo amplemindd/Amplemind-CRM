@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { capOf } from '../../config';
+import { stageInfo } from '../../industry';
 import { daysFrom, fmtDate, greeting, tone } from '../../utils';
 import AttendanceCard from '../../components/AttendanceCard';
 import { useAuth } from '../../components/AuthContext';
@@ -14,7 +15,7 @@ import { useUI } from '../../components/UI';
 
 export default function Dashboard() {
   const ui = useUI();
-  const { user } = useAuth();
+  const { user, crm } = useAuth();
   const [data, setData] = useState(null);
   const load = useCallback(async () => {
     const [s, t, c, a, n] = await Promise.all([api('GET', 'my/dashboard'), api('GET', 'my/tasks'), api('GET', 'my/customers'), api('GET', 'my/attendance'), api('GET', 'my/announcements')]);
@@ -26,7 +27,7 @@ export default function Dashboard() {
 
   const { s, t, c, a, n } = data;
   const pending = t.filter(x => x.status !== 'Done').slice(0, 6);
-  const fu = c.filter(x => x.followup_date && daysFrom(x.followup_date) <= 0 && !['Customer', 'Lost'].includes(x.stage)).sort((x, y) => x.followup_date.localeCompare(y.followup_date));
+  const fu = c.filter(x => x.followup_date && daysFrom(x.followup_date) <= 0 && !stageInfo(crm).closed.includes(x.stage)).sort((x, y) => x.followup_date.localeCompare(y.followup_date));
   const first = String((user && user.name) || '').split(' ')[0];
   const todo = s.overdue + s.dueToday + fu.length;
 

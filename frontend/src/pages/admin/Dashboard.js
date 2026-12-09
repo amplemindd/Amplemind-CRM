@@ -1,7 +1,7 @@
 import { Component, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
-import { STAGES } from '../../config';
+import { stageInfo } from '../../industry';
 import { fmtTime, greeting, inr } from '../../utils';
 import { useAuth } from '../../components/AuthContext';
 import Icon from '../../components/Icon';
@@ -26,7 +26,8 @@ const pct = (v, max) => Math.min(100, (v / Math.max(1, max)) * 100) + '%';
 
 const n = v => Number(v) || 0;
 const PAL = ['#2557d6', '#17a673', '#f0a020', '#8b5cf6', '#e0533d', '#14b8c4', '#94a3b8'];
-const STAGE_COL = { Lead: '#94a3b8', Contacted: '#4a8fe0', Quotation: '#8b5cf6', Negotiation: '#f0a020', Customer: '#17a673', Lost: '#e0533d' };
+// Stage ka rang position se: 1st gray, 2nd blue, 3rd purple, 4th amber, jeet green, haar red
+const STAGE_COLORS = ['#94a3b8', '#4a8fe0', '#8b5cf6', '#f0a020', '#17a673', '#e0533d'];
 const TEMP_COL = { Hot: '#e0533d', Warm: '#f0a020', Cold: '#4a8fe0' };
 const QUOTE_COL = { Draft: '#94a3b8', Sent: '#4a8fe0', Accepted: '#17a673', Rejected: '#e0533d', Expired: '#f0a020' };
 
@@ -231,7 +232,9 @@ const byName = (list, key) => Object.fromEntries((list || []).map(r => [r.name, 
 // Admin ka Dashboard (backend: GET /api/dashboard sirf admin ke liye hai)
 export default function Dashboard() {
   const ui = useUI();
-  const { user } = useAuth();
+  const { user, crm } = useAuth();
+  const st = stageInfo(crm), STAGES = st.all;
+  const STAGE_COL = Object.fromEntries(STAGES.map((s, i) => [s, STAGE_COLORS[i]]));
   const [d, setD] = useState(null);
   const [failed, setFailed] = useState(false);
   const [allProducts, setAllProducts] = useState(false);
@@ -291,7 +294,7 @@ export default function Dashboard() {
   const attMap = Object.fromEntries((d.attendDays || []).map(r => [String(r.d).slice(0, 10), n(r.c)]));
   const attData = lastDays().map(x => ({ label: x.label, value: attMap[x.key] || 0 }));
   const pipeMap = byName(d.pipeStages, 'v');
-  const pipeData = STAGES.filter(s => !['Customer', 'Lost'].includes(s)).map(s => ({ label: s, value: pipeMap[s] || 0, color: STAGE_COL[s] }));
+  const pipeData = STAGES.filter(s => !st.closed.includes(s)).map(s => ({ label: s, value: pipeMap[s] || 0, color: STAGE_COL[s] }));
   const adData = (d.adChannels || []).map((r, i) => ({ label: r.name, value: n(r.spend), note: `${n(r.leads)} leads`, color: PAL[i % PAL.length] }));
   const payData = [
     { label: 'Collected', value: n(d.collected), color: '#17a673' },

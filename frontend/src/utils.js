@@ -73,7 +73,11 @@ const TONES = { lead: 'gray', contacted: 'blue', quotation: 'amber', negotiation
   draft: 'gray', sent: 'blue', accepted: 'green', rejected: 'red', pending: 'amber', 'partly paid': 'blue', paid: 'green',
   open: 'amber', 'in progress': 'blue', done: 'green', active: 'green', inactive: 'gray', hot: 'red', warm: 'amber', cold: 'blue',
   high: 'red', medium: 'amber', low: 'gray', present: 'green', absent: 'red', enabled: 'green', disabled: 'gray' };
-export const tone = v => TONES[String(v || '').toLowerCase()] || 'gray';
+// Pipeline ke stages har business ke alag hote hain. Rang position se milta hai: 1st gray, 2nd blue, 3rd amber, 4th violet, jeet green, haar red.
+const STAGE_TONE_BY_POS = ['gray', 'blue', 'amber', 'violet', 'green', 'red'];
+let STAGE_TONES = {};
+export const setStageTones = stages => { STAGE_TONES = Object.fromEntries((stages || []).map((s, i) => [String(s).toLowerCase(), STAGE_TONE_BY_POS[i] || 'gray'])); };
+export const tone = v => { const k = String(v || '').toLowerCase(); return STAGE_TONES[k] || TONES[k] || 'gray'; };
 
 // ---------- Chat / photo helpers ----------
 // "2026-11-24 10:42:00" -> Date
