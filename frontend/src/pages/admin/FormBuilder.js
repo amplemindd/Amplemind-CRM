@@ -22,7 +22,6 @@ const buildFields = (products, crm) => {
   const others = [
     { ...sec('others', `Tell us which ${I} you want`, `You chose Others. Please type the ${I} you are looking for.`), showWhen: OTHERS_WHEN },
     q('requirement', 'text', `Type the ${I} you want`, { required: true, help: 'Example: Advanced Excel with VBA', showWhen: OTHERS_WHEN }),
-    { id: 'f_others_more', type: 'textarea', label: 'Anything else you want to tell us? (optional)', help: '', required: false, options: [], map: '', showWhen: OTHERS_WHEN },
   ];
 
   // Purana General CRM: wahi 7 sawal

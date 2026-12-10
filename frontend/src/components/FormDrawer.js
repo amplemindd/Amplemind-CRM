@@ -6,7 +6,7 @@ import SignaturePick from './SignaturePick';
 import ImagePick from './ImagePick';
 import { useUI } from './UI';
 
-// Add / Edit ka side drawer (cfg.fields ke hisab se)
+// Add / Edit ka side drawer (fl ke hisab se)
 // field.type: text | textarea | number | money | date | month | time | select | ref | image
 //   ref: { type:'ref', src:'employees', valKey:'id' } -> dropdown server se, valKey wali value save hoti hai (default: name)
 //   file: { type:'file' } -> photo ya PDF / Word document (max 3 MB)
@@ -18,14 +18,16 @@ export default function FormDrawer({ resource, cfg, row, onClose, onSaved }) {
   const [refs, setRefs] = useState({});
   const [errs, setErrs] = useState({});
   const [saving, setSaving] = useState(false);
-  const lazy = cfg.fields.filter(f => f.lazy);
+  // Nayi entry (Add) me cfg.addFields ho to sirf wahi sawal dikhte hain; Edit me poore fl
+  const fl = !row && cfg.addFields ? cfg.addFields : cfg.fields;
+  const lazy = fl.filter(f => f.lazy);
   const [loaded, setLoaded] = useState(() => (row ? [] : lazy.map(f => f.name)));
-  const [vals, setVals] = useState(() => Object.fromEntries(cfg.fields.map(f => [f.name, row ? row[f.name] ?? '' : f.def ? f.def() : ''])));
+  const [vals, setVals] = useState(() => Object.fromEntries(fl.map(f => [f.name, row ? row[f.name] ?? '' : f.def ? f.def() : ''])));
   const touched = useRef(new Set()); // user ne jo fields khud badle (lazy load inhe purani value se overwrite na kare)
   const closeRef = useRef(onClose); closeRef.current = onClose;
 
   useEffect(() => {
-    cfg.fields.filter(f => f.type === 'ref').forEach(f =>
+    fl.filter(f => f.type === 'ref').forEach(f =>
       api('GET', f.src).then(list => setRefs(r => ({ ...r, [f.name]: list.filter(f.where || (() => true)).map(x => ({ v: x[f.valKey || 'name'], l: (x.name || x.business) + (x.status === 'Inactive' ? ' (inactive)' : '') })) }))).catch(() => {}));
     if (row && lazy.length) api('GET', `${resource}/${row.id}/documents`).then(d => { setVals(v => ({ ...v, ...Object.fromEntries(lazy.filter(f => !touched.current.has(f.name)).map(f => [f.name, d[f.name] || ''])) })); setLoaded(lazy.map(f => f.name)); }).catch(() => ui.toast('Could not load saved documents. Close and open the form again.', 'err'));
     const k = e => e.key === 'Escape' && closeRef.current();
@@ -34,14 +36,14 @@ export default function FormDrawer({ resource, cfg, row, onClose, onSaved }) {
   }, []);
 
   // f.fill(value) -> {field: text}: ek field badalne par dusre fields apne aap bhar jaate hain (e.g. department -> offer letter ka text)
-  const set = (k, v) => { touched.current.add(k); const fill = (cfg.fields.find(f => f.name === k) || {}).fill; setVals(s => ({ ...s, [k]: v, ...(fill ? fill(v) : {}) })); setErrs(e => ({ ...e, [k]: '' })); };
+  const set = (k, v) => { touched.current.add(k); const fill = (fl.find(f => f.name === k) || {}).fill; setVals(s => ({ ...s, [k]: v, ...(fill ? fill(v) : {}) })); setErrs(e => ({ ...e, [k]: '' })); };
   const save = async () => {
-    const req = cfg.required || [cfg.fields[0].name];
-    const e = {}; req.forEach(k => { if (!String(vals[k] ?? '').trim()) e[k] = `${cfg.fields.find(f => f.name === k).label} is required`; });
+    const req = cfg.required || [fl[0].name];
+    const e = {}; req.forEach(k => { if (!String(vals[k] ?? '').trim()) e[k] = `${fl.find(f => f.name === k).label} is required`; });
     // f.requiredIf(vals) = kisi condition me hi compulsory (e.g. HR department ka signature)
-    cfg.fields.filter(f => f.requiredIf && f.requiredIf(vals)).forEach(f => { if (!String(vals[f.name] ?? '').trim()) e[f.name] = `${f.label} is required`; });
+    fl.filter(f => f.requiredIf && f.requiredIf(vals)).forEach(f => { if (!String(vals[f.name] ?? '').trim()) e[f.name] = `${f.label} is required`; });
     if (Object.keys(e).length) return setErrs(e);
-    const body = { ...vals };
+    const body = { ...(!row && cfg.addDefaults ? cfg.addDefaults : {}), ...vals };
     lazy.forEach(f => { if (!loaded.includes(f.name) && !touched.current.has(f.name)) delete body[f.name]; }); // load nahi hui scan ko khali na kar do
     setSaving(true);
     try { row ? await api('PUT', `${resource}/${row.id}`, body) : await api('POST', resource, body); ui.toast(`${cfg.noun[0].toUpperCase() + cfg.noun.slice(1)} saved`); onSaved(); }
@@ -54,7 +56,7 @@ export default function FormDrawer({ resource, cfg, row, onClose, onSaved }) {
         <header><h2>{row ? 'Edit' : 'New'} {cfg.noun}</h2><button className="btn icon" aria-label="Close" onClick={onClose}><Icon name="x" /></button></header>
         <div className="body">
           <div className="fg">
-            {cfg.fields.map((f, i) => {
+            {fl.map((f, i) => {
               const opts = f.type === 'select' ? f.opts.map(o => ({ v: o, l: o })) : refs[f.name] || [];
               const wide = f.type === 'textarea' || f.type === 'image' || f.type === 'file' || f.type === 'signature' || f.full;
               return (

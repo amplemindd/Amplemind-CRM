@@ -312,18 +312,15 @@ const years = () => { const y = new Date().getFullYear(); return Array.from({ le
 
 // IT Training Institute: aapka bataya hua Enquiry Form (12 sawal)
 const itSpec = () => [
-  sec('personal', 'Personal details', 'We will use these details to contact you.'),
   qn('business', 'text', 'Full name', { required: true, help: 'Example: Rahul Sharma' }),
   qn('phone', 'phone', 'Mobile number', { required: true, help: 'We will call or WhatsApp you on this number.' }),
   qn('email', 'email', 'Email'),
   qn('ex1', 'select', 'Gender', { options: ['Male', 'Female', 'Other'] }),
   qn('address', 'textarea', 'Address'),
-  sec('education', 'Education details'),
   qn('ex2', 'select', 'Qualification', { options: ['10th', '12th', 'Diploma', 'Graduate', 'Post graduate', 'Other'] }),
-  qn('ex3', 'text', 'College / school', { help: 'Name of your college or school' }),
+  qn('ex3', 'text', 'College'),
   qn('ex4', 'select', 'Passing year', { options: years() }),
   qn('ex5', 'select', 'Current status', { options: ['Student', 'Working professional', 'Job seeker', 'Other'] }),
-  sec('course', 'Course details'),
   qn('product', 'select', 'Interested course', { required: true }),
   qn('ex6', 'date', 'Expected joining date'),
   qn('lead_source', 'select', 'How did you know about us?', { options: HOW }),

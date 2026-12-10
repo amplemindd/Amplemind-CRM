@@ -86,6 +86,7 @@ const makeConfig = crm => {
     ...base,
     filters: [{ field: 'temperature', label: 'Temperature', opts: ['Hot', 'Warm', 'Cold'] }, { field: 'lead_source', label: 'Source', opts: srcOpts }, { field: 'product', label: labels.product || t.item }, ...(hasCity ? [{ field: 'city', label: 'City' }] : [])],
     fields: [...sf, ...internal],
+    addFields: sf, addDefaults: { stage: st.first, temperature: 'Warm' }, // Add form me sirf enquiry ke sawal; baaki (stage, follow-up ...) Edit me
     cols: ['business', 'phone', ...(hasCity ? ['city'] : []), 'product', 'stage', 'temperature', 'value', 'followup_date'],
     detailFields: [...sf.map(f => f.name).filter(k => k !== 'business'), ...internal.map(f => f.name).filter(k => k !== 'stage' && !have.has(k))],
     labels,
