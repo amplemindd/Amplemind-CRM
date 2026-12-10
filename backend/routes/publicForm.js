@@ -77,6 +77,18 @@ const getLink = async token => {
   return l;
 };
 
+// Course / Product ka dropdown hamesha Courses (Products) page se live aata hai: wahan course jodo / delete karo to form me bhi turant badal jata hai.
+// (Form me "Others" tha to wo aakhir me rehta hai. Courses page khali ho to form me save kiye hue options hi chalte hain.)
+const liveFields = async l => {
+  const fields = parseFields(l.fields);
+  const f = fields.find(x => x.map === 'product' && (x.type === 'select' || x.type === 'radio'));
+  if (!f) return fields;
+  const [p] = await db.pool.query(`SELECT name FROM products WHERE COALESCE(status,'Active') <> 'Inactive' ORDER BY id`);
+  const names = [...new Set(p.map(x => x.name).filter(Boolean))].slice(0, 29);
+  if (names.length) f.options = (f.options || []).includes('Others') ? [...names, 'Others'] : names;
+  return fields;
+};
+
 // Form kholne par: prefill + products ki list
 r.get('/:token', wrap(async (req, res) => {
   const l = await getLink(req.params.token);
@@ -88,7 +100,7 @@ r.get('/:token', wrap(async (req, res) => {
     const company = tn && tn.id ? { name: prof.name || tn.name || '', logo: prof.logo || '', phone: prof.phone || '', email: prof.email || '', website: prof.website || '' }
       : (prof.name || prof.logo ? { name: prof.name || '', logo: prof.logo || '', phone: prof.phone || '', email: prof.email || '', website: prof.website || '' } : null);
     return res.json({ builder: true, company, title: l.title || l.label, intro: l.intro || '', thanks: l.thanks || '',
-      fields: parseFields(l.fields).map(f => ({ id: f.id, type: f.type, label: f.label, help: f.help, required: f.required, options: f.options, showWhen: f.showWhen || null })), maxFileMb: MAX_FILE_BYTES / 1048576 });
+      fields: (await liveFields(l)).map(f => ({ id: f.id, type: f.type, label: f.label, help: f.help, required: f.required, options: f.options, showWhen: f.showWhen || null })), maxFileMb: MAX_FILE_BYTES / 1048576 });
   }
   const [p] = await db.pool.query(`SELECT name FROM products WHERE COALESCE(status,'Active') <> 'Inactive' ORDER BY name`);
   res.json({ label: l.label, contact: l.contact || '', phone: l.phone || '', products: p.map(x => x.name), docTypes: DOC_TYPES, maxDocs: MAX_DOCS });
@@ -100,7 +112,7 @@ r.post('/:token', wrap(async (req, res) => {
   const b = req.body || {};
 
   if (l.fields) { // Form builder: ek link se kitne bhi log submit kar sakte hain, har jawab = ek nayi lead
-    const { lead: got, extra, docs } = readAnswers(parseFields(l.fields), b.answers, d => ({ ...checkDoc(d), doc_type: clean(d.type, 200) || 'Document' }));
+    const { lead: got, extra, docs } = readAnswers(await liveFields(l), b.answers, d => ({ ...checkDoc(d), doc_type: clean(d.type, 200) || 'Document' }));
     // Pehle jagah "claim" karo (max responses ka dhyan rakhne ke liye)
     const [claim] = await db.pool.query(`UPDATE lead_forms SET responses=COALESCE(responses,0)+1 WHERE id=? AND status='Active' AND (max_responses IS NULL OR COALESCE(responses,0) < max_responses)`, [l.id]);
     if (!claim.affectedRows) throw wrap.err(410, 'This form is no longer accepting responses.');

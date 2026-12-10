@@ -28,11 +28,11 @@ const GENERAL = { key: 'general', group: 'Business', emoji: '💼', name: 'Gener
 
 // ---------- Education ----------
 ind('it-training', 'Education', '💻', 'IT Training Institute CRM', ['Student', 'Students'], ['Course', 'Courses'], 'Student name', 'Parent / guardian name (if any)',
-  ['Basic Computer Course (MS-CIT)', 'MS Office & Advanced Excel', 'Tally & Accounting', 'C & C++ Programming', 'Python Programming', 'Java Programming', 'Data Structures & Algorithms',
-   'Full Stack Web Development (MERN)', 'Front-End Development (HTML, CSS, JavaScript)', 'React JS', 'Node JS & Express', 'PHP & MySQL', 'WordPress Development',
-   'Python Full Stack (Django)', 'Java Full Stack (Spring Boot)', '.NET / C# Development', 'Android App Development', 'Flutter App Development',
-   'Data Science & AI', 'Machine Learning', 'Data Analytics (Excel, SQL, Power BI)', 'SQL & Database', 'Software Testing (Manual + Automation)',
-   'UI / UX Designing', 'Graphic Designing', 'Video Editing', 'Digital Marketing', 'Ethical Hacking & Cyber Security', 'Cloud & DevOps (AWS)'],
+  ['Basic Computer Course', 'Tally & Accounting', 'Graphic Designing', 'Digital Marketing', 'Data Science & AI', 'Java Programming', 'Python Programming', 'Full Stack Web Development',
+   'MS Office & Advanced Excel', 'C & C++ Programming', 'Data Structures & Algorithms', 'Front-End Development (HTML, CSS, JavaScript)', 'React JS', 'Node JS & Express',
+   'PHP & MySQL', 'WordPress Development', 'Python Full Stack (Django)', 'Java Full Stack (Spring Boot)', '.NET / C# Development', 'Android App Development',
+   'Flutter App Development', 'Machine Learning', 'Data Analytics (Excel, SQL, Power BI)', 'SQL & Database', 'Software Testing (Manual + Automation)',
+   'UI / UX Designing', 'Video Editing', 'Ethical Hacking & Cyber Security', 'Cloud & DevOps (AWS)'],
   [S('Highest qualification', ['10th', '12th', 'Diploma', 'Graduate', 'Post graduate']), S('Current status', ['Student', 'Working professional', 'Job seeker', 'Other']),
    S('Preferred batch', ['Morning', 'Afternoon', 'Evening', 'Weekend'], 'best_time'), S('Mode of learning', ['Classroom', 'Online', 'Either']), S('Need placement help?', ['Yes', 'No'])]);
 ind('school', 'Education', '🏫', 'School CRM', ['Student', 'Students'], ['Class', 'Classes'], 'Student name', 'Parent / guardian name',
