@@ -65,3 +65,4 @@ body:has(.adm-print){margin:0;padding:0;background:#fff}
 .adm-card.adm-tw{overflow:hidden}.adm-tw tbody tr:hover{background:#f7f9fd}.adm-tw td{vertical-align:middle}
 .adm-who{display:inline-flex;align-items:center;gap:10px}.adm-who i{width:34px;height:34px;flex:none;border-radius:50%;background:#e8eefc;color:#2557d6;display:grid;place-items:center;font-style:normal;font-weight:800}
 @media screen and (max-width:640px){.adm-stats{gap:8px}.adm-stats .adm-card{padding:10px}.adm-stats span{font-size:11px}.adm-stats b{font-size:20px}.adm-tools>*{flex:1 1 100%}}
+.adm-a4 dl>div.full{grid-column:1/-1}

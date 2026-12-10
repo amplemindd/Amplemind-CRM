@@ -2,6 +2,10 @@ import { Head, SECTIONS, Terms } from './shared';
 
 const show = (k, v) => (k === 'dob' && v ? v.split('-').reverse().join('-') : v);
 
+// Naam aur email ko poori line milti hai, taaki lamba email toot kar neeche na aaye
+const WIDE = ['fullName', 'email'];
+const order = list => [...list].sort((a, b) => WIDE.includes(b[0]) - WIDE.includes(a[0]));
+
 // A4 print: page 1 form, page 2 terms
 export default function Sheet({ c, v, back }) {
   return (
@@ -11,7 +15,7 @@ export default function Sheet({ c, v, back }) {
         <Head c={c} />
         <h1>Registration Form</h1>
         <p className="adm-date">Date of registration: <b>{v.date}</b></p>
-        {SECTIONS.map(([t, list]) => <section key={t} style={{ flexGrow: t === 'Address' ? list.length : Math.ceil(list.length / 2) }}><h2>{t}</h2><dl className={t === 'Address' ? 'wide' : ''}>{list.map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{show(k, v[k])}</dd></div>)}</dl></section>)}
+        {SECTIONS.map(([t, list]) => <section key={t} style={{ flexGrow: t === 'Address' ? list.length : Math.ceil(list.length / 2) }}><h2>{t}</h2><dl className={t === 'Address' ? 'wide' : ''}>{order(list).map(([k, l]) => <div key={k} className={WIDE.includes(k) ? 'full' : ''}><dt>{l}</dt><dd>{show(k, v[k])}</dd></div>)}</dl></section>)}
         <div className="adm-signs"><span>Signature of student</span></div>
       </div>
       <div className="adm-a4 adm-tc">
