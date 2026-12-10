@@ -6,6 +6,7 @@ import EmployeeLayout from './components/EmployeeLayout';
 import Welcome from './pages/Welcome';
 import Register from './pages/auth/Register';
 import LeadForm from './pages/public/LeadForm';
+import PlatformApp from './pages/platform/PlatformApp';
 
 import AdminDashboard from './pages/admin/Dashboard';
 import Customers from './pages/admin/Customers';
@@ -61,6 +62,8 @@ export default function App() {
       <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
       <Route path="/login/:slug" element={<OldLogin />} />
       <Route path="/form/:token" element={<LeadForm />} />
+      {/* Owner console: sirf aapke liye, apna alag login. Kahin link nahi diya gaya. */}
+      <Route path="/platform" element={<PlatformApp />} />
 
       {/* Admin panel */}
       <Route path="/admin" element={<RequireRole role="admin"><AdminLayout /></RequireRole>}>

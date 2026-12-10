@@ -10,6 +10,7 @@ const STAGES = require('../config/stages');
 const limiter = require('../utils/rateLimit');
 const INDUSTRIES = require('../config/industries');
 const { authenticate } = require('../middleware/auth');
+const plog = require('../utils/platformLog');
 
 // Login lamba chalta hai (phone app me baar-baar login na karna pade). Sirf Logout dabane par hi logout hota hai.
 const EXPIRES = process.env.JWT_EXPIRES || '365d';
@@ -29,14 +30,16 @@ const findLogin = async (table, username, password, accept) => {
   return null;
 };
 
-const adminReply = f => ({ token: sign('admin', f.row.id, f.tenant.id), user: { role: 'admin', id: f.row.id, name: f.row.name || f.row.username, username: f.row.username } });
-const employeeReply = async (f, dept) => {
+const adminReply = (f, req) => { plog.login(req, f.tenant, 'admin', f.row); return adminBody(f); };
+const adminBody = f => ({ token: sign('admin', f.row.id, f.tenant.id), user: { role: 'admin', id: f.row.id, name: f.row.name || f.row.username, username: f.row.username } });
+const employeeReply = async (f, dept, req) => {
   const e = f.row;
   // Department login page se aaya hai to employee usi department ka hona chahiye
   if (dept && DEPTS.has(dept) && e.department !== dept)
     throw wrap.err(403, `This login is not for the ${dept} department. Please use your own department's login page.`);
   if (!e.login_enabled || e.status === 'Inactive') throw wrap.err(403, 'Your login is disabled. Please contact your admin.');
   await db.runAs(f.tenant, () => db.pool.query('UPDATE employees SET last_login=NOW() WHERE id=?', [e.id]));
+  plog.login(req, f.tenant, 'employee', e);
   return { token: sign('employee', e.id, f.tenant.id), user: { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department } };
 };
 const bad = async (req, username, password) => { await bcrypt.compare(password, DUMMY); limiter.fail(req, username); throw wrap.err(401, BAD); };
@@ -47,7 +50,7 @@ router.post('/admin-login', wrap(async (req, res) => {
   const f = await findLogin('admins', username, password);
   if (!f) await bad(req, username, password);
   limiter.clear(req, username);
-  res.json(adminReply(f));
+  res.json(adminReply(f, req));
 }));
 
 router.post('/employee-login', wrap(async (req, res) => {
@@ -56,7 +59,7 @@ router.post('/employee-login', wrap(async (req, res) => {
   const f = await findLogin('employees', username, password);
   if (!f) await bad(req, username, password);
   limiter.clear(req, username);
-  res.json(await employeeReply(f, String(req.body.department || '')));
+  res.json(await employeeReply(f, String(req.body.department || ''), req));
 }));
 
 // Ek hi login page (/): pehle admin, nahi mila to employee. Kaun kis CRM ka hai wo password se pata chalta hai.
@@ -64,11 +67,11 @@ router.post('/login', wrap(async (req, res) => {
   const [username, password] = creds(req);
   limiter.check(req, username);
   const a = await findLogin('admins', username, password);
-  if (a) { limiter.clear(req, username); return res.json(adminReply(a)); }
+  if (a) { limiter.clear(req, username); return res.json(adminReply(a, req)); }
   const f = await findLogin('employees', username, password);
   if (!f) await bad(req, username, password);
   limiter.clear(req, username);
-  res.json(await employeeReply(f, ''));
+  res.json(await employeeReply(f, '', req));
 }));
 
 // Registration: naya fresh CRM + admin login ek saath. (.env me ALLOW_REGISTER=false likho to band)
@@ -92,7 +95,8 @@ router.post('/register', wrap(async (req, res) => {
   regHits.set(ip, h && Date.now() - h.t < 3600000 ? { t: h.t, n: h.n + 1 } : { t: Date.now(), n: 1 });
   const tenant = await db.tenantById(t.id);
   const [[a]] = await db.runAs(tenant, () => db.pool.query('SELECT * FROM admins WHERE username=?', [email]));
-  res.json(adminReply({ tenant, row: a }));
+  plog.registered(req, t.id);
+  res.json(adminReply({ tenant, row: a }, req));
 }));
 
 // Registration page par dikhane ke liye business types ki list (login ke bina)

@@ -158,6 +158,17 @@ db.init = async () => {
   const [hasSeed] = await raw.query(`SELECT 1 FROM information_schema.columns WHERE table_schema=? AND table_name='crm_tenants' AND column_name='items_seeded'`, [DB_NAME]);
   if (!hasSeed.length) await raw.query(`ALTER TABLE crm_tenants ADD COLUMN items_seeded TINYINT NOT NULL DEFAULT 0`);
 
+  // Platform (owner) panel ke liye: registration kahan se hua + har login ka record
+  for (const [col, def] of [['reg_ip', 'VARCHAR(64) NULL'], ['reg_country', 'VARCHAR(80) NULL'], ['reg_region', 'VARCHAR(120) NULL'], ['reg_city', 'VARCHAR(120) NULL'],
+                            ['reg_device', 'VARCHAR(120) NULL'], ['reg_source', 'VARCHAR(255) NULL']]) {
+    const [h] = await raw.query(`SELECT 1 FROM information_schema.columns WHERE table_schema=? AND table_name='crm_tenants' AND column_name=?`, [DB_NAME, col]);
+    if (!h.length) await raw.query(`ALTER TABLE crm_tenants ADD COLUMN ${col} ${def}`);
+  }
+  await raw.query(`CREATE TABLE IF NOT EXISTS platform_logins (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL DEFAULT 0, tenant_name VARCHAR(255) NULL,
+    role VARCHAR(20) NULL, username VARCHAR(120) NULL, person VARCHAR(160) NULL, department VARCHAR(80) NULL, ip VARCHAR(64) NULL, country VARCHAR(80) NULL,
+    region VARCHAR(120) NULL, city VARCHAR(120) NULL, device VARCHAR(120) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_pl_tenant (tenant_id, created_at), INDEX idx_pl_time (created_at))`);
+
   // Main CRM
   await setupTables('');
   const [[{ a }]] = await raw.query('SELECT COUNT(*) a FROM admins');

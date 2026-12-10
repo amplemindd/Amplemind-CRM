@@ -15,6 +15,9 @@ app.use(express.json({ limit: '30mb' })); // photos + documents (PDF / photo) JS
 // Public: login
 app.use('/api/auth', require('./routes/auth'));
 
+// Platform (owner) panel: apna alag login (.env PLATFORM_USER / PLATFORM_PASS), CRM accounts ka poora hisab
+app.use('/api/platform', require('./routes/platform'));
+
 // Public: client ka lead form (bina login, random link se)
 app.use('/api/public/form', require('./routes/publicForm'));
 
@@ -102,6 +105,7 @@ app.get('*', (req, res) => {
         `<script>window.__APP__=${JSON.stringify(s)}</script>`;
       html = html.replace(/<title>.*?<\/title>/, `<title>${a.name}</title>`).replace('</head>', head + '</head>');
     }
+    if (s === 'platform') res.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     res.set('Cache-Control', 'no-cache').type('html').send(html);
   });
 });
