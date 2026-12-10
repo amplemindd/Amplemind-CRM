@@ -83,6 +83,33 @@ const seedIndustryItems = async (prefix, industry) => {
   for (const x of items) await db.raw.query(`INSERT INTO \`${prefix}products\` (name,category,status) VALUES (?,?,?)`, [x.name, x.category, x.status]);
 };
 
+// Courses / Products page me wo sab dikhao jo hona chahiye:
+//   - defaults:true  -> is business ke standard items (jo pehle se nahi hain wahi jodta hai, purane ko haath nahi lagata)
+//   - hamesha        -> forms ke dropdown me jo course / item saved hain wo bhi (taaki dropdown aur Courses page same rahein)
+const syncItems = async (prefix, industry, { defaults = true } = {}) => {
+  const q = (sql, p) => db.raw.query(sql, p);
+  const [have] = await q(`SELECT name FROM \`${prefix}products\``);
+  const names = new Set(have.map(x => String(x.name).toLowerCase()));
+  const cat = INDUSTRIES.get(industry).item[1];
+  const want = defaults ? INDUSTRIES.seedItems(industry).map(x => x.name) : [];
+  try {
+    const [forms] = await q(`SELECT fields FROM \`${prefix}lead_forms\` WHERE fields IS NOT NULL`);
+    for (const f of forms) {
+      let arr = []; try { arr = JSON.parse(f.fields || '[]'); } catch (e) { /* ignore */ }
+      for (const fld of Array.isArray(arr) ? arr : []) if (fld && fld.map === 'product') for (const o of fld.options || []) want.push(String(o));
+    }
+  } catch (e) { /* lead_forms nahi hai to chalega */ }
+  let n = 0;
+  for (const raw of want) {
+    const name = raw.trim().slice(0, 255);
+    if (!name || name.toLowerCase() === 'others' || names.has(name.toLowerCase())) continue;
+    await q(`INSERT INTO \`${prefix}products\` (name,category,status) VALUES (?,?,?)`, [name, cat, 'Active']);
+    names.add(name.toLowerCase()); n++;
+  }
+  return n;
+};
+db.syncItems = syncItems;
+
 const seedProducts = async prefix => {
   const seed = [['Product Management System', 'Manage products, stock and catalogue'], ['POS Basic', 'Billing and invoices'],
     ['POS + Waiter Management', 'POS with waiter accounts and tracking'],
@@ -124,10 +151,12 @@ db.init = async () => {
 
   // CRM registry (har naye CRM ki ek row)
   await raw.query(`CREATE TABLE IF NOT EXISTS crm_tenants (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255) NOT NULL,
-    prefix VARCHAR(20) NOT NULL, admin_user VARCHAR(100) NULL, industry VARCHAR(50) NOT NULL DEFAULT 'general', active TINYINT NOT NULL DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
+    prefix VARCHAR(20) NOT NULL, admin_user VARCHAR(100) NULL, industry VARCHAR(50) NOT NULL DEFAULT 'general', items_seeded TINYINT NOT NULL DEFAULT 0, active TINYINT NOT NULL DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
   // Pehle bani registry table me industry column jodo
   const [hasInd] = await raw.query(`SELECT 1 FROM information_schema.columns WHERE table_schema=? AND table_name='crm_tenants' AND column_name='industry'`, [DB_NAME]);
   if (!hasInd.length) await raw.query(`ALTER TABLE crm_tenants ADD COLUMN industry VARCHAR(50) NOT NULL DEFAULT 'general'`);
+  const [hasSeed] = await raw.query(`SELECT 1 FROM information_schema.columns WHERE table_schema=? AND table_name='crm_tenants' AND column_name='items_seeded'`, [DB_NAME]);
+  if (!hasSeed.length) await raw.query(`ALTER TABLE crm_tenants ADD COLUMN items_seeded TINYINT NOT NULL DEFAULT 0`);
 
   // Main CRM
   await setupTables('');
@@ -144,6 +173,18 @@ db.init = async () => {
   const [others] = await raw.query('SELECT id,prefix FROM crm_tenants');
   for (const t of others) await setupTables(t.prefix);
   if (others.length) console.log(`${others.length} extra CRM(s) ready.`);
+
+  // Ek baar (har CRM ke liye): Courses / Products page khali ho to standard items bharo, aur forms ke dropdown wale items bhi jodo.
+  // Uske baad items_seeded=1, isliye admin jo delete kare wo dobara wapas nahi aata.
+  const [pending] = await raw.query('SELECT id,prefix,industry FROM crm_tenants WHERE items_seeded=0');
+  for (const t of pending) {
+    try {
+      const [[{ c }]] = await raw.query(`SELECT COUNT(*) c FROM \`${t.prefix}products\``);
+      const n = await syncItems(t.prefix, t.industry, { defaults: c === 0 });
+      await raw.query('UPDATE crm_tenants SET items_seeded=1 WHERE id=?', [t.id]);
+      if (n) console.log(`CRM ${t.id}: ${n} items jode gaye (Courses / Products page).`);
+    } catch (e) { console.log(`CRM ${t.id} items sync skip:`, e.message); }
+  }
 };
 
 // Naya fresh CRM banao (script: npm run crm -- create ...). Poori tarah khali: na data, na products (demoProducts:true ho to sample products)
@@ -165,6 +206,7 @@ db.createTenant = async ({ name, username, password, adminName, email, industry 
     // Naya CRM khali rehta hai, sirf us business ke Products / Courses / Services pehle se bhare jate hain
     if (industry !== 'general') await seedIndustryItems(prefix, industry);
     else if (demoProducts) await seedProducts(prefix);
+    await db.raw.query('UPDATE crm_tenants SET items_seeded=1 WHERE id=?', [x.insertId]);
   } catch (e) { await db.raw.query('DELETE FROM crm_tenants WHERE id=?', [x.insertId]); throw e; }
   db.dropCache();
   return { id: x.insertId, prefix, industry };
@@ -174,15 +216,7 @@ db.createTenant = async ({ name, username, password, adminName, email, industry 
 db.addMissingItems = async id => {
   const [[t]] = await db.raw.query('SELECT id,prefix,industry FROM crm_tenants WHERE id=?', [id]);
   if (!t) throw new Error('Is number ka CRM nahi mila.');
-  const [have] = await db.raw.query(`SELECT name FROM \`${t.prefix}products\``);
-  const names = new Set(have.map(x => String(x.name).toLowerCase()));
-  let n = 0;
-  for (const x of INDUSTRIES.seedItems(t.industry)) {
-    if (names.has(x.name.toLowerCase())) continue;
-    await db.raw.query(`INSERT INTO \`${t.prefix}products\` (name,category,status) VALUES (?,?,?)`, [x.name, x.category, x.status]);
-    n++;
-  }
-  return n;
+  return syncItems(t.prefix, t.industry, { defaults: true });
 };
 
 // CRM ke saare tables hata do (data bhi chala jayega)

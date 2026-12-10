@@ -1,10 +1,20 @@
 import { useMemo } from 'react';
 import ListPage from '../../components/ListPage';
+import { api } from '../../api';
 import { useAuth } from '../../components/AuthContext';
 import { lc } from '../../industry';
 import { F } from '../../utils';
 
 const LOW = 5; // is se kam stock = low stock
+
+// "Add standard courses" button: us business ke standard items jodta hai (jo pehle se hain unhe nahi chhuta). Delete / edit hamesha ho sakta hai.
+const defaultsAction = (crm, Is) => (rows, reload, ui) => (crm.general ? [] : [[`Add standard ${Is}`, async () => {
+  try {
+    const r = await api('POST', 'products/defaults');
+    ui.toast(r.added ? `${r.added} ${Is} added` : `All standard ${Is} are already in the list`);
+    reload();
+  } catch (e) { ui.toast(e.message, 'err'); }
+}, 'plus']]);
 
 // Is page ka naam aur fields business ke hisaab se badalte hain: Products / Courses / Treatments / Rooms ...
 // Course (IT institute): Course name, Duration, Fees, Course code, Category, Mode, Technology, Course status, Trainer
@@ -16,7 +26,7 @@ const makeConfig = crm => {
     return {
       noun: g ? 'product' : I, primary: 'name', secondary: r => r.description, badges: ['status'], required: ['name'],
       title: t.items, desc: g ? 'Manage your product catalogue, pricing and stock for sales and quotations.' : `Manage your ${Is} and their fees / prices. These also appear as choices in your enquiry forms.`,
-      addLabel: `Add ${I}`,
+      addLabel: `Add ${I}`, headerActions: defaultsAction(crm, Is),
       filters: [{ field: 'category', label: 'Category' }, { field: 'status', label: 'Status', opts: ['Active', 'Inactive'] }],
       cards: rows => [
         [`Total ${Is}`, rows.length, true, 'box', 'blue'],
@@ -55,7 +65,7 @@ const makeConfig = crm => {
   return {
     noun: I, primary: 'name', secondary: r => r.description, badges: ['status'], required: ['name'],
     title: t.items, desc: `Manage your ${Is} and their fees / prices. These also appear as choices in your enquiry forms.`,
-    addLabel: `Add ${I}`,
+    addLabel: `Add ${I}`, headerActions: defaultsAction(crm, Is),
     filters: [{ field: 'category', label: 'Category' }, { field: 'status', label: sp.statusLabel, opts: sp.statuses }],
     cards: rows => [
       [`Total ${Is}`, rows.length, true, 'box', 'blue'],
