@@ -180,7 +180,7 @@ const loadImage = src => new Promise(resolve => {
   img.src = src;
 });
 
-// opts: { logo (data URL), px (QR ki chaudai), caption, sub, color, watermark (0.05 - 0.5, logo kitna dikhe; default 0.3) }
+// opts: { logo (data URL), px (QR ki chaudai), caption, sub, color, watermark (0.05 - 0.5, logo kitna dikhe; default 0.55, max 0.65 - isse zyada dark karne par scan fail hone lagta hai) }
 export const drawQr = async (canvas, text, opts = {}) => {
   const { logo, px = 900, caption = '', sub = '', color = '#0f1b33' } = opts;
   const qr = makeQr(text, 'H');
@@ -196,7 +196,7 @@ export const drawQr = async (canvas, text, opts = {}) => {
   const left = pad + quiet * cell, top = pad + quiet * cell, area = qr.size * cell; // sirf QR ka hissa (kinare ki khali jagah chhodkar)
   if (img) {
     const s = Math.min(area / img.width, area / img.height), w = img.width * s, h = img.height * s;
-    c.save(); c.globalAlpha = Math.min(0.5, Math.max(0.05, opts.watermark || 0.3));
+    c.save(); c.globalAlpha = Math.min(0.65, Math.max(0.05, opts.watermark || 0.55));
     c.drawImage(img, left + (area - w) / 2, top + (area - h) / 2, w, h);
     c.restore();
     // teen kone ke finder squares saaf safed rakho (scanner inhi se QR pehchanta hai)
