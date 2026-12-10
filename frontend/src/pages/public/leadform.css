@@ -352,3 +352,21 @@
 }
 .lf-split .lf-pane{padding-top:48px}
 .lf-split .lf-pane .lf-wrap{padding:0}
+/* v3 fixes: action bar buttons */
+.lf-actions .lf-btn.big{width:auto;margin:0;min-height:52px;font-size:16px}
+.lf-actions .lf-btn.primary{flex:1 1 0;min-width:0}
+.lf-actions .lf-btn.ghost{flex:0 0 120px;color:#1e4a8a;border-color:#c9d3e6;background:#fff}
+.lf-actions .lf-btn.ghost:hover:not(:disabled){color:#1e4a8a;border-color:#1e4a8a;background:#eef3fc}
+@media (max-width:900px){
+  .lf-actions{box-sizing:border-box;gap:10px}
+  .lf-actions .lf-btn.ghost{flex:0 0 96px}
+  .lf-split .lf-pane{padding-bottom:130px}
+}
+/* v3.1: action bar - grid, high specificity, Next never hides */
+.lf-split .lf-form .lf-actions{display:grid;grid-template-columns:1fr;gap:10px;align-items:stretch}
+.lf-split .lf-form .lf-actions.two{grid-template-columns:104px minmax(0,1fr)}
+.lf-split .lf-form .lf-actions .lf-btn.big{width:100%;margin:0;min-width:0;min-height:52px;padding:0 12px;white-space:nowrap}
+.lf-split .lf-form .lf-actions .lf-btn.ghost{color:#1e4a8a;border:1.5px solid #c9d3e6;background:#fff}
+@media (max-width:900px){
+  .lf-split .lf-form .lf-actions{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box;width:100%;background:#fff;box-shadow:0 -4px 18px rgba(15,27,51,.14)}
+}

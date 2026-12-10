@@ -295,7 +295,7 @@ export default function BuilderForm({ token, info, preview = false }) {
           <div className="lf-grid">{g.items.map(renderField)}</div>
         </section>
         {sendErr && <p className="lf-error" role="alert">{sendErr}</p>}
-        <div className="lf-actions">
+        <div className={'lf-actions' + (cur > 0 ? ' two' : '')}>
           {cur > 0 && <button type="button" className="lf-btn ghost big" onClick={() => goStep(cur - 1)}>← Back</button>}
           <button className="lf-btn primary big" type="submit" disabled={busy}>{last ? (busy ? 'Submitting…' : 'Submit enquiry') : 'Next →'}</button>
         </div>
