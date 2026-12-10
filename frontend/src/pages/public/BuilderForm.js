@@ -33,13 +33,14 @@ export const Head = ({ company }) => {
   return (
     <header className="lf-head">
       <span className="lf-logo">{logo ? <img src={logo} alt={name || 'Logo'} /> : <b style={{ fontSize: 22, color: '#0f1b33' }}>{(name || '?').slice(0, 1).toUpperCase()}</b>}</span>
-      <div><b>{name}</b><small>Please fill in the form</small></div>
+      <div className="lf-hn"><b>{name}</b><small>Enquiry form</small></div>
+      {own && company.phone && <a className="lf-call" href={'tel:' + String(company.phone).replace(/[^\d+]/g, '')} aria-label={'Call ' + name}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" /></svg><span>Call us</span></a>}
     </header>);
 };
 export const Foot = ({ company }) => {
   const own = !!(company && (company.name || company.logo));
-  const line = own ? [company.name, company.email, company.phone, company.website].filter(Boolean).join(' · ') : `${COMPANY} · ${EMAIL} · ${WEBSITE}`;
-  return <footer className="lf-foot">{line}</footer>;
+  const items = own ? [company.name, company.phone, company.email, company.website] : [COMPANY, EMAIL, WEBSITE];
+  return <footer className="lf-foot">{items.filter(Boolean).map((x, i) => <span key={i}>{x}</span>)}</footer>;
 };
 
 export default function BuilderForm({ token, info, preview = false }) {
@@ -203,25 +204,45 @@ export default function BuilderForm({ token, info, preview = false }) {
   };
   if (page === 'others' && otherFields.length) return othersPage();
 
+  // Sawal sections me bante hain: har section ek alag card (1, 2, 3 ...)
+  const groups = [];
+  info.fields.forEach(f => {
+    if (!visible(f) || isOther(f)) return;
+    if (f.type === 'section') groups.push({ sec: f, items: [] });
+    else { if (!groups.length) groups.push({ sec: null, items: [] }); groups[groups.length - 1].items.push(f); }
+  });
+  const asked = info.fields.filter(f => f.type !== 'section' && f.required && visible(f) && !isOther(f));
+  const doneN = asked.filter(f => (f.type === 'file' ? files[f.id] : f.type === 'checkbox' ? (v[f.id] || []).length : String(v[f.id] || '').trim())).length;
+  const pct = asked.length ? Math.round((doneN / asked.length) * 100) : 0;
+  let secNo = 0;
+
   const body = (
     <>
       <div className="lf-intro">
         <h1>{info.title}</h1>
         {info.intro && <p style={{ whiteSpace: 'pre-line' }}>{info.intro}</p>}
-        <p style={{ marginTop: 6 }}>Questions marked <i>*</i> are required.</p>
+        {asked.length > 0 && (
+          <div className="lf-prog" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Required questions filled">
+            <div className="lf-prog-t"><span>Required details</span><b>{doneN} of {asked.length}</b></div>
+            <div className="lf-prog-bar"><i style={{ width: pct + '%' }} /></div>
+          </div>)}
       </div>
-      <form className="lf-card" onSubmit={submit} noValidate>
-        <div className="lf-grid">
-          {info.fields.map(f => {
-            if (!visible(f) || isOther(f)) return null;
-            if (f.type === 'section') return <div key={f.id} className="lf-sec"><h2>{f.label}</h2>{f.help && <p className="lf-sub">{f.help}</p>}</div>;
-            return renderField(f);
-          })}
+      <form className="lf-form" onSubmit={submit} noValidate>
+        {groups.map((g, gi) => (
+          <section key={g.sec ? g.sec.id : 'g' + gi} className="lf-block">
+            {g.sec && (
+              <header className="lf-bh">
+                <span className="lf-n" aria-hidden="true">{++secNo}</span>
+                <div><h2>{g.sec.label}</h2>{g.sec.help && <p>{g.sec.help}</p>}</div>
+              </header>)}
+            <div className="lf-grid">{g.items.map(renderField)}</div>
+          </section>))}
+        {sendErr && <p className="lf-error" role="alert">{sendErr}</p>}
+        <div className="lf-submit">
+          <button className="lf-btn primary big" type="submit" disabled={busy}>{busy ? 'Submitting…' : 'Submit enquiry'}</button>
+          {!preview && <p>Your details are safe with us and are used only to contact you about this enquiry.</p>}
+          {preview && <p>Preview only. Nothing is sent from here.</p>}
         </div>
-        {sendErr && <p className="lf-error">{sendErr}</p>}
-        <button className="lf-btn primary big" type="submit" disabled={busy} style={{ marginTop: 18 }}>{busy ? 'Submitting…' : 'Submit'}</button>
-        {!preview && <p className="lf-sub" style={{ textAlign: 'center', margin: '12px 0 0' }}>Your details are safe with us and are used only to contact you about this enquiry.</p>}
-        {preview && <p className="lf-sub" style={{ textAlign: 'center', margin: '10px 0 0' }}>Preview only. Nothing is sent from here.</p>}
       </form>
     </>);
 

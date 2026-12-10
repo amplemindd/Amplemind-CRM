@@ -214,3 +214,89 @@
 @media (prefers-reduced-motion:reduce){
   .lf-page *{transition:none!important}
 }
+
+/* =====================================================================
+   v2 design: section cards, progress, aligned fields, better mobile
+   ===================================================================== */
+.lf-page{--lf-w:860px}
+
+/* Header */
+.lf-head{padding-block:16px}
+.lf-hn{min-width:0;flex:1}
+.lf-hn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf-hn small{text-transform:uppercase;letter-spacing:.12em;font-size:11px;font-weight:700;opacity:.65}
+.lf-call{flex:none;display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);transition:background-color .15s}
+.lf-call:hover{background:rgba(255,255,255,.2)}
+.lf-call svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Intro + progress */
+.lf-intro{padding:36px 2px 18px}
+.lf-intro h1{font-size:32px}
+.lf-prog{margin-top:18px;max-width:420px}
+.lf-prog-t{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--lf-muted);font-weight:600;margin-bottom:7px}
+.lf-prog-t b{color:var(--lf-ink);font-weight:800}
+.lf-prog-bar{height:7px;border-radius:99px;background:#dfe6f4;overflow:hidden}
+.lf-prog-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2a56d8,#5b8cff);transition:width .3s ease}
+
+/* Form = list of section cards */
+.lf-form{display:grid;gap:18px}
+.lf-block{background:#fff;border:1px solid var(--lf-line);border-radius:22px;padding:26px 28px 30px;box-shadow:0 1px 2px rgba(12,23,48,.04),0 10px 28px -12px rgba(12,23,48,.12)}
+.lf-bh{display:flex;gap:14px;align-items:flex-start;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--lf-line)}
+.lf-bh .lf-n{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:15px;color:var(--lf-accent);background:var(--lf-accent-soft)}
+.lf-bh h2{all:unset;display:block;font-size:17px;font-weight:800;letter-spacing:-.01em;color:var(--lf-ink);line-height:1.3;margin-top:5px}
+.lf-bh p{margin:3px 0 0;color:var(--lf-muted);font-size:13.5px;line-height:1.5}
+.lf-block .lf-grid{padding-bottom:0;gap:22px 18px}
+
+/* Fields: label -> input -> hint -> error (inputs hamesha ek line me align) */
+.lf-f{display:flex;flex-direction:column}
+.lf-f>span{order:1;margin-bottom:7px}
+.lf-f>input:not([type=checkbox]):not([type=radio]),.lf-f>select,.lf-f>textarea,.lf-f>.lf-doc,.lf-f>.lf-opts{order:2;margin-top:0}
+.lf-f>small{order:3;margin:6px 2px 0}
+.lf-f>em{order:4;position:static;margin:6px 2px 0}
+.lf-f select{color:var(--lf-text)}
+.lf-f select:has(option[value=""]:checked){color:#7c879d}
+.lf-f input[type=date]{color:var(--lf-text);padding-right:12px}
+.lf-f input[type=date]:invalid,.lf-f input[type=date][value=""]{color:#7c879d}
+
+/* Submit bar */
+.lf-submit{background:#fff;border:1px solid var(--lf-line);border-radius:22px;padding:22px 28px 20px;box-shadow:0 10px 28px -12px rgba(12,23,48,.12)}
+.lf-submit .lf-btn.big{margin:0}
+.lf-submit p{margin:12px 0 0;text-align:center;color:var(--lf-muted);font-size:13px;line-height:1.5}
+
+/* Footer */
+.lf-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px}
+.lf-foot span{white-space:nowrap}
+
+/* Preview inside admin builder */
+.lf-prev .lf-intro{padding-top:4px}
+.lf-prev .lf-prog{display:none}
+
+/* Tablet */
+@media (max-width:820px){
+  .lf-block{padding:22px 22px 26px}
+  .lf-submit{padding:20px 22px 18px}
+  .lf-intro h1{font-size:28px}
+}
+
+/* Mobile */
+@media (max-width:620px){
+  .lf-head{padding-block:13px;gap:12px}
+  .lf-call{padding:10px 12px}
+  .lf-call span{display:none}
+  .lf-intro{padding:22px 4px 14px}
+  .lf-intro h1{font-size:25px}
+  .lf-prog{max-width:none}
+  .lf-form{gap:14px}
+  .lf-block{padding:18px 16px 22px;border-radius:18px}
+  .lf-bh{margin-bottom:18px;padding-bottom:14px;gap:12px}
+  .lf-bh .lf-n{width:30px;height:30px;border-radius:9px;font-size:14px}
+  .lf-bh h2{font-size:16px;margin-top:3px}
+  .lf-block .lf-grid{grid-template-columns:1fr;gap:20px}
+  .lf-submit{padding:16px 16px 14px;border-radius:18px}
+  .lf-foot{flex-direction:column;align-items:center;gap:2px}
+}
+@media (max-width:360px){
+  .lf-page main{padding:0 8px}
+  .lf-block{padding:16px 13px 20px}
+  .lf-hn b{font-size:15px}
+}
