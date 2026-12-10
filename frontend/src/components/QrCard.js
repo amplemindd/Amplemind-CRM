@@ -7,7 +7,7 @@ import { useUI } from './UI';
 
 const slug = s => String(s || 'form').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'form';
 
-// QR code (beech me company ka logo) + Download button. logo = alag logo dena ho to (Settings ke preview me), nahi to company ka QR logo
+// QR code (poore QR ke peeche company ka halka logo) + Download button. logo = alag logo dena ho to (Settings ke preview me), nahi to company ka QR logo
 export function QrPanel({ url, title, logo, size = 220, compact = false }) {
   const ref = useRef(null);
   const [err, setErr] = useState('');
@@ -65,7 +65,7 @@ export default function QrModal({ url, title, onClose }) {
           <button className="btn" onClick={copy}><Icon name="copy" />{saved ? 'Copied' : 'Copy link'}</button>
           <button className="btn" onClick={onClose}>Close</button>
         </div>
-        <p className="muted" style={{ fontSize: 12, textAlign: 'center', margin: '10px 0 0' }}>The logo in the middle can be changed in Settings, Company branding.</p>
+        <p className="muted" style={{ fontSize: 12, textAlign: 'center', margin: '10px 0 0' }}>The faint logo behind the QR can be changed in Settings, Company branding.</p>
       </div>
     </div>
   );

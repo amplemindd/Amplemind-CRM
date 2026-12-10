@@ -179,9 +179,8 @@ const loadImage = src => new Promise(resolve => {
   img.onerror = () => resolve(null);
   img.src = src;
 });
-const roundRect = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
 
-// opts: { logo (data URL), px (QR ki chaudai), caption, sub, color }
+// opts: { logo (data URL), px (QR ki chaudai), caption, sub, color, watermark (0.05 - 0.5, logo kitna dikhe; default 0.3) }
 export const drawQr = async (canvas, text, opts = {}) => {
   const { logo, px = 900, caption = '', sub = '', color = '#0f1b33' } = opts;
   const qr = makeQr(text, 'H');
@@ -191,20 +190,24 @@ export const drawQr = async (canvas, text, opts = {}) => {
   canvas.width = W; canvas.height = H;
   const c = canvas.getContext('2d');
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
-  c.fillStyle = color;
-  for (let y = 0; y < qr.size; y++) for (let x = 0; x < qr.size; x++) if (qr.modules[y][x]) c.fillRect(pad + (x + quiet) * cell, pad + (y + quiet) * cell, cell, cell);
 
+  // 1) Logo poore QR ke peeche halka watermark (beech me dabba nahi). Dark squares uske upar aate hain, isliye scan pakka rehta hai.
   const img = await loadImage(logo);
+  const left = pad + quiet * cell, top = pad + quiet * cell, area = qr.size * cell; // sirf QR ka hissa (kinare ki khali jagah chhodkar)
   if (img) {
-    const box = Math.round(qr.size * 0.23) * cell;          // logo ka dabba (QR ka ~23% chaudai; H level isse aaram se sambhal leta hai)
-    const cx = pad + qrPx / 2, cy = pad + qrPx / 2, x0 = cx - box / 2, y0 = cy - box / 2, inner = box - cell * 2;
-    c.save();
-    c.fillStyle = '#ffffff'; roundRect(c, x0, y0, box, box, box * 0.18); c.fill();
-    c.lineWidth = Math.max(2, cell * 0.5); c.strokeStyle = color; c.globalAlpha = 0.12; c.stroke(); c.globalAlpha = 1;
-    const s = Math.min(inner / img.width, inner / img.height), w = img.width * s, h = img.height * s;
-    c.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+    const s = Math.min(area / img.width, area / img.height), w = img.width * s, h = img.height * s;
+    c.save(); c.globalAlpha = Math.min(0.5, Math.max(0.05, opts.watermark || 0.3));
+    c.drawImage(img, left + (area - w) / 2, top + (area - h) / 2, w, h);
     c.restore();
+    // teen kone ke finder squares saaf safed rakho (scanner inhi se QR pehchanta hai)
+    c.fillStyle = '#ffffff';
+    const f = 8 * cell;
+    [[0, 0], [qr.size - 8, 0], [0, qr.size - 8]].forEach(([fx, fy]) => c.fillRect(left + fx * cell, top + fy * cell, f, f));
   }
+
+  // 2) QR ke dark squares sabse upar
+  c.fillStyle = color;
+  for (let y = 0; y < qr.size; y++) for (let x = 0; x < qr.size; x++) if (qr.modules[y][x]) c.fillRect(left + x * cell, top + y * cell, cell, cell);
   if (head) {
     c.fillStyle = '#16213a'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     const f1 = Math.round(qrPx * 0.052), f2 = Math.round(qrPx * 0.038);

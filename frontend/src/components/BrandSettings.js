@@ -91,10 +91,10 @@ export default function BrandSettings() {
       </div>
 
       <h4 style={{ margin: '22px 0 10px' }}>3. QR code logo</h4>
-      <p className="hint" style={{ marginTop: 0 }}>The QR codes of your enquiry forms show this image in the middle. Scanning still opens the form directly. Leave it empty to use your company logo.</p>
+      <p className="hint" style={{ marginTop: 0 }}>The QR codes of your enquiry forms show this image faintly across the whole QR, in the background. Scanning still opens the form directly. Leave it empty to use your company logo.</p>
       <div className="fg">
-        <div><label>Logo inside the QR code</label><BrandImage id="bs_qrlogo" value={v.qr_logo} onChange={x => set('qr_logo', x)} label="Upload QR logo" maxPx={400} clearable />
-          <div className="hint">A simple square or round logo works best. Very detailed pictures are hard to see in a small QR.</div></div>
+        <div><label>Logo in the QR code background</label><BrandImage id="bs_qrlogo" value={v.qr_logo} onChange={x => set('qr_logo', x)} label="Upload QR logo" maxPx={400} clearable />
+          <div className="hint">A bold, simple logo works best. It is shown light, so the QR stays easy to scan.</div></div>
         <div style={{ display: 'grid', justifyItems: 'start' }}><label>Preview</label><QrPanel url="https://yourcompany.com/form/sample" title="Preview" logo={v.qr_logo || b.logo} size={150} compact /></div>
       </div>
 
