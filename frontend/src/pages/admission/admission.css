@@ -9,8 +9,7 @@
 .adm-terms{max-height:260px;overflow:auto;border:1px solid #ccd2cc;border-radius:8px;padding:0 16px;font-size:13px}
 .adm-check{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-weight:600}.adm-check input{width:20px;height:20px;flex:none}
 .adm-btn{display:inline-block;background:#2f7d36;color:#fff;border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}.adm-btn:disabled{opacity:.45;cursor:not-allowed}.adm-err{color:#a8271b}
-.adm-link,.adm-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.adm-link input{flex:1;min-width:220px;width:auto}
-.adm-tw{overflow-x:auto}.adm-list table{width:100%;border-collapse:collapse;background:#fff}.adm-list th,.adm-list td{padding:10px;border-bottom:1px solid #e3e8f1;text-align:left}
+.adm-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .adm-check a{color:#2f7d36;text-decoration:underline;font-weight:700}
 .adm-print{position:fixed;inset:0;z-index:9999;overflow:auto;background:#dfe3df;padding:16px}.adm-print .adm-bar{justify-content:center}
 .adm-a4{width:210mm;min-height:297mm;box-sizing:border-box;margin:0 auto 16px;padding:10mm 12mm;background:#fff;color:#111;font-size:12px;display:flex;flex-direction:column}
@@ -27,3 +26,29 @@ body:has(.adm-print){margin:0;padding:0;background:#fff}
 .adm-a4{margin:0;min-height:296mm;break-after:page}.adm-a4:last-child{break-after:auto}
 }
 .adm-brand small{letter-spacing:3.4px;font-size:11px;margin-top:4px}
+
+/* theme: form = quotation wala dark green; admin page = CRM ka blue */
+.adm-page{background:#eef3ef}.adm-sheet{box-shadow:0 8px 30px rgba(16,36,29,.1)}
+.adm-sheet h1{color:#10241d}.adm-sheet h2{color:#10241d;border-color:#8cc63f;margin-bottom:12px}
+.adm-btn{background:#10241d}.adm-check a{color:#3d6b14}.adm-check input{accent-color:#3d6b14}
+.adm-grid input:focus,.adm-grid select:focus{outline:0;border-color:#5a8f29;box-shadow:0 0 0 3px rgba(140,198,63,.3)}
+.app:has(.adm-list){align-content:start}
+.adm-card{background:#fff;border:1px solid #e3e8f1;border-radius:14px;padding:16px;margin-bottom:14px}
+.adm-link{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.adm-link input{flex:1 1 260px;width:auto;min-width:0}
+.adm-empty{text-align:center;color:#6b778c;padding:32px 16px}.adm-card.adm-tw{padding:0}
+.adm-act{display:flex;gap:8px;justify-content:flex-end}
+@media screen and (max-width:640px){
+.adm-link input{flex-basis:100%}.adm-link .btn{flex:1 1 auto;justify-content:center}
+.adm-card.adm-tw{background:none;border:0}
+.adm-list table,.adm-list tbody,.adm-list tr,.adm-list td{display:block;width:auto}.adm-list thead{display:none}
+.adm-list tr{background:#fff;border:1px solid #e3e8f1;border-radius:14px;padding:8px 14px;margin-bottom:10px}
+.adm-list td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 0;text-align:right;overflow-wrap:anywhere}.adm-list td::before{content:attr(data-l);color:#6b778c}
+.adm-list td.adm-act::before{content:none}.adm-act .btn{flex:1;justify-content:center}
+.adm-page{padding:0}.adm-sheet{border-radius:0;padding:14px}.adm-grid{grid-template-columns:1fr}
+.adm-sheet>.adm-head{flex-direction:column;text-align:center;padding:16px 12px}.adm-sheet .adm-head address{margin:0;text-align:center}
+.adm-sheet .adm-brand>span{width:52px;height:52px}.adm-sheet .adm-brand img{width:44px;height:44px}.adm-sheet .adm-brand b{font-size:20px}
+.adm-sheet form>.adm-btn{width:100%}
+.adm-print{padding:8px}.adm-a4{width:100%;min-height:0;padding:14px}.adm-a4 dl{grid-template-columns:1fr}
+}
+@media print{.adm-a4{width:210mm!important;padding:10mm 12mm!important}.adm-a4 dl:not(.wide){grid-template-columns:1fr 1fr!important}}
+@media screen and (max-width:640px){.adm-list table,.adm-list tbody,.adm-list tr{min-width:0;width:100%;box-sizing:border-box}.adm-list td{white-space:normal;min-width:0}}
