@@ -107,70 +107,102 @@ function Overview({ o }) {
 }
 
 /* --------------------------------- Accounts --------------------------------- */
-function Accounts({ rows, reload, notify }) {
-  const [q, setQ] = useState(''), [f, setF] = useState('all'), [open, setOpen] = useState(null);
-  const list = useMemo(() => rows.filter(r => (f === 'all' || (f === 'active') === r.active) && (!q || [r.name, r.admin, r.industryName, place(r), r.ip].join(' ').toLowerCase().includes(q.toLowerCase()))), [rows, q, f]);
-  const toggle = async r => {
-    if (!window.confirm(`${r.active ? 'Disable' : 'Enable'} "${r.name}"? ${r.active ? 'Nobody in this company will be able to log in. Data stays safe.' : ''}`)) return;
-    try { await call('POST', `accounts/${r.id}/active`, { active: !r.active }); notify(`${r.name} ${r.active ? 'disabled' : 'enabled'}`); reload(); } catch (e) { notify(e.message, true); }
+const save = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); };
+const idle = r => !r.lastLogin || Date.now() - parse(r.lastLogin).getTime() > 7 * 86400000;
+const FILTERS = [['all', 'All', () => true], ['active', 'Active', r => r.active], ['idle', 'No login in 7 days', r => r.active && idle(r)], ['off', 'Disabled', r => !r.active]];
+const SORTS = { new: ['Newest first', (a, b) => b.id - a.id], name: ['Name A to Z', (a, b) => a.name.localeCompare(b.name)], data: ['Most customers', (a, b) => b.customers - a.customers], login: ['Recent login', (a, b) => String(b.lastLogin || '').localeCompare(String(a.lastLogin || ''))] };
+
+function Manage({ r, close, reload, notify }) {
+  const [name, setName] = useState(r.name), [notes, setNotes] = useState(r.notes || ''), [pw, setPw] = useState(''), [sure, setSure] = useState(''), [busy, setBusy] = useState(false), [active, setActive] = useState(r.active), [saved, setSaved] = useState(r.name);
+  const run = async (fn, msg) => {
+    setBusy(true);
+    try { await fn(); notify(msg); await reload(); return true; } catch (e) { notify(e.message, true); return false; } finally { setBusy(false); }
   };
+  const post = (what, body) => call('POST', `accounts/${r.id}/${what}`, body);
+  const backup = () => run(async () => save(`backup-account-${r.id}.json`, JSON.stringify(await call('GET', `accounts/${r.id}/backup`), null, 2), 'application/json'), 'Backup downloaded');
+  return (
+    <div className="pf-modal" onClick={close}>
+      <div className="pf-sheet" onClick={e => e.stopPropagation()} role="dialog" aria-label="Manage account">
+        <button className="pf-x" onClick={close} aria-label="Close">×</button>
+        <h2>{saved}</h2>
+        <dl>
+          <dt>Admin login</dt><dd>{r.admin || '-'}</dd>
+          <dt>Business type</dt><dd>{r.industryName}</dd>
+          <dt>Registered</dt><dd>{ftime(r.created_at)}</dd>
+          <dt>From</dt><dd>{r.main ? '-' : place(r)}</dd>
+          <dt>IP / Device</dt><dd className="wrap">{r.ip || '-'} / {r.device || '-'}</dd>
+          <dt>Customers / Staff</dt><dd>{r.customers} / {r.employees}</dd>
+          <dt>Last login</dt><dd>{r.lastLogin ? ftime(r.lastLogin) : 'Never'}</dd>
+        </dl>
+        {r.main ? <p className="pf-muted">This is your main CRM. It cannot be changed or deleted from here.</p> : <>
+          <section className="pf-sec">
+            <h4>Details</h4>
+            <input value={name} onChange={e => setName(e.target.value)} aria-label="Company name" />
+            <textarea rows="3" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Private notes (payment, phone, follow-up)" />
+            <button className="pf-btn sm" disabled={busy} onClick={async () => { if (await run(() => post('edit', { name, notes }), 'Details saved')) setSaved(name.trim()); }}>Save details</button>
+          </section>
+          <section className="pf-sec">
+            <h4>Reset admin password</h4>
+            <input value={pw} onChange={e => setPw(e.target.value)} placeholder="New password (8+ characters)" autoComplete="off" />
+            <button className="pf-btn sm" disabled={busy || pw.length < 8} onClick={async () => { if (await run(() => post('password', { password: pw }), 'Password changed')) setPw(''); }}>Change password</button>
+          </section>
+          <section className="pf-sec">
+            <h4>Access and backup</h4>
+            <div className="pf-row">
+              <button className="pf-btn sm ghost" disabled={busy} onClick={async () => { if (await run(() => post('active', { active: !active }), active ? 'Account disabled' : 'Account enabled')) setActive(!active); }}>{active ? 'Disable login' : 'Enable login'}</button>
+              <button className="pf-btn sm ghost" disabled={busy} onClick={backup}>Download backup</button>
+            </div>
+          </section>
+          <section className="pf-sec danger">
+            <h4>Delete account</h4>
+            {active ? <p>Disable login first. Then you can delete this account.</p> : <>
+              <p>This removes all its customers, staff and records. It cannot be undone. Type <b>{saved}</b> to confirm.</p>
+              <input value={sure} onChange={e => setSure(e.target.value)} aria-label="Type company name to confirm" />
+              <button className="pf-btn sm red" disabled={busy || sure.trim() !== saved.trim()} onClick={async () => { if (await run(() => post('delete', { confirm: sure }), 'Account deleted')) close(); }}>Delete permanently</button>
+            </>}
+          </section>
+        </>}
+      </div>
+    </div>);
+}
+
+function Accounts({ rows, reload, notify }) {
+  const [q, setQ] = useState(''), [f, setF] = useState('all'), [sort, setSort] = useState('new'), [open, setOpen] = useState(null);
+  const list = useMemo(() => rows.filter(FILTERS.find(x => x[0] === f)[2]).filter(r => [r.name, r.admin, r.industryName, place(r), r.ip, r.notes].join(' ').toLowerCase().includes(q.toLowerCase())).sort(SORTS[sort][1]), [rows, q, f, sort]);
   const csv = () => {
-    const head = ['ID', 'Company', 'Admin login', 'Business type', 'Registered', 'City', 'Region', 'Country', 'IP', 'Device', 'Customers', 'Employees', 'Logins', 'Last login', 'Status'];
-    const body = list.map(r => [r.id, r.name, r.admin, r.industryName, r.created_at, r.city, r.region, r.country, r.ip, r.device, r.customers, r.employees, r.logins, r.lastLogin, r.active ? 'Active' : 'Disabled']);
-    const t = [head, ...body].map(x => x.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + t], { type: 'text/csv' })); a.download = 'crm-accounts.csv'; a.click();
+    const head = ['ID', 'Company', 'Admin login', 'Business type', 'Registered', 'Place', 'Customers', 'Staff', 'Logins', 'Last login', 'Status', 'Notes'];
+    const body = list.map(r => [r.id, r.name, r.admin, r.industryName, r.created_at, place(r), r.customers, r.employees, r.logins, r.lastLogin, r.active ? 'Active' : 'Disabled', r.notes]);
+    const cell = c => { let v = String(c == null ? '' : c); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    save('crm-accounts.csv', '\ufeff' + [head, ...body].map(x => x.map(cell).join(',')).join('\n'), 'text/csv');
   };
   return (
     <div className="pf-card flush">
       <div className="pf-tools">
-        <input className="pf-search" placeholder="Search company, email, place, IP…" value={q} onChange={e => setQ(e.target.value)} />
-        <div className="pf-seg">{[['all', 'All'], ['active', 'Active'], ['off', 'Disabled']].map(([k, n]) => <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{n}</button>)}</div>
+        <input className="pf-search" placeholder="Search company, email, place, notes…" value={q} onChange={e => setQ(e.target.value)} />
+        <select className="pf-sort" value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort">{Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select>
         <button className="pf-btn ghost" onClick={csv}>Export CSV</button>
       </div>
+      <div className="pf-chips">{FILTERS.map(([k, n, test]) => <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{n} <b>{rows.filter(test).length}</b></button>)}</div>
       <div className="pf-tw">
         <table className="pf-t">
-          <thead><tr><th>#</th><th>Company</th><th>Business</th><th>Registered</th><th>Registered from</th><th>Customers</th><th>Staff</th><th>Logins</th><th>Last login</th><th>Status</th><th /></tr></thead>
+          <thead><tr><th>Company</th><th>Registered</th><th>Customers</th><th>Staff</th><th>Last login</th><th>Status</th><th /></tr></thead>
           <tbody>
             {list.map(r => (
               <tr key={r.id}>
-                <td data-l="#">{r.id || 'Main'}</td>
-                <td data-l="Company"><button className="pf-link" onClick={() => setOpen(r)}><b>{r.name}</b></button><small>{r.admin}</small></td>
-                <td data-l="Business">{r.industryName}</td>
-                <td data-l="Registered">{r.created_at ? fdate(r.created_at) : '-'}</td>
-                <td data-l="From">{r.main ? '-' : place(r)}<small>{r.device}</small></td>
+                <td data-l="Company"><div className="pf-co"><i aria-hidden="true">{r.name.charAt(0).toUpperCase()}</i><div><b>{r.name}</b><small>{r.admin}</small><small>{r.industryName}</small></div></div></td>
+                <td data-l="Registered">{r.created_at ? fdate(r.created_at) : '-'}<small>{r.main ? '' : place(r)}</small></td>
                 <td data-l="Customers">{r.customers}</td>
                 <td data-l="Staff">{r.employees}</td>
-                <td data-l="Logins">{r.logins}<small>{r.logins7} in 7 days</small></td>
-                <td data-l="Last login">{ago(r.lastLogin)}</td>
+                <td data-l="Last login">{ago(r.lastLogin)}<small>{r.logins} logins</small></td>
                 <td data-l="Status"><span className={'pf-pill ' + (r.active ? 'ok' : 'off')}>{r.active ? 'Active' : 'Disabled'}</span></td>
-                <td className="pf-act">{!r.main && <button className="pf-btn sm ghost" onClick={() => toggle(r)}>{r.active ? 'Disable' : 'Enable'}</button>}</td>
+                <td className="pf-act"><button className="pf-btn sm ghost" onClick={() => setOpen(r)}>{r.main ? 'View' : 'Manage'}</button></td>
               </tr>))}
-            {!list.length && <tr><td colSpan="11" className="pf-empty">No accounts match.</td></tr>}
+            {!list.length && <tr><td colSpan="7" className="pf-empty">No accounts match. Clear the search or pick All.</td></tr>}
           </tbody>
         </table>
       </div>
       <div className="pf-foot">{list.length} of {rows.length} accounts</div>
-      {open && (
-        <div className="pf-modal" onClick={() => setOpen(null)}>
-          <div className="pf-sheet" onClick={e => e.stopPropagation()} role="dialog" aria-label="Account details">
-            <button className="pf-x" onClick={() => setOpen(null)} aria-label="Close">×</button>
-            <h2>{open.name}</h2>
-            <dl>
-              <dt>Account #</dt><dd>{open.id || 'Main CRM'}</dd>
-              <dt>Admin login</dt><dd>{open.admin || '-'}</dd>
-              <dt>Business type</dt><dd>{open.industryName}</dd>
-              <dt>Registered</dt><dd>{ftime(open.created_at)}</dd>
-              <dt>Registered from</dt><dd>{open.main ? '-' : place(open)}</dd>
-              <dt>IP address</dt><dd>{open.ip || '-'}</dd>
-              <dt>Device</dt><dd>{open.device || '-'}</dd>
-              <dt>Came from page</dt><dd className="wrap">{open.source || '-'}</dd>
-              <dt>Customers / Staff</dt><dd>{open.customers} / {open.employees}</dd>
-              <dt>Logins</dt><dd>{open.logins} total · {open.logins7} in 7 days</dd>
-              <dt>Last login</dt><dd>{open.lastLogin ? ftime(open.lastLogin) : 'Never'}</dd>
-              <dt>Status</dt><dd>{open.active ? 'Active' : 'Disabled'}</dd>
-            </dl>
-          </div>
-        </div>)}
+      {open && <Manage key={open.id} r={open} close={() => setOpen(null)} reload={reload} notify={notify} />}
     </div>);
 }
 

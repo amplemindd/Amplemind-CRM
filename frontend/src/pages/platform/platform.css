@@ -88,3 +88,15 @@
   .pf-t td[data-l="Logins"] small{display:inline;margin-left:6px}
   .pf-tools .pf-btn{flex:1}
 }
+
+/* accounts v2 */
+.pf-co{display:flex;gap:12px;align-items:center;text-align:left}.pf-co i{flex:none;width:38px;height:38px;border-radius:10px;background:#e8edfb;color:var(--acc);display:grid;place-items:center;font-style:normal;font-weight:700}
+.pf-sort{font:inherit;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.pf-chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px}
+.pf-chips button{font:inherit;font-size:13px;padding:7px 14px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--mut);cursor:pointer}
+.pf-chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.pf-sec{display:grid;gap:8px;padding:16px 0;border-top:1px solid var(--line)}.pf-sec h4,.pf-sec p{margin:0}.pf-sec p{font-size:13px;color:var(--mut)}
+.pf-sec input,.pf-sec textarea{font:inherit;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:100%;resize:vertical}
+.pf-sec>.pf-btn{justify-self:start}.pf-row{display:flex;flex-wrap:wrap;gap:8px}
+.pf-sec.danger h4{color:var(--bad)}.pf-btn.red{background:var(--bad)}.pf-btn.red:disabled{cursor:not-allowed;opacity:.4}
+.pf-sheet{max-height:90vh;overflow-y:auto}.pf-toast{z-index:100}

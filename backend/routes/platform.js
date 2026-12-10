@@ -1,6 +1,7 @@
 // Platform (owner) panel: sirf aapke liye. Saare CRM accounts, kahan se register hue, kis ne kab login kiya.
 // Login .env ke PLATFORM_USER / PLATFORM_PASS se hota hai (khali ho to ye panel band rehta hai).
 const router = require('express').Router();
+const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
@@ -68,7 +69,7 @@ router.get('/accounts', wrap(async (req, res) => {
   for (const t of rows) {
     const s = st.get(t.id) || {};
     out.push({
-      id: t.id, name: t.name, admin: t.admin_user, industry: t.industry, industryName: indName(t.industry), active: !!t.active, main: !!t.main, created_at: t.created_at,
+      id: t.id, name: t.name, admin: t.admin_user, industry: t.industry, industryName: indName(t.industry), active: !!t.active, main: !!t.main, created_at: t.created_at, notes: t.notes || '',
       country: t.reg_country || '', region: t.reg_region || '', city: t.reg_city || '', ip: t.reg_ip || '', device: t.reg_device || '', source: t.reg_source || '',
       logins: s.n || 0, logins7: Number(s.w7 || 0), lastLogin: s.last || null,
       customers: await count(t.prefix, 'customers'), employees: await count(t.prefix, 'employees'),
@@ -92,6 +93,66 @@ router.post('/accounts/:id/active', wrap(async (req, res) => {
   if (!id) throw wrap.err(400, 'The main CRM cannot be disabled from here');
   const [x] = await db.raw.query('UPDATE crm_tenants SET active=? WHERE id=?', [req.body.active ? 1 : 0, id]);
   if (!x.affectedRows) throw wrap.err(404, 'Account not found');
+  db.dropCache();
+  res.json({ ok: true });
+}));
+
+// Account dhundo (main CRM par ye actions nahi chalte)
+const find = async id => {
+  const [[t]] = await db.raw.query('SELECT * FROM crm_tenants WHERE id=?', [Number(id) || 0]);
+  if (!t || t.prefix !== `t${t.id}_`) throw wrap.err(404, 'Account not found');
+  return t;
+};
+const tablesOf = async prefix => {
+  const [r] = await db.raw.query('SELECT table_name AS n FROM information_schema.tables WHERE table_schema=DATABASE()');
+  return r.map(x => x.n).filter(n => n.startsWith(prefix));
+};
+let notesReady = false;
+
+// Naam aur owner ke private notes
+router.post('/accounts/:id/edit', wrap(async (req, res) => {
+  const t = await find(req.params.id), name = String(req.body.name || '').trim().slice(0, 255);
+  if (!name) throw wrap.err(400, 'Company name is required');
+  if (!notesReady) {
+    try { await db.raw.query('ALTER TABLE crm_tenants ADD COLUMN notes TEXT NULL'); } catch (e) { if (e.code !== 'ER_DUP_FIELDNAME') throw e; }
+    notesReady = true;
+  }
+  await db.raw.query('UPDATE crm_tenants SET name=?, notes=? WHERE id=?', [name, String(req.body.notes || '').slice(0, 2000), t.id]);
+  db.dropCache();
+  res.json({ ok: true });
+}));
+
+router.post('/accounts/:id/password', wrap(async (req, res) => {
+  const t = await find(req.params.id), pw = String(req.body.password || '');
+  if (pw.length < 8) throw wrap.err(400, 'Password must be at least 8 characters');
+  const [x] = await db.raw.query(`UPDATE \`${t.prefix}admins\` SET password_hash=? WHERE username=?`, [await bcrypt.hash(pw, 10), t.admin_user]);
+  if (!x.affectedRows) throw wrap.err(404, 'Admin login not found in this CRM');
+  res.json({ ok: true });
+}));
+
+// Delete se pehle poora data JSON me (passwords hata kar)
+router.get('/accounts/:id/backup', wrap(async (req, res) => {
+  const t = await find(req.params.id), tables = {};
+  for (const n of await tablesOf(t.prefix)) {
+    const [rows] = await db.raw.query(`SELECT * FROM \`${n}\``);
+    rows.forEach(r => { delete r.password_hash; delete r.password; });
+    tables[n.slice(t.prefix.length)] = rows;
+  }
+  res.json({ account: t, tables });
+}));
+
+// Hamesha ke liye delete: sirf disabled account, aur company ka naam type karne par
+router.post('/accounts/:id/delete', wrap(async (req, res) => {
+  const t = await find(req.params.id);
+  if (t.active) throw wrap.err(400, 'Disable this account first, then delete it');
+  if (String(req.body.confirm || '').trim() !== String(t.name).trim()) throw wrap.err(400, 'Company name does not match');
+  const tables = await tablesOf(t.prefix), c = await db.raw.getConnection();
+  try {
+    await c.query('SET FOREIGN_KEY_CHECKS=0');
+    for (const n of tables) await c.query(`DROP TABLE IF EXISTS \`${n}\``);
+    await c.query('DELETE FROM platform_logins WHERE tenant_id=?', [t.id]);
+    await c.query('DELETE FROM crm_tenants WHERE id=?', [t.id]);
+  } finally { await c.query('SET FOREIGN_KEY_CHECKS=1'); c.release(); }
   db.dropCache();
   res.json({ ok: true });
 }));
