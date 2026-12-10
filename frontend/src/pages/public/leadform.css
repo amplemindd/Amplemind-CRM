@@ -300,3 +300,55 @@
   .lf-block{padding:16px 13px 20px}
   .lf-hn b{font-size:15px}
 }
+
+/* ===== v3 design: split screen + step wizard ===== */
+.lf-split{display:grid;grid-template-columns:minmax(300px,420px) 1fr;min-height:100vh;background:#f4f6fb}
+.lf-aside{background:linear-gradient(160deg,#0f1b33 0%,#16305f 60%,#1e4a8a 100%);color:#fff;position:relative}
+.lf-aside-in{position:sticky;top:0;display:flex;flex-direction:column;gap:28px;padding:40px 36px;min-height:100vh;box-sizing:border-box}
+.lf-split .lf-brand{display:flex;align-items:center;gap:12px}
+.lf-split .lf-logo{width:54px;height:54px;border-radius:14px;background:#fff;display:grid;place-items:center;overflow:hidden;flex:none}
+.lf-split .lf-logo img{max-width:100%;max-height:100%;object-fit:contain}
+.lf-split .lf-hn{display:flex;flex-direction:column;min-width:0}
+.lf-split .lf-hn b{font-size:17px;line-height:1.2;color:#fff}
+.lf-split .lf-hn small{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9fb8e6}
+.lf-pitch h1{font-size:30px;line-height:1.2;margin:0 0 10px;color:#fff}
+.lf-pitch p{margin:0;color:#c9d7f2;font-size:15px;line-height:1.55}
+.lf-next{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.lf-next li{display:flex;align-items:center;gap:12px;font-size:14px;color:#e3ebfa}
+.lf-next li b{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:13px;flex:none}
+.lf-contact{list-style:none;margin:auto 0 0;padding:18px 0 0;border-top:1px solid rgba(255,255,255,.16);display:grid;gap:10px}
+.lf-contact a{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:14px;word-break:break-all}
+.lf-contact svg{width:18px;height:18px;flex:none;fill:none;stroke:#9fb8e6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lf-pane{padding:40px 32px 60px;display:flex;justify-content:center;align-items:flex-start}
+.lf-pane .lf-wrap{width:100%;max-width:720px}
+.lf-pane .lf-msg{background:#fff;border-radius:18px;padding:40px 24px;text-align:center;max-width:560px;margin:40px auto;box-shadow:0 8px 30px rgba(15,27,51,.08)}
+.lf-steps{list-style:none;margin:0 0 20px;padding:0;display:flex;gap:8px;overflow-x:auto}
+.lf-steps li{flex:1 1 0;min-width:0}
+.lf-steps button{width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;border:0;border-bottom:3px solid #d5dcea;background:transparent;font:inherit;font-size:13px;color:#7a869c;text-align:left;cursor:default}
+.lf-steps b{width:24px;height:24px;border-radius:50%;background:#e4e9f3;display:grid;place-items:center;font-size:12px;flex:none}
+.lf-steps span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf-steps li.on button{border-color:#1e4a8a;color:#0f1b33;font-weight:600}
+.lf-steps li.on b{background:#1e4a8a;color:#fff}
+.lf-steps li.done button{border-color:#2e9e6b;color:#2e7d57;cursor:pointer}
+.lf-steps li.done b{background:#2e9e6b;color:#fff}
+.lf-split .lf-block{background:#fff;border-radius:18px;padding:28px;box-shadow:0 8px 30px rgba(15,27,51,.08);border:0}
+.lf-kick{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#1e4a8a;margin-bottom:4px}
+.lf-split .lf-bh{margin-bottom:18px}
+.lf-actions{display:flex;gap:12px;margin-top:18px}
+.lf-actions .lf-btn{flex:1}
+.lf-actions .lf-btn.ghost{flex:0 0 auto;min-width:110px}
+.lf-safe{text-align:center;font-size:12px;color:#7a869c;margin:12px 0 0}
+@media (max-width:900px){
+  .lf-split{grid-template-columns:1fr}
+  .lf-aside-in{position:static;min-height:0;padding:22px 20px;gap:14px}
+  .lf-pitch h1{font-size:21px}.lf-pitch p{font-size:14px}
+  .lf-next{display:none}
+  .lf-contact{margin:0;padding-top:12px;display:flex;flex-wrap:wrap;gap:6px 18px}
+  .lf-pane{padding:18px 14px 90px}
+  .lf-split .lf-block{padding:20px 16px}
+  .lf-steps span{display:none}.lf-steps li.on span{display:block}.lf-steps li.on{flex:2 1 0}
+  .lf-actions{position:fixed;left:0;right:0;bottom:0;margin:0;padding:12px 14px;background:#fff;box-shadow:0 -4px 18px rgba(15,27,51,.12);z-index:20}
+  .lf-prev .lf-actions{position:static;box-shadow:none;padding:0;margin-top:18px}
+}
+.lf-split .lf-pane{padding-top:48px}
+.lf-split .lf-pane .lf-wrap{padding:0}

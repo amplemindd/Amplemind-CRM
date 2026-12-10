@@ -43,6 +43,46 @@ export const Foot = ({ company }) => {
   return <footer className="lf-foot">{items.filter(Boolean).map((x, i) => <span key={i}>{x}</span>)}</footer>;
 };
 
+const Ico = ({ d }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
+const IC = {
+  phone: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z',
+  mail: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6',
+  globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
+};
+
+// Pura page: left me company ka brand panel, right me form (mobile par brand panel upar chhota ho jata hai)
+function Shell({ company, title, intro, children, top }) {
+  const own = !!(company && (company.name || company.logo));
+  const name = own ? company.name || '' : COMPANY, logo = own ? company.logo : LOGO;
+  const phone = own ? company.phone : '', email = own ? company.email : EMAIL, web = own ? company.website : WEBSITE;
+  return (
+    <div className="lf-page lf-split" ref={top}>
+      <aside className="lf-aside">
+        <div className="lf-aside-in">
+          <div className="lf-brand">
+            <span className="lf-logo">{logo ? <img src={logo} alt={name || 'Logo'} /> : <b style={{ fontSize: 22, color: '#0f1b33' }}>{(name || '?').slice(0, 1).toUpperCase()}</b>}</span>
+            <div className="lf-hn"><b>{name}</b><small>Enquiry form</small></div>
+          </div>
+          <div className="lf-pitch">
+            <h1>{title || 'Tell us about yourself'}</h1>
+            <p style={{ whiteSpace: 'pre-line' }}>{intro || 'Fill in a few details and our team will contact you shortly.'}</p>
+          </div>
+          <ol className="lf-next">
+            <li><b>1</b><span>Fill in your details</span></li>
+            <li><b>2</b><span>Our team contacts you</span></li>
+            <li><b>3</b><span>Get started with us</span></li>
+          </ol>
+          <ul className="lf-contact">
+            {phone && <li><a href={'tel:' + String(phone).replace(/[^\d+]/g, '')}><Ico d={IC.phone} />{phone}</a></li>}
+            {email && <li><a href={'mailto:' + email}><Ico d={IC.mail} />{email}</a></li>}
+            {web && <li><a href={/^https?:/.test(web) ? web : 'https://' + web} target="_blank" rel="noreferrer"><Ico d={IC.globe} />{web}</a></li>}
+          </ul>
+        </div>
+      </aside>
+      <main className="lf-pane">{children}</main>
+    </div>);
+}
+
 export default function BuilderForm({ token, info, preview = false }) {
   const [v, setV] = useState({});         // { fieldId: text | [choices] }
   const [files, setFiles] = useState({}); // { fieldId: { name, data, size } }
@@ -51,6 +91,7 @@ export default function BuilderForm({ token, info, preview = false }) {
   const [sendErr, setSendErr] = useState('');
   const [done, setDone] = useState(false);
   const [page, setPage] = useState('main'); // 'main' = poora form, 'others' = "Others" chunne par khula alag khali page
+  const [step, setStep] = useState(0);      // wizard: abhi kaun sa section (0, 1, 2 ...)
   const top = useRef();
 
   // showWhen wale sawal tabhi dikhte hain jab trigger wala option chuna ho (e.g. Product = Others)
@@ -79,9 +120,9 @@ export default function BuilderForm({ token, info, preview = false }) {
     } catch (er) { setErrs(x => ({ ...x, [f.id]: er.message })); }
   };
 
-  const validate = () => {
+  const validate = (list = info.fields) => {
     const e = {};
-    for (const f of info.fields) {
+    for (const f of list) {
       if (f.type === 'section' || !visible(f)) continue;
       const val = v[f.id];
       const empty = f.type === 'file' ? !files[f.id] : f.type === 'checkbox' ? !(val && val.length) : !String(val || '').trim();
@@ -101,8 +142,9 @@ export default function BuilderForm({ token, info, preview = false }) {
     setErrs(e); setSendErr('');
     if (Object.keys(e).length) {
       if (otherFields.some(f => e[f.id])) { goto('others'); return; }
-      const first = document.querySelector('.lf-f.err');
-      if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const bad = groups.findIndex(g => g.items.some(f => e[f.id]));
+      if (bad >= 0) setStep(bad);
+      setTimeout(() => { const first = document.querySelector('.lf-f.err'); if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
       return;
     }
     setBusy(true);
@@ -121,13 +163,14 @@ export default function BuilderForm({ token, info, preview = false }) {
     setBusy(false);
   };
 
-  const again = () => { setV({}); setFiles({}); setErrs({}); setDone(false); setPage('main'); };
+  const again = () => { setV({}); setFiles({}); setErrs({}); setDone(false); setPage('main'); setStep(0); };
 
   if (done) return (
-    <div className="lf-page" ref={top}><Head company={info.company} />
-      <main className="lf-card lf-msg"><div className="lf-ic ok">✓</div><h1>Thank you!</h1>
+    <Shell company={info.company} title={info.title} intro={info.intro} top={top}>
+      <div className="lf-msg"><div className="lf-ic ok">✓</div><h1>Thank you!</h1>
         <p>{info.thanks || `Your response has been received. Our team at ${(info.company && info.company.name) || COMPANY} will contact you shortly.`}</p>
-        <p style={{ marginTop: 18 }}><button type="button" className="lf-btn" onClick={again}>Submit another response</button></p></main><Foot company={info.company} /></div>);
+        <p style={{ marginTop: 18 }}><button type="button" className="lf-btn" onClick={again}>Submit another response</button></p></div>
+    </Shell>);
 
   const renderField = f => {
     const val = v[f.id];
@@ -200,7 +243,7 @@ export default function BuilderForm({ token, info, preview = false }) {
       </>);
     return preview
       ? <div className="lf-page lf-prev" ref={top}><main>{content}</main></div>
-      : <div className="lf-page" ref={top}><Head company={info.company} /><main>{content}</main><Foot company={info.company} /></div>;
+      : <Shell company={info.company} title={info.title} intro={info.intro} top={top}><div className="lf-wrap">{content}</div></Shell>;
   };
   if (page === 'others' && otherFields.length) return othersPage();
 
@@ -214,39 +257,53 @@ export default function BuilderForm({ token, info, preview = false }) {
   const asked = info.fields.filter(f => f.type !== 'section' && f.required && visible(f) && !isOther(f));
   const doneN = asked.filter(f => (f.type === 'file' ? files[f.id] : f.type === 'checkbox' ? (v[f.id] || []).length : String(v[f.id] || '').trim())).length;
   const pct = asked.length ? Math.round((doneN / asked.length) * 100) : 0;
-  let secNo = 0;
+  const cur = Math.min(step, Math.max(groups.length - 1, 0));
+  const last = cur >= groups.length - 1;
+  const g = groups[cur] || { sec: null, items: [] };
+  const goStep = n => { setStep(n); setTimeout(() => { const t = top.current; if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); };
+  const nextStep = () => {
+    const e = validate(g.items);
+    if (Object.keys(e).length) {
+      setErrs(e);
+      setTimeout(() => { const first = document.querySelector('.lf-f.err'); if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+      return;
+    }
+    goStep(cur + 1);
+  };
+  const onSubmit = ev => { if (!last) { ev.preventDefault(); nextStep(); } else submit(ev); };
 
   const body = (
-    <>
-      <div className="lf-intro">
-        <h1>{info.title}</h1>
-        {info.intro && <p style={{ whiteSpace: 'pre-line' }}>{info.intro}</p>}
-        {asked.length > 0 && (
-          <div className="lf-prog" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Required questions filled">
-            <div className="lf-prog-t"><span>Required details</span><b>{doneN} of {asked.length}</b></div>
-            <div className="lf-prog-bar"><i style={{ width: pct + '%' }} /></div>
-          </div>)}
-      </div>
-      <form className="lf-form" onSubmit={submit} noValidate>
-        {groups.map((g, gi) => (
-          <section key={g.sec ? g.sec.id : 'g' + gi} className="lf-block">
-            {g.sec && (
-              <header className="lf-bh">
-                <span className="lf-n" aria-hidden="true">{++secNo}</span>
-                <div><h2>{g.sec.label}</h2>{g.sec.help && <p>{g.sec.help}</p>}</div>
-              </header>)}
-            <div className="lf-grid">{g.items.map(renderField)}</div>
-          </section>))}
+    <div className="lf-wrap">
+      {groups.length > 1 && (
+        <ol className="lf-steps" aria-label="Form steps">
+          {groups.map((x, i) => (
+            <li key={i} className={i < cur ? 'done' : i === cur ? 'on' : ''}>
+              <button type="button" onClick={() => i < cur && goStep(i)} disabled={i >= cur} aria-current={i === cur ? 'step' : undefined}>
+                <b>{i < cur ? '✓' : i + 1}</b><span>{x.sec ? x.sec.label : 'Details'}</span>
+              </button>
+            </li>))}
+        </ol>)}
+      <form className="lf-form" onSubmit={onSubmit} noValidate>
+        <section className="lf-block" key={cur}>
+          <header className="lf-bh">
+            <div>
+              <small className="lf-kick">Step {cur + 1} of {Math.max(groups.length, 1)}</small>
+              <h2>{g.sec ? g.sec.label : info.title}</h2>
+              {g.sec && g.sec.help && <p>{g.sec.help}</p>}
+            </div>
+          </header>
+          <div className="lf-grid">{g.items.map(renderField)}</div>
+        </section>
         {sendErr && <p className="lf-error" role="alert">{sendErr}</p>}
-        <div className="lf-submit">
-          <button className="lf-btn primary big" type="submit" disabled={busy}>{busy ? 'Submitting…' : 'Submit enquiry'}</button>
-          {!preview && <p>Your details are safe with us and are used only to contact you about this enquiry.</p>}
-          {preview && <p>Preview only. Nothing is sent from here.</p>}
+        <div className="lf-actions">
+          {cur > 0 && <button type="button" className="lf-btn ghost big" onClick={() => goStep(cur - 1)}>← Back</button>}
+          <button className="lf-btn primary big" type="submit" disabled={busy}>{last ? (busy ? 'Submitting…' : 'Submit enquiry') : 'Next →'}</button>
         </div>
+        <p className="lf-safe">{preview ? 'Preview only. Nothing is sent from here.' : 'Your details are safe with us and are used only to contact you about this enquiry.'}</p>
       </form>
-    </>);
+    </div>);
 
   return preview
     ? <div className="lf-page lf-prev" ref={top}><main>{body}</main></div>
-    : <div className="lf-page" ref={top}><Head company={info.company} /><main>{body}</main><Foot company={info.company} /></div>;
+    : <Shell company={info.company} title={info.title} intro={info.intro} top={top}>{body}</Shell>;
 }
