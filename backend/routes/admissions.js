@@ -53,7 +53,19 @@ admin.get('/', wrap(async (req, res) => {
   await db.raw.query('INSERT IGNORE INTO admission_links (tenant_id,token) VALUES (?,?)', [tid, crypto.randomBytes(16).toString('hex')]);
   const [[l]] = await db.raw.query('SELECT token FROM admission_links WHERE tenant_id=?', [tid]);
   const [rows] = await db.raw.query(`SELECT id, data, DATE_FORMAT(created_at,'%d-%m-%Y') date FROM admissions WHERE tenant_id=? ORDER BY id DESC`, [tid]);
-  res.json({ company: await companyOf(req.tenant), token: l.token, rows: rows.map(r => ({ ...JSON.parse(r.data), id: r.id, date: r.date })) });
+  const [pr] = await db.runAs(req.tenant, () => db.pool.query(`SELECT name FROM products WHERE COALESCE(status,'Active') <> 'Inactive' ORDER BY id`));
+  res.json({ company: await companyOf(req.tenant), token: l.token, courses: [...new Set(pr.map(x => x.name).filter(Boolean))], rows: rows.map(r => ({ ...JSON.parse(r.data), id: r.id, date: r.date })) });
+}));
+// Admin edit: koi galti ho to record sudhaar sakte hain (date aur terms acceptance wahi rehte hain)
+admin.put('/:id', wrap(async (req, res) => {
+  await setup();
+  const b = req.body || {}, d = {};
+  FIELDS.forEach(k => { d[k] = String(b[k] || '').trim().slice(0, 300); });
+  if (!d.fullName || !d.course) throw wrap.err(400, 'Enter name and course');
+  if (!/^\+?[\d ]{10,15}$/.test(d.phone)) throw wrap.err(400, 'Enter a valid contact number');
+  const [r] = await db.raw.query('UPDATE admissions SET data=? WHERE id=? AND tenant_id=?', [JSON.stringify(d), Number(req.params.id), req.tenant.id || 0]);
+  if (!r.affectedRows) throw wrap.err(404, 'Admission not found');
+  res.json({ ok: true });
 }));
 admin.delete('/:id', wrap(async (req, res) => {
   await setup();

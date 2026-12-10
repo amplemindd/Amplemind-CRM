@@ -2,16 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../../api';
 import Sheet from './Sheet';
+import EditAdmission from './EditAdmission';
 import { SECTIONS } from './shared';
 
 export default function Admissions() {
-  const [d, setD] = useState(null), [view, setView] = useState(null), [msg, setMsg] = useState(''), [q, setQ] = useState(''), [course, setCourse] = useState('');
+  const [d, setD] = useState(null), [view, setView] = useState(null), [edit, setEdit] = useState(null), [msg, setMsg] = useState(''), [q, setQ] = useState(''), [course, setCourse] = useState('');
   const load = useCallback(() => api('GET', 'admissions').then(setD).catch(e => setMsg(e.message)), []);
   useEffect(() => { load(); }, [load]);
   if (!d) return <p>{msg || 'Loading…'}</p>;
   const link = `${window.location.origin}/admission/${d.token}`;
   const copy = () => navigator.clipboard.writeText(link).then(() => setMsg('Link copied')).catch(() => setMsg('Select the link and copy it'));
   const remove = r => window.confirm(`Delete admission of ${r.fullName}?`) && api('DELETE', 'admissions/' + r.id).then(load).catch(e => setMsg(e.message));
+  if (edit) return createPortal(<EditAdmission r={edit} courses={d.courses || []} close={() => setEdit(null)} saved={() => { setEdit(null); setMsg('Admission updated'); load(); }} />, document.body);
   if (view) return createPortal(<Sheet c={d.company} v={view} back={() => setView(null)} />, document.body);
   const courses = [...new Set(d.rows.map(r => r.course))].sort();
   const list = d.rows.filter(r => (!course || r.course === course) && `${r.fullName} ${r.phone} ${r.email}`.toLowerCase().includes(q.trim().toLowerCase()));
@@ -44,7 +46,7 @@ export default function Admissions() {
       {!list.length ? <div className="adm-card adm-empty">{d.rows.length ? 'No match. Change the search or course.' : 'No admissions yet. Share the link above with a student.'}</div> : <div className="adm-card adm-tw"><table>
         <thead><tr><th>Date</th><th>Student</th><th>Contact</th><th>Course</th><th /></tr></thead>
         <tbody>{list.map(r => <tr key={r.id}><td data-l="Date">{r.date}</td><td data-l="Student"><span className="adm-who"><i aria-hidden="true">{r.fullName.charAt(0).toUpperCase()}</i><b>{r.fullName}</b></span></td><td data-l="Contact"><a href={'tel:' + r.phone}>{r.phone}</a></td><td data-l="Course">{r.course}</td>
-          <td className="adm-act"><button className="btn tint" onClick={() => setView(r)}>View / Print</button><button className="btn" onClick={() => remove(r)}>Delete</button></td></tr>)}</tbody>
+          <td className="adm-act"><button className="btn tint" onClick={() => setView(r)}>View / Print</button><button className="btn" onClick={() => setEdit(r)}>Edit</button><button className="btn" onClick={() => remove(r)}>Delete</button></td></tr>)}</tbody>
       </table></div>}
     </div>);
 }
