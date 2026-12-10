@@ -74,30 +74,8 @@ router.post('/login', wrap(async (req, res) => {
   res.json(await employeeReply(f, '', req));
 }));
 
-// Registration: naya fresh CRM + admin login ek saath. (.env me ALLOW_REGISTER=false likho to band)
-const regHits = new Map(); // ek IP se ghante me max 5 registration
-router.post('/register', wrap(async (req, res) => {
-  if (String(process.env.ALLOW_REGISTER || 'true').toLowerCase() === 'false') throw wrap.err(403, 'Registration is closed.');
-  const ip = req.ip || '', h = regHits.get(ip);
-  if (h && Date.now() - h.t < 3600000 && h.n >= 5) throw wrap.err(429, 'Too many sign-ups from this network. Please try again after an hour.');
-  const b = req.body || {};
-  const company = String(b.company || '').trim().slice(0, 120), name = String(b.name || '').trim().slice(0, 100);
-  const email = String(b.email || '').trim().toLowerCase(), password = String(b.password || '');
-  const industry = String(b.industry || '');
-  if (!INDUSTRIES.exists(industry)) throw wrap.err(400, 'Please choose what type of business your CRM is for');
-  if (!company) throw wrap.err(400, 'Please enter your company / business name');
-  if (!name) throw wrap.err(400, 'Please enter your name');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 100) throw wrap.err(400, 'Please enter a valid email');
-  if (password.length < 6) throw wrap.err(400, 'Password must be at least 6 characters');
-  let t;
-  try { t = await db.createTenant({ name: company, username: email, password, adminName: name, email, industry }); }
-  catch (e) { if (e.code === 'DUP') throw wrap.err(409, 'This email is already registered. Please sign in.'); throw e; }
-  regHits.set(ip, h && Date.now() - h.t < 3600000 ? { t: h.t, n: h.n + 1 } : { t: Date.now(), n: 1 });
-  const tenant = await db.tenantById(t.id);
-  const [[a]] = await db.runAs(tenant, () => db.pool.query('SELECT * FROM admins WHERE username=?', [email]));
-  plog.registered(req, t.id);
-  res.json(adminReply({ tenant, row: a }, req));
-}));
+// Public registration band: naya CRM sirf owner /platform se banata hai
+router.post('/register', (req, res) => res.status(403).send('Registration is closed. Please contact Amplemind for an account.'));
 
 // Registration page par dikhane ke liye business types ki list (login ke bina)
 router.get('/industries', wrap(async (req, res) => res.json(INDUSTRIES.publicList())));

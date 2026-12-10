@@ -70,7 +70,6 @@ export default function LoginForm({ role, dept }) {
           </div>
           <button className="btn primary lg" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
           {c.hint && <p className="hint center">{c.hint}</p>}
-          {role === 'admin' && <p className="hint center">New here? <Link to="/register" style={{ fontWeight: 700 }}>Create your CRM</Link></p>}
           <InstallButton />
         </form>
       </main>

@@ -34,6 +34,24 @@ router.use((req, res, next) => {
   } catch (e) { res.status(401).send('Please log in'); }
 });
 
+router.get('/industries', (req, res) => res.json(INDUSTRIES.publicList()));
+
+// Naya CRM account (owner banata hai, phir email + password client ko deta hai)
+router.post('/accounts', wrap(async (req, res) => {
+  const b = req.body || {};
+  const company = String(b.company || '').trim().slice(0, 120), name = String(b.name || '').trim().slice(0, 100);
+  const email = String(b.email || '').trim().toLowerCase(), password = String(b.password || '');
+  if (!INDUSTRIES.exists(b.industry)) throw wrap.err(400, 'Choose a business type');
+  if (!company || !name) throw wrap.err(400, 'Enter the company name and the person\'s name');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 100) throw wrap.err(400, 'Enter a valid email');
+  if (password.length < 8) throw wrap.err(400, 'Password must be at least 8 characters');
+  let t;
+  try { t = await db.createTenant({ name: company, username: email, password, adminName: name, email, industry: b.industry }); }
+  catch (e) { if (e.code === 'DUP') throw wrap.err(409, 'This email already has a CRM account'); throw e; }
+  await db.raw.query('UPDATE crm_tenants SET reg_source=? WHERE id=?', ['Platform', t.id]);
+  res.json({ ok: true, id: t.id });
+}));
+
 const allTenants = async () => {
   const [rows] = await db.raw.query('SELECT * FROM crm_tenants ORDER BY id DESC');
   return rows;

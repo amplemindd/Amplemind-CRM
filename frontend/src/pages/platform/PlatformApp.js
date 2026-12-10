@@ -166,7 +166,44 @@ function Manage({ r, close, reload, notify }) {
     </div>);
 }
 
+const newPassword = () => { const set = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; return Array.from(window.crypto.getRandomValues(new Uint32Array(10)), n => set[n % set.length]).join(''); };
+
+function Create({ close, reload, notify }) {
+  const [f, setF] = useState(() => ({ company: '', name: '', email: '', industry: '', password: newPassword() }));
+  const [types, setTypes] = useState([]), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [done, setDone] = useState(false);
+  useEffect(() => { call('GET', 'industries').then(setTypes).catch(e => setErr(e.message)); }, []);
+  const field = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }), required: true });
+  const submit = async e => {
+    e.preventDefault(); setBusy(true); setErr('');
+    try { await call('POST', 'accounts', f); setDone(true); reload(); } catch (x) { setErr(x.message); } finally { setBusy(false); }
+  };
+  const message = `Your CRM is ready.\nLogin: ${window.location.origin}\nEmail: ${f.email.trim().toLowerCase()}\nPassword: ${f.password}`;
+  const copy = () => navigator.clipboard.writeText(message).then(() => notify('Login details copied')).catch(() => notify('Could not copy. Select the text and copy it.', true));
+  return (
+    <div className="pf-modal">
+      <div className="pf-sheet" role="dialog" aria-label="Create CRM account">
+        <button className="pf-x" onClick={close} aria-label="Close">×</button>
+        <h2>{done ? 'Account created' : 'Create CRM account'}</h2>
+        {done ? <section className="pf-sec">
+          <p>Copy these details now and send them to your client. The password is not shown again.</p>
+          <pre className="pf-cred">{message}</pre>
+          <div className="pf-row"><button className="pf-btn sm" onClick={copy}>Copy details</button>
+            <a className="pf-btn sm ghost" href={'https://wa.me/?text=' + encodeURIComponent(message)} target="_blank" rel="noreferrer">Send on WhatsApp</a></div>
+        </section> : <form className="pf-sec" onSubmit={submit}>
+          <label>Business type<select {...field('industry')}><option value="">Choose…</option>{types.map(t => <option key={t.key} value={t.key}>{t.name}</option>)}</select></label>
+          <label>Company name<input {...field('company')} /></label>
+          <label>Person’s name<input {...field('name')} /></label>
+          <label>Login email<input type="email" autoComplete="off" {...field('email')} /></label>
+          <label>Password<input minLength="8" autoComplete="off" {...field('password')} /></label>
+          {err && <div className="pf-err" role="alert">{err}</div>}
+          <button className="pf-btn" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
+        </form>}
+      </div>
+    </div>);
+}
+
 function Accounts({ rows, reload, notify }) {
+  const [adding, setAdding] = useState(false);
   const [q, setQ] = useState(''), [f, setF] = useState('all'), [sort, setSort] = useState('new'), [open, setOpen] = useState(null);
   const list = useMemo(() => rows.filter(FILTERS.find(x => x[0] === f)[2]).filter(r => [r.name, r.admin, r.industryName, place(r), r.ip, r.notes].join(' ').toLowerCase().includes(q.toLowerCase())).sort(SORTS[sort][1]), [rows, q, f, sort]);
   const csv = () => {
@@ -181,6 +218,7 @@ function Accounts({ rows, reload, notify }) {
         <input className="pf-search" placeholder="Search company, email, place, notes…" value={q} onChange={e => setQ(e.target.value)} />
         <select className="pf-sort" value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort">{Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select>
         <button className="pf-btn ghost" onClick={csv}>Export CSV</button>
+        <button className="pf-btn" onClick={() => setAdding(true)}>Create account</button>
       </div>
       <div className="pf-chips">{FILTERS.map(([k, n, test]) => <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{n} <b>{rows.filter(test).length}</b></button>)}</div>
       <div className="pf-tw">
@@ -190,7 +228,7 @@ function Accounts({ rows, reload, notify }) {
             {list.map(r => (
               <tr key={r.id}>
                 <td data-l="Company"><div className="pf-co"><i aria-hidden="true">{r.name.charAt(0).toUpperCase()}</i><div><b>{r.name}</b><small>{r.admin}</small><small>{r.industryName}</small></div></div></td>
-                <td data-l="Registered">{r.created_at ? fdate(r.created_at) : '-'}<small>{r.main ? '' : place(r)}</small></td>
+                <td data-l="Registered">{r.created_at ? fdate(r.created_at) : '-'}<small>{r.main ? '' : r.source === 'Platform' ? 'Created by you' : place(r)}</small></td>
                 <td data-l="Customers">{r.customers}</td>
                 <td data-l="Staff">{r.employees}</td>
                 <td data-l="Last login">{ago(r.lastLogin)}<small>{r.logins} logins</small></td>
@@ -202,6 +240,7 @@ function Accounts({ rows, reload, notify }) {
         </table>
       </div>
       <div className="pf-foot">{list.length} of {rows.length} accounts</div>
+      {adding && <Create close={() => setAdding(false)} reload={reload} notify={notify} />}
       {open && <Manage key={open.id} r={open} close={() => setOpen(null)} reload={reload} notify={notify} />}
     </div>);
 }

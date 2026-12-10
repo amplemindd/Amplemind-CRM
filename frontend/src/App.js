@@ -4,7 +4,6 @@ import AdminLayout from './components/AdminLayout';
 import EmployeeLayout from './components/EmployeeLayout';
 
 import Welcome from './pages/Welcome';
-import Register from './pages/auth/Register';
 import LeadForm from './pages/public/LeadForm';
 import PlatformApp from './pages/platform/PlatformApp';
 
@@ -57,7 +56,7 @@ export default function App() {
     <Routes>
       {/* Public: / par Login page, /register par Registration. Har role ka apna link: /admin aur har department ka link (/hr, /doctor, /teaching-staff ...) */}
       <Route path="/" element={<Welcome />} />
-      <Route path="/register" element={<Register />} />
+      <Route path="/register" element={<Navigate to="/" replace />} />
       <Route path="/login" element={<Welcome />} />
       <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
       <Route path="/login/:slug" element={<OldLogin />} />
