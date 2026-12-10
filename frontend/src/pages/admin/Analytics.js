@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { useAuth } from '../../components/AuthContext';
-import { stageInfo } from '../../industry';
+import { stageInfo, termsOf } from '../../industry';
 import PageHead from '../../components/PageHead';
 import StatCards from '../../components/StatCards';
 import { useUI } from '../../components/UI';
@@ -51,7 +51,7 @@ export default function Analytics() {
           <div className="card"><h3>Money received by method</h3>
             {methods.length ? methods.map(([m, v]) => <div className="prow" key={m}><span>{m}</span><b>{inr(v)}</b></div>) : <p className="muted">No payments recorded yet.</p>}
             <div className="prow"><span>This month</span><b>{inr(d.collectedMonth)}</b></div></div>
-          <div className="card"><h3>Quotations</h3>{quoteStatus.length ? quoteStatus.map(([k, v]) => <div className="prow" key={k}><span>{k}</span><b>{v}</b></div>) : <p className="muted">No quotations yet.</p>}</div>
+          <div className="card"><h3>{termsOf(crm).quotes}</h3>{quoteStatus.length ? quoteStatus.map(([k, v]) => <div className="prow" key={k}><span>{k}</span><b>{v}</b></div>) : <p className="muted">No quotations yet.</p>}</div>
           <div className="card"><h3>Team tasks</h3>
             <div className="prow"><span>Completed</span><b>{d.tasksDone}</b></div><div className="prow"><span>Open</span><b>{d.tasksOpen}</b></div>
             <div className="prow"><span>Overdue</span><b className={d.overdueTasks ? 'late' : ''}>{d.overdueTasks}</b></div>

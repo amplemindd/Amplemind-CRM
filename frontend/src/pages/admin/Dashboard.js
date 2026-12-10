@@ -1,7 +1,7 @@
 import { Component, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
-import { stageInfo } from '../../industry';
+import { stageInfo, termsOf } from '../../industry';
 import { fmtTime, greeting, inr } from '../../utils';
 import { useAuth } from '../../components/AuthContext';
 import Icon from '../../components/Icon';
@@ -340,7 +340,7 @@ export default function Dashboard() {
         <ChartCard title="Money collected" sub="Last 6 months" wide to="/admin/payment-history"><Bars data={collectData} fmt={sInr} tip={inr} color="#17a673" /></ChartCard>
         <ChartCard title="Payments overview" to="/admin/payments"><Donut data={payData} fmt={inr} centerFmt={sInr} centerLabel="Total" /></ChartCard>
         <ChartCard title="New leads" sub="Last 6 months" wide to="/admin/customers"><Line data={newLeadData} int /></ChartCard>
-        <ChartCard title="Quotations" sub="By status" to="/admin/quotations"><Donut data={quoteData} centerLabel="Quotations" /></ChartCard>
+        <ChartCard title={termsOf(crm).quotes} sub="By status" to="/admin/quotations"><Donut data={quoteData} centerLabel={termsOf(crm).quotes} /></ChartCard>
         <ChartCard title="Attendance" sub="Last 7 days" to="/admin/attendance"><Bars data={attData} int floor={n(d.activeEmployees)} color="#4a8fe0" /></ChartCard>
         <ChartCard title="Pipeline value" sub="Open leads by stage" to="/admin/pipeline"><HBars data={pipeData} fmt={inr} /></ChartCard>
         <ChartCard title="Ad spend by channel" sub="Last 90 days" to="/admin/campaigns"><HBars data={adData} fmt={inr} /></ChartCard>
@@ -386,9 +386,9 @@ export default function Dashboard() {
             </div>
           </section></Safe>
 
-          <Safe label="Products"><section className="ad-card" aria-label="Products">
-            <div className="ad-head"><h3>Products</h3>{products.length > 0 && <span className="ad-count">{products.length}</span>}<Link className="ad-link" to="/admin/products">Manage<Icon name="arrow" /></Link></div>
-            {products.length === 0 ? <p className="ad-empty">Add products to see them here.</p> : (
+          <Safe label={crm.terms.items}><section className="ad-card" aria-label={crm.terms.items}>
+            <div className="ad-head"><h3>{crm.terms.items}</h3>{products.length > 0 && <span className="ad-count">{products.length}</span>}<Link className="ad-link" to="/admin/products">Manage<Icon name="arrow" /></Link></div>
+            {products.length === 0 ? <p className="ad-empty">{`Add ${crm.terms.items.toLowerCase()} to see them here.`}</p> : (
               <>
                 {shownProducts.map(p => {
                   const total = n(p.customers) + n(p.leads);

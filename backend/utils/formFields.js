@@ -14,6 +14,7 @@ const MAPS = {
   budget: 'Budget', timeline: 'Timeline', best_time: 'Best time to call', referred_by: 'Referred by',
   stage: 'Stage', temperature: 'Temperature', lead_source: 'Lead source', value: 'Lead value', due: 'Amount due',
   followup_date: 'Next follow-up', renewal_date: 'Renewal date', notes: 'Notes',
+  ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['ex' + (i + 1), 'Extra field ' + (i + 1)])), // business ke hisaab se extra sawal
 };
 // Kis type ke field ko kahan map kar sakte hain
 const OK_TYPES = {

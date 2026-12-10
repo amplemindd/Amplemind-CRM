@@ -1,4 +1,7 @@
+import { useMemo } from 'react';
 import ListPage from '../../components/ListPage';
+import { useAuth } from '../../components/AuthContext';
+import { payOf } from '../../industry';
 import Icon from '../../components/Icon';
 import { api } from '../../api';
 import { F, daysFrom, fmtDate, inr, today, wa } from '../../utils';
@@ -38,9 +41,11 @@ const Reminders = (rows, reload, ui) => {
     </div>);
 };
 
-const config = {
-  noun: 'payment plan', primary: 'client', secondary: r => r.for_what, badges: ['status'], required: ['client', 'total'], drawerWide: true,
-  title: 'Payments', desc: 'Track customer payments and instalments. Auto reminders tell you when an instalment is due.', addLabel: 'Add payment plan',
+const makeConfig = crm => {
+  const P = payOf(crm); // Payments ke naam business ke hisaab se (Fees & installments, Patient bills ...)
+  return {
+  noun: P.noun, primary: 'client', secondary: r => r.for_what, badges: ['status'], required: ['client', 'total'], drawerWide: true,
+  title: P.title, desc: P.desc, addLabel: P.add,
   top: Reminders,
   tabs: [['All', () => true], ...STATUS.map(s => [s, r => r.status === s]), ['Overdue', isOverdue]],
   filters: [{ field: 'status', label: 'Status', opts: STATUS }],
@@ -52,20 +57,21 @@ const config = {
     ['Overdue amount', sum(rows.filter(isOverdue), pend), false, 'bell', 'red'],
     ['Reminders due', rows.filter(reminderDue).length, true, 'calendar', 'violet'],
   ],
-  fields: [F('client', 'Client'), F('phone', 'Phone (for WhatsApp)'), F('for_what', 'For (e.g. Website)'), F('total', 'Total ₹', 'money'),
+  fields: [F('client', P.client), F('phone', 'Phone (for WhatsApp)'), F('for_what', P.forWhat), F('plan', P.plan, 'select', { opts: P.plans }),
+    F('installments', 'Number of installments', 'number', { hint: 'Optional. e.g. 3 for a 3 installment plan' }), F('total', P.total, 'money'),
     F('paid', 'Paid ₹', 'money', { def: () => 0 }), F('next_due', 'Next instalment due date', 'date'), F('next_amount', 'Next instalment amount ₹', 'money'),
     F('method', 'Payment mode', 'select', { opts: MODES, def: () => 'Cash' }),
     F('status', 'Status', 'select', { opts: STATUS, def: () => 'Pending' }),
     F('auto_reminder', 'Auto reminder', 'select', { opts: ['On', 'Off'], def: () => 'On', section: 'Instalment reminders' }),
     F('remind_before', 'Remind me (days before due date)', 'number', { def: () => 2, hint: '0 = only on the due date' }),
     F('repeat_days', 'Instalment repeats every (days)', 'number', { hint: 'Optional. e.g. 30 = next due date moves 30 days after each payment' })],
-  cols: ['client', 'for_what', 'method', 'total', 'paid', 'pending', 'next_due', 'status', 'auto_reminder'],
-  labels: { for_what: 'For', method: 'Payment mode', total: 'Total (₹)', paid: 'Paid (₹)', pending: 'Pending (₹)', next_due: 'Next due', auto_reminder: 'Reminder', remind_before: 'Remind before (days)', repeat_days: 'Repeats every (days)', next_amount: 'Next instalment (₹)' },
+  cols: ['client', 'for_what', 'plan', 'total', 'paid', 'pending', 'next_due', 'status', 'auto_reminder'],
+  labels: { client: P.client, for_what: crm.general ? 'For' : P.forWhat, plan: P.plan, installments: 'Installments', method: 'Payment mode', total: 'Total (₹)', paid: 'Paid (₹)', pending: 'Pending (₹)', next_due: 'Next due', auto_reminder: 'Reminder', remind_before: 'Remind before (days)', repeat_days: 'Repeats every (days)', next_amount: 'Next instalment (₹)' },
   render: {
     client: r => <b>{r.client}</b>,
     auto_reminder: r => (r.auto_reminder === 'On' ? <span className="pill green">On · {+r.remind_before || 0}d before</span> : <span className="pill gray">Off</span>),
   },
-  detailFields: ['phone', 'for_what', 'method', 'total', 'paid', 'pending', 'next_due', 'next_amount', 'auto_reminder', 'remind_before', 'repeat_days'],
+  detailFields: ['phone', 'for_what', 'plan', 'installments', 'method', 'total', 'paid', 'pending', 'next_due', 'next_amount', 'auto_reminder', 'remind_before', 'repeat_days'],
   actions: (r, reload, ui) => [
     ...(r.status !== 'Paid' ? [['Receive', async () => {
       const v = await ui.ask(`Receive payment from ${r.client}`, [
@@ -79,8 +85,11 @@ const config = {
       catch (e) { ui.toast(e.message, 'err'); }
     }], ['Remind', () => sendReminder(r, reload, ui)]] : []),
   ],
+  };
 };
 
 export default function Payments() {
-  return <ListPage resource="payments" cfg={config} />;
+  const { crm } = useAuth();
+  const cfg = useMemo(() => makeConfig(crm), [crm]);
+  return <ListPage resource="payments" cfg={cfg} />;
 }

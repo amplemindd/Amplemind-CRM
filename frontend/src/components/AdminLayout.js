@@ -3,13 +3,14 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from './AuthContext';
 import Shell from './Shell';
+import { payOf, termsOf } from '../industry';
 
 // Admin ka sidebar. Aur page chahiye to yahan ek line add karo (route App.js me pehle se hai).
 const makeNav = (crm) => {
-  const t = crm.terms, g = crm.general;
+  const t = crm.terms, g = crm.general, pay = payOf(crm), qs = termsOf(crm).quotes;
   return [
     ['Menu', [['/admin/dashboard', 'Dashboard', 'grid'], ['/admin/customers', g ? 'Customers & leads' : `${t.leads} & enquiries`, 'users'], ['/admin/lead-links', g ? 'Lead form links' : 'Enquiry form links', 'send'], ['/admin/products', t.items, 'box'],
-      ['/admin/quotations', 'Quotations', 'file'], ['/admin/payments', 'Payments', 'wallet', 'paymentReminders'], ['/admin/payment-history', 'Payment history', 'clock'],
+      ['/admin/quotations', qs, 'file'], ['/admin/payments', pay.title, 'wallet', 'paymentReminders'], ['/admin/payment-history', pay.history, 'clock'],
       ['/admin/employees', 'Employees', 'id'], ['/admin/followups', 'Follow-ups', 'bell', 'followups'], ['/admin/pipeline', 'Pipeline', 'columns'],
       ['/admin/tasks', 'Tasks', 'tasks', 'tasksDone'], ['/admin/analytics', 'Analytics', 'chart'],
       ['/admin/salary-slips', 'Salary slips', 'rupee'], ['/admin/offer-letters', 'Offer letter', 'mail']]],

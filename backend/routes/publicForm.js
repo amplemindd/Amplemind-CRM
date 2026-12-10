@@ -81,7 +81,13 @@ const getLink = async token => {
 r.get('/:token', wrap(async (req, res) => {
   const l = await getLink(req.params.token);
   if (l.fields) { // Form builder wala form
-    return res.json({ builder: true, title: l.title || l.label, intro: l.intro || '', thanks: l.thanks || '',
+    // Company ka naam + logo: form par usi company ki branding dikhe jiska ye link hai
+    let prof = {};
+    try { prof = (await db.pool.query('SELECT name, logo, phone, email, website FROM company_profile ORDER BY id ASC LIMIT 1'))[0][0] || {}; } catch (e) { /* default branding */ }
+    const tn = db.currentTenant();
+    const company = tn && tn.id ? { name: prof.name || tn.name || '', logo: prof.logo || '', phone: prof.phone || '', email: prof.email || '', website: prof.website || '' }
+      : (prof.name || prof.logo ? { name: prof.name || '', logo: prof.logo || '', phone: prof.phone || '', email: prof.email || '', website: prof.website || '' } : null);
+    return res.json({ builder: true, company, title: l.title || l.label, intro: l.intro || '', thanks: l.thanks || '',
       fields: parseFields(l.fields).map(f => ({ id: f.id, type: f.type, label: f.label, help: f.help, required: f.required, options: f.options, showWhen: f.showWhen || null })), maxFileMb: MAX_FILE_BYTES / 1048576 });
   }
   const [p] = await db.pool.query(`SELECT name FROM products WHERE COALESCE(status,'Active') <> 'Inactive' ORDER BY name`);
@@ -112,6 +118,7 @@ r.post('/:token', wrap(async (req, res) => {
         followup_date: got.followup_date || db.today, followup_type: 'Call', followup_subject: `New lead from form "${l.title || l.label}" - call and confirm details`,
         form_link_id: l.id, form_answers: extra.length ? JSON.stringify(extra) : null,
       };
+      for (let n = 1; n <= 12; n++) lead['ex' + n] = got['ex' + n] || null; // business ke hisaab se extra sawalo ke jawab
       const [x] = await db.pool.query('INSERT INTO customers SET ?', [lead]);
       for (const d of docs) await db.pool.query('INSERT INTO lead_docs SET ?', [{ ...d, customer_id: x.insertId, link_id: l.id }]);
       const body = `${l.title || l.label}${lead.city ? ' - ' + lead.city : ''}${docs.length ? ` (${docs.length} file${docs.length > 1 ? 's' : ''})` : ''}`;

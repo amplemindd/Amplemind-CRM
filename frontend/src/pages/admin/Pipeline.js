@@ -50,7 +50,7 @@ export default function Pipeline() {
       ]} />}
       <div className="tools">
         <div className="search"><Icon name="search" /><input aria-label="Search" placeholder="Search lead, customer or deal…" value={q} onChange={e => setQ(e.target.value)} /></div>
-        <select className="sel" aria-label="Product" value={prod} onChange={e => setProd(e.target.value)}><option value="">Product: All</option>{products.map(p => <option key={p}>{p}</option>)}</select>
+        <select className="sel" aria-label={crm.terms.item} value={prod} onChange={e => setProd(e.target.value)}><option value="">{`${crm.terms.item}: All`}</option>{products.map(p => <option key={p}>{p}</option>)}</select>
         {(q || prod) && <button className="btn sm" onClick={() => { setQ(''); setProd(''); }}>Clear</button>}
       </div>
       <div className="kan">

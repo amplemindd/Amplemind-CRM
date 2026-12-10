@@ -6,6 +6,7 @@ import PageHead from '../../components/PageHead';
 import { useUI } from '../../components/UI';
 import { COMPANY } from '../../config';
 import { copyText, fmtDate, wa } from '../../utils';
+import QrModal, { QrPanel } from '../../components/QrCard';
 import FormBuilder from './FormBuilder';
 
 const TONE = { Active: 'green', Submitted: 'blue', Disabled: 'gray', Expired: 'amber', Submitting: 'amber' };
@@ -19,6 +20,7 @@ export default function LeadLinks() {
   const [emps, setEmps] = useState([]);
   const [edit, setEdit] = useState(null);   // null = list, {} = naya form, row = edit
   const [fresh, setFresh] = useState(null); // abhi save hua form ka link
+  const [qr, setQr] = useState(null);       // QR code dikhane wala form { url, title }
 
   const load = useCallback(() => api('GET', 'lead_forms').then(setRows).catch(e => { setRows([]); ui.toast(e.message, 'err'); }), [ui]);
   useEffect(() => { load(); api('GET', 'employees').then(l => setEmps(l.filter(e => e.status !== 'Inactive'))).catch(() => {}); }, [load]);
@@ -58,13 +60,19 @@ export default function LeadLinks() {
       </PageHead>
 
       {fresh && (
-        <div className="fb-link" style={{ margin: '0 0 16px', padding: 14, borderRadius: 12, background: 'var(--green-t)' }}>
-          <b>{fresh.edited ? 'Form updated' : 'Form is ready'}: {fresh.title}</b>
-          <div style={{ margin: '8px 0 10px', wordBreak: 'break-all', fontFamily: 'monospace', fontSize: 13.5 }}>{fresh.url}</div>
-          <div className="row-gap">
-            <button className="btn" onClick={() => copy(fresh.url)}><Icon name="copy" />Copy link</button>
-            <button className="btn wa" onClick={() => wa('', msgOf(fresh.title, fresh.url))}><Icon name="chat" />Share on WhatsApp</button>
-            <button className="btn sm" onClick={() => setFresh(null)}>Close</button>
+        <div className="fb-link" style={{ margin: '0 0 16px', padding: 14, borderRadius: 12, background: 'var(--green-t)', display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ flex: 1, minWidth: 240 }}>
+            <b>{fresh.edited ? 'Form updated' : 'Form is ready'}: {fresh.title}</b>
+            <div style={{ margin: '8px 0 10px', wordBreak: 'break-all', fontFamily: 'monospace', fontSize: 13.5 }}>{fresh.url}</div>
+            <div className="row-gap">
+              <button className="btn" onClick={() => copy(fresh.url)}><Icon name="copy" />Copy link</button>
+              <button className="btn wa" onClick={() => wa('', msgOf(fresh.title, fresh.url))}><Icon name="chat" />Share on WhatsApp</button>
+              <button className="btn sm" onClick={() => setFresh(null)}>Close</button>
+            </div>
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <QrPanel url={fresh.url} title={fresh.title} size={170} compact />
+            <button className="btn sm" style={{ marginTop: 8 }} onClick={() => setQr({ url: fresh.url, title: fresh.title })}><Icon name="grid" />QR code & download</button>
           </div>
         </div>)}
 
@@ -88,6 +96,7 @@ export default function LeadLinks() {
                   <td data-label="Valid till">{r.expires_on ? fmtDate(r.expires_on) : <span className="muted">No expiry</span>}</td>
                   <td className="act-cell"><div className="acts">
                     {live && <button className="btn icon" title="Copy link" aria-label="Copy link" onClick={() => copy(url)}><Icon name="copy" /></button>}
+                    {live && <button className="btn icon" title="QR code" aria-label="QR code" onClick={() => setQr({ url, title: name })}><Icon name="grid" /></button>}
                     {live && <button className="btn icon wa-i" title="Share on WhatsApp" aria-label="Share on WhatsApp" onClick={() => wa(r.phone || '', msgOf(name, url))}><Icon name="chat" /></button>}
                     {custom && <button className="btn icon" title="Edit form" aria-label="Edit form" onClick={() => { setFresh(null); setEdit(r); }}><Icon name="edit" /></button>}
                     {custom && <button className="btn icon" title="Duplicate form" aria-label="Duplicate form" onClick={() => duplicate(r)}><Icon name="file" /></button>}
@@ -99,6 +108,7 @@ export default function LeadLinks() {
             })}</tbody>
           </table></div>)}
       </div>
+      {qr && <QrModal url={qr.url} title={qr.title} onClose={() => setQr(null)} />}
     </>
   );
 }

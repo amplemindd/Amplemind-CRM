@@ -3,6 +3,7 @@ import { api } from '../../api';
 import { useAuth } from '../../components/AuthContext';
 import Icon from '../../components/Icon';
 import { useUI } from '../../components/UI';
+import { brand } from '../../company';
 import BuilderForm from '../public/BuilderForm';
 import './formbuilder.css';
 
@@ -37,7 +38,10 @@ const buildFields = (products, crm) => {
     ...others,
   ];
 
-  // Baaki sab business: us business ke hisaab se sawal (Student name, Course, Preferred batch ...)
+  // Business ke hisaab se Enquiry form (backend se aata hai). Add form me bhi yahi sawal hote hain.
+  if (crm.enquiry) return [...crm.enquiry.map(e => (e.map === 'product' ? { ...e, options } : e)), ...others];
+
+  // Purana tarika (agar backend purana ho): us business ke hisaab se sawal (Student name, Course, Preferred batch ...)
   const extras = ((crm.form && crm.form.extras) || []).map((e, i) => ({
     id: e.map ? 'f_' + e.map : 'x' + i, type: e.type, label: e.label, help: '', required: false, options: e.options || [], map: e.map || '',
   }));
@@ -89,7 +93,8 @@ export default function FormBuilder({ form, emps, onCancel, onSaved }) {
     setBusy(false);
   };
 
-  const preview = { builder: true, title: title || 'Untitled form', intro, thanks, fields };
+  const b = brand();
+  const preview = { builder: true, company: { name: b.name, logo: b.logo, phone: b.phone, email: b.email, website: b.website }, title: title || 'Untitled form', intro, thanks, fields };
   const names = fields.filter(f => f.type !== 'section').map(f => f.label);
 
   return (

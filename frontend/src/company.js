@@ -19,6 +19,11 @@ let PROFILE = {};   // server se aayi saved branding
 let TENANT = '';    // CRM ka naam ('' = main Amplemind CRM)
 export const setBrandTenant = name => { TENANT = name || ''; };
 
+// Is CRM ke business ke naam (Quotation -> Enquiry Quotation ...). PDF aur screens yahin se naam lete hain.
+let TERMS = { quote: 'Quotation', quotes: 'Quotations' };
+export const setBrandTerms = t => { TERMS = { quote: 'Quotation', quotes: 'Quotations', ...(t || {}) }; };
+export const quoteTerm = () => TERMS;
+
 // Page khulte hi / save ke baad chalta hai. Fail ho to default branding hi chalti hai.
 export const loadBrand = async () => {
   try {
@@ -68,6 +73,7 @@ export const brand = (over = {}) => {
     phone: p.phone || (main ? CONTACT : ''), email: p.email || (main ? EMAIL : ''), website: p.website || (main ? WEBSITE : ''),
     address: p.address || '', gst: p.gst_no || '',
     logo: p.logo || (main ? LOGO : ''),
+    qrLogo: p.qr_logo || p.logo || (main ? LOGO : ''), // QR code ke beech me aane wali image (Settings me alag se set hoti hai)
     stamp: p.stamp || (main ? STAMP : ''),
     sign: p.signature || (main ? SIGN : ''),
     signTilt: p.signature ? 0 : 30,        // Amplemind ki purani sign tilted thi; nayi upload ki hui sign seedhi

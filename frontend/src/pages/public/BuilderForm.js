@@ -26,12 +26,21 @@ const toData = async file => {
 
 const INPUT_TYPE = { text: 'text', phone: 'tel', email: 'email', number: 'text', date: 'date' };
 
-export const Head = () => (
-  <header className="lf-head">
-    <span className="lf-logo"><img src={LOGO} alt="Amplemind" /></span>
-    <div><b>{COMPANY}</b><small>Please fill in the form</small></div>
-  </header>);
-export const Foot = () => <footer className="lf-foot">{COMPANY} · {EMAIL} · {WEBSITE}</footer>;
+// company = { name, logo, phone, email, website } us CRM ki apni branding. Na ho to Amplemind ka logo / naam.
+export const Head = ({ company }) => {
+  const own = !!(company && (company.name || company.logo));
+  const name = own ? company.name || '' : COMPANY, logo = own ? company.logo : LOGO;
+  return (
+    <header className="lf-head">
+      <span className="lf-logo">{logo ? <img src={logo} alt={name || 'Logo'} /> : <b style={{ fontSize: 22, color: '#0f1b33' }}>{(name || '?').slice(0, 1).toUpperCase()}</b>}</span>
+      <div><b>{name}</b><small>Please fill in the form</small></div>
+    </header>);
+};
+export const Foot = ({ company }) => {
+  const own = !!(company && (company.name || company.logo));
+  const line = own ? [company.name, company.email, company.phone, company.website].filter(Boolean).join(' · ') : `${COMPANY} · ${EMAIL} · ${WEBSITE}`;
+  return <footer className="lf-foot">{line}</footer>;
+};
 
 export default function BuilderForm({ token, info, preview = false }) {
   const [v, setV] = useState({});         // { fieldId: text | [choices] }
@@ -114,10 +123,10 @@ export default function BuilderForm({ token, info, preview = false }) {
   const again = () => { setV({}); setFiles({}); setErrs({}); setDone(false); setPage('main'); };
 
   if (done) return (
-    <div className="lf-page" ref={top}><Head />
+    <div className="lf-page" ref={top}><Head company={info.company} />
       <main className="lf-card lf-msg"><div className="lf-ic ok">✓</div><h1>Thank you!</h1>
-        <p>{info.thanks || `Your response has been received. Our team at ${COMPANY} will contact you shortly.`}</p>
-        <p style={{ marginTop: 18 }}><button type="button" className="lf-btn" onClick={again}>Submit another response</button></p></main><Foot /></div>);
+        <p>{info.thanks || `Your response has been received. Our team at ${(info.company && info.company.name) || COMPANY} will contact you shortly.`}</p>
+        <p style={{ marginTop: 18 }}><button type="button" className="lf-btn" onClick={again}>Submit another response</button></p></main><Foot company={info.company} /></div>);
 
   const renderField = f => {
     const val = v[f.id];
@@ -190,7 +199,7 @@ export default function BuilderForm({ token, info, preview = false }) {
       </>);
     return preview
       ? <div className="lf-page lf-prev" ref={top}><main>{content}</main></div>
-      : <div className="lf-page" ref={top}><Head /><main>{content}</main><Foot /></div>;
+      : <div className="lf-page" ref={top}><Head company={info.company} /><main>{content}</main><Foot company={info.company} /></div>;
   };
   if (page === 'others' && otherFields.length) return othersPage();
 
@@ -218,5 +227,5 @@ export default function BuilderForm({ token, info, preview = false }) {
 
   return preview
     ? <div className="lf-page lf-prev" ref={top}><main>{body}</main></div>
-    : <div className="lf-page" ref={top}><Head /><main>{body}</main><Foot /></div>;
+    : <div className="lf-page" ref={top}><Head company={info.company} /><main>{body}</main><Foot company={info.company} /></div>;
 }

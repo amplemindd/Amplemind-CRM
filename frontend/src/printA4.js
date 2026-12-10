@@ -1,4 +1,4 @@
-import { brand, palette, paint } from './company';
+import { brand, palette, paint, quoteTerm } from './company';
 import { HR_SIGS } from './hrSign';
 import { calcQuote, itemsOf } from './quote';
 import { fmtDate, fmtMonth, inr } from './utils';
@@ -198,9 +198,9 @@ export const quotationDoc = (q, b) => {
   const terms = String(q.terms || '').split('\n').map(s => s.trim()).filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('');
   const body = `<div class="wrap">
     ${topHtml(b, 'q')}
-    <div class="ttl"><h1>QUOTATION</h1>
-      <div class="m">Quotation no: <b>${esc(q.no || 'DRAFT')}</b><br>Date: <b>${esc(fmtDate(q.qdate))}</b><br>Valid till: <b>${esc(fmtDate(q.valid_till))}</b></div></div>
-    <div class="cl"><div class="k">Quotation for</div><b>${esc(q.client)}</b>${q.contact ? `<br>${esc(q.contact)}` : ''}${q.client_address ? `<br>${nl(q.client_address)}` : ''}${q.client_phone ? `<br>Phone: ${esc(q.client_phone)}` : ''}${q.client_gst ? `<br>GSTIN: ${esc(q.client_gst)}` : ''}</div>
+    <div class="ttl"><h1${quoteTerm().quote.length > 14 ? ' style="font-size:21px;letter-spacing:1.6px"' : ''}>${esc(quoteTerm().quote.toUpperCase())}</h1>
+      <div class="m">${esc(quoteTerm().quote)} no: <b>${esc(q.no || 'DRAFT')}</b><br>Date: <b>${esc(fmtDate(q.qdate))}</b><br>Valid till: <b>${esc(fmtDate(q.valid_till))}</b></div></div>
+    <div class="cl"><div class="k">${esc(quoteTerm().quote)} for</div><b>${esc(q.client)}</b>${q.contact ? `<br>${esc(q.contact)}` : ''}${q.client_address ? `<br>${nl(q.client_address)}` : ''}${q.client_phone ? `<br>Phone: ${esc(q.client_phone)}` : ''}${q.client_gst ? `<br>GSTIN: ${esc(q.client_gst)}` : ''}</div>
     <table class="it"><colgroup><col style="width:9mm"><col><col style="width:14mm"><col style="width:26mm"><col style="width:18mm"><col style="width:28mm"></colgroup><thead><tr><th>#</th><th>Item and description</th><th class="r">Qty</th><th class="r">Rate</th><th class="c">Disc.</th><th class="r">Amount</th></tr></thead><tbody>${rows}</tbody></table>
     <table class="tt"><tbody>
       <tr><td>Subtotal</td><td class="r">${inr(c.subtotal)}</td></tr>
@@ -220,7 +220,7 @@ export const quotationDoc = (q, b) => {
 // opts.preview = print dialog ke bina sirf dikhao; opts.brand = abhi save na hui branding (Settings preview)
 export const printQuotation = (q, opts = {}) => {
   const d = quotationDoc(q, brand(opts.brand));
-  printA4(d.html, `${q.no || 'Quotation'} - ${q.client || ''}`.trim(), d.css, opts);
+  printA4(d.html, `${q.no || quoteTerm().quote} - ${q.client || ''}`.trim(), d.css, opts);
 };
 
 // ---------- Payment receipt ----------

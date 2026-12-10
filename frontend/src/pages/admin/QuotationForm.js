@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
+import { useAuth } from '../../components/AuthContext';
 import Icon from '../../components/Icon';
 import PageHead from '../../components/PageHead';
 import { useUI } from '../../components/UI';
 import { COMPANY } from '../../config';
 import { printQuotation } from '../../printA4';
+import { lc, termsOf } from '../../industry';
 import { DEFAULT_TERMS, blankItem, calcQuote, itemsOf } from '../../quote';
 import { addDays, fmtDate, inr, today, wa } from '../../utils';
 
@@ -18,6 +20,8 @@ export default function QuotationForm() {
   const { id } = useParams();
   const nav = useNavigate();
   const ui = useUI();
+  const { crm } = useAuth();
+  const T = termsOf(crm), Q = T.quote, ql = lc(T.quote), I = lc(T.item), Is = lc(T.items); // Quotation / Enquiry Quotation, Product / Course ...
   const [q, setQ] = useState(id ? null : empty());
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
@@ -28,7 +32,7 @@ export default function QuotationForm() {
     Promise.all([api('GET', 'customers'), api('GET', 'products')]).then(([c, p]) => { setCustomers(c); setProducts(p); }).catch(e => ui.toast(e.message, 'err'));
     if (id) api('GET', 'quotations').then(list => {
       const r = list.find(x => String(x.id) === String(id));
-      if (!r) { ui.toast('Quotation not found', 'err'); return nav('/admin/quotations', { replace: true }); }
+      if (!r) { ui.toast(`${Q} not found`, 'err'); return nav('/admin/quotations', { replace: true }); }
       setQ({ ...empty(), ...r, customer_id: r.customer_id || '', items: itemsOf(r), gst_on: r.gst_on === null ? false : Number(r.gst_on) === 1,
         gst_rate: r.gst_rate ?? 18, discount_pct: r.discount_pct ?? 0, terms: r.terms ?? DEFAULT_TERMS, notes: r.notes || '', client_address: r.client_address || '' });
     }).catch(e => ui.toast(e.message, 'err'));
@@ -75,7 +79,7 @@ export default function QuotationForm() {
         setQ(cur);
         nav('/admin/quotations/' + nid, { replace: true });
       }
-      if (!quiet) ui.toast('Quotation saved');
+      if (!quiet) ui.toast(`${Q} saved`);
       setSaving(false);
       return { ...cur, total: calc.total };
     } catch (er) { ui.toast(er.message, 'err'); setSaving(false); return null; }
@@ -90,12 +94,12 @@ export default function QuotationForm() {
     const s = await save(true); if (!s) return;
     if (!s.client_phone) return ui.toast('Add the client phone number to send on WhatsApp', 'err');
     const lines = calc.lines.map((l, i) => `${i + 1}. ${l.name}${l.qty > 1 ? ' x' + l.qty : ''} - ${inr(l.amount)}`).join('\n');
-    wa(s.client_phone, `Hello ${s.contact || s.client},\n\nQuotation ${s.no} from ${COMPANY}\n\n${lines}\n\nTotal: ${inr(calc.total)}${q.gst_on ? ` (incl. GST ${q.gst_rate}%)` : ' (GST extra)'}\nValid till: ${fmtDate(s.valid_till)}\n\nPlease reply to confirm. Thank you!`);
+    wa(s.client_phone, `Hello ${s.contact || s.client},\n\n${Q} ${s.no} from ${crm.name || COMPANY}\n\n${lines}\n\nTotal: ${inr(calc.total)}${q.gst_on ? ` (incl. GST ${q.gst_rate}%)` : ' (GST extra)'}\nValid till: ${fmtDate(s.valid_till)}\n\nPlease reply to confirm. Thank you!`);
   };
 
   return (
     <>
-      <PageHead title={q.id ? `Quotation ${q.no}` : 'New quotation'} desc="Pick a customer, add products, set discount and GST. Then save, print or send it on WhatsApp.">
+      <PageHead title={q.id ? `${Q} ${q.no}` : `New ${ql}`} desc={`Pick a ${crm.general ? 'customer' : lc(T.lead)}, add ${Is}, set discount and GST. Then save, print or send it on WhatsApp.`}>
         <button className="btn" onClick={() => nav('/admin/quotations')}><Icon name="back" />Back to list</button>
       </PageHead>
 
@@ -120,14 +124,14 @@ export default function QuotationForm() {
           <div className={'card qcard ' + (errs.items ? 'e' : '')}>
             <div className="qhead"><h3>Items</h3>
               <div className="row-gap">
-                <select className="sel" aria-label="Add a product" value="" onChange={e => { const p = products.find(x => String(x.id) === e.target.value); if (p) addItem(fromProduct(p)); }}>
-                  <option value="">+ Add product…</option>{products.map(p => <option key={p.id} value={p.id}>{p.name}{p.price ? ' – ' + inr(p.price) : ''}</option>)}</select>
+                <select className="sel" aria-label={`Add a ${I}`} value="" onChange={e => { const p = products.find(x => String(x.id) === e.target.value); if (p) addItem(fromProduct(p)); }}>
+                  <option value="">{`+ Add ${I}…`}</option>{products.map(p => <option key={p.id} value={p.id}>{p.name}{p.price ? ' – ' + inr(p.price) : ''}</option>)}</select>
                 <button className="btn sm" onClick={() => addItem()}><Icon name="plus" />Add item</button>
               </div>
             </div>
             <datalist id="prod-list">{products.map(p => <option key={p.id} value={p.name} />)}</datalist>
             <div className="qitems">
-              <div className="qrow qlabels"><span>Item (pick from products or type)</span><span>Description</span><span>Qty</span><span>Rate (₹)</span><span>Disc. %</span><span className="r">Amount</span><span /></div>
+              <div className="qrow qlabels"><span>{`Item (pick from ${Is} or type)`}</span><span>Description</span><span>Qty</span><span>Rate (₹)</span><span>Disc. %</span><span className="r">Amount</span><span /></div>
               {q.items.map((it, i) => {
                 const amt = (Number(it.qty) || 1) * (Number(it.rate) || 0) * (1 - (Number(it.disc) || 0) / 100);
                 return (
@@ -172,7 +176,7 @@ export default function QuotationForm() {
             </div>
           </div>
           <div className="qbtns">
-            <button className="btn primary lg" disabled={saving} onClick={() => save()}>{saving ? 'Saving…' : 'Save quotation'}</button>
+            <button className="btn primary lg" disabled={saving} onClick={() => save()}>{saving ? 'Saving…' : `Save ${ql}`}</button>
             <button className="btn" onClick={() => doPrint(true)}><Icon name="download" />Save PDF</button>
             <button className="btn" onClick={() => doPrint(false)}><Icon name="print" />Print PDF</button>
             <button className="btn wa" onClick={doWhatsApp}><Icon name="chat" />Send on WhatsApp</button>

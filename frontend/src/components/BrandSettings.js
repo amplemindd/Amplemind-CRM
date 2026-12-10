@@ -5,11 +5,12 @@ import { printQuotation, printSalarySlip, quotationDoc, slipDoc } from '../print
 import { addDays, today } from '../utils';
 import BrandImage from './BrandImage';
 import Icon from './Icon';
+import { QrPanel } from './QrCard';
 import SignaturePick from './SignaturePick';
 import { useUI } from './UI';
 
 // Admin login page me: company ka apna branding. Quotation, salary slip aur offer letter ke PDF me yahi dikhta hai.
-const EMPTY = { name: '', tagline: '', phone: '', email: '', website: '', address: '', gst_no: '', logo: '', stamp: '', signature: '',
+const EMPTY = { name: '', tagline: '', phone: '', email: '', website: '', address: '', gst_no: '', logo: '', stamp: '', signature: '', qr_logo: '',
   signatory_name: '', signatory_title: '', template: 'classic', color: '', dark: '', footer_note: '' };
 
 const SAMPLE_Q = {
@@ -89,7 +90,15 @@ export default function BrandSettings() {
         </div>
       </div>
 
-      <h4 style={{ margin: '22px 0 10px' }}>3. Choose a template</h4>
+      <h4 style={{ margin: '22px 0 10px' }}>3. QR code logo</h4>
+      <p className="hint" style={{ marginTop: 0 }}>The QR codes of your enquiry forms show this image in the middle. Scanning still opens the form directly. Leave it empty to use your company logo.</p>
+      <div className="fg">
+        <div><label>Logo inside the QR code</label><BrandImage id="bs_qrlogo" value={v.qr_logo} onChange={x => set('qr_logo', x)} label="Upload QR logo" maxPx={400} clearable />
+          <div className="hint">A simple square or round logo works best. Very detailed pictures are hard to see in a small QR.</div></div>
+        <div style={{ display: 'grid', justifyItems: 'start' }}><label>Preview</label><QrPanel url="https://yourcompany.com/form/sample" title="Preview" logo={v.qr_logo || b.logo} size={150} compact /></div>
+      </div>
+
+      <h4 style={{ margin: '22px 0 10px' }}>4. Choose a template</h4>
       <div className="row-gap" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
         <span className="muted">Preview with:</span>
         <button type="button" className={'btn sm' + (kind === 'q' ? ' primary' : '')} onClick={() => setKind('q')}>Quotation</button>

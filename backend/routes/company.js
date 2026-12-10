@@ -5,7 +5,7 @@ const cleanFor = require('../utils/clean');
 
 const TEMPLATES = ['classic', 'modern', 'clean', 'elegant', 'split'];
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const IMAGES = ['logo', 'stamp', 'signature'];
+const IMAGES = ['logo', 'stamp', 'signature', 'qr_logo'];
 const SHORT = { name: 120, tagline: 120, phone: 40, email: 120, website: 120, gst_no: 40, signatory_name: 100, signatory_title: 100, footer_note: 160, address: 400 };
 
 const row = async () => (await db.pool.query('SELECT * FROM company_profile ORDER BY id ASC LIMIT 1'))[0][0] || null;

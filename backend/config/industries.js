@@ -199,6 +199,160 @@ ind('ngo', 'Local Services', '🤝', 'NGO Management CRM', ['Donor / Volunteer',
   ['Education Support', 'Food Distribution', 'Health Camp', 'Women Empowerment', 'Tree Plantation', 'Disaster Relief', 'Volunteering'],
   [S('I want to', ['Donate', 'Volunteer', 'Partner / CSR', 'Know more']), N('Donation amount (₹)', 'value'), T('Organisation (if CSR / partner)'), SLOT()]);
 
+
+// =====================================================================================================================
+// Har business ke hisaab se: Quotation ka naam, Payments ke naam + plan, Item (Course / Treatment ...) ke extra fields,
+// aur Enquiry form ke sawal. Jo business yahan nahi likha, usse apne group ka default milta hai.
+// =====================================================================================================================
+const Q = (one, many) => [one, many || one + 's'];
+const GROUP_QUOTE = {
+  Education: Q('Enquiry Quotation'), Healthcare: Q('Treatment Estimate'), 'Beauty & Fitness': Q('Service Quotation'), 'Property & Construction': Q('Project Quotation'),
+  'Retail & Trade': Q('Price Quotation'), 'Travel & Hospitality': Q('Booking Quotation'), 'Finance & Legal': Q('Proposal'), 'Tech & Marketing': Q('Project Quotation'), 'Local Services': Q('Service Estimate'),
+};
+const QUOTE = {
+  diagnostic: Q('Test Quotation'), gym: Q('Membership Quotation'), 'real-estate': Q('Property Quotation'), construction: Q('Work Estimate'), interior: Q('Design Quotation'),
+  architecture: Q('Design Proposal'), 'property-mgmt': Q('Service Quotation'), wholesale: Q('Bulk Quotation'), jewellery: Q('Jewellery Estimate'), restaurant: Q('Booking Estimate'),
+  'car-rental': Q('Trip Quotation'), event: Q('Event Quotation'), photography: Q('Shoot Quotation'), travel: Q('Package Quotation'), insurance: Q('Policy Quotation'),
+  finance: Q('Loan Proposal'), legal: Q('Fee Proposal'), consultancy: Q('Service Proposal'), recruitment: Q('Hiring Proposal'), ngo: Q('Donation Proposal'),
+  'hr-mgmt': Q('Service Quotation'), 'digital-marketing': Q('Marketing Proposal'), advertising: Q('Campaign Quotation'), software: Q('Project Quotation'),
+};
+
+// Payments: page ka naam, button, "kiske liye" ke naam aur payment plan ke options
+const PAY = {
+  Education: { title: 'Fees & installments', history: 'Fee payment history', add: 'Add fee plan', noun: 'fee plan', client: 'Student', forWhat: 'Course', total: 'Total course fees ₹',
+    plan: 'Fee plan', plans: ['Full payment (one time)', '2 installments', '3 installments', 'Monthly installments', 'Custom plan'],
+    desc: 'Track student fees and installments. Auto reminders tell you when an installment is due.' },
+  Healthcare: { title: 'Bills & payments', history: 'Payment history', add: 'Add bill', noun: 'bill', client: 'Patient', forWhat: 'Treatment / service', total: 'Total bill ₹',
+    plan: 'Payment plan', plans: ['Full payment', 'Part payment', 'Treatment-wise installments', 'Insurance + patient share'], desc: 'Track patient bills and part payments. Auto reminders tell you when a payment is due.' },
+  'Beauty & Fitness': { title: 'Fees & packages', history: 'Payment history', add: 'Add payment plan', noun: 'payment plan', client: 'Client', forWhat: 'Package / service', total: 'Total amount ₹',
+    plan: 'Payment plan', plans: ['Pay per visit', 'Full package payment', 'Monthly payment', 'Installments'], desc: 'Track package payments and installments. Auto reminders tell you when a payment is due.' },
+  'Property & Construction': { title: 'Payment schedule', history: 'Payment history', add: 'Add payment schedule', noun: 'payment schedule', client: 'Client', forWhat: 'Property / project', total: 'Total amount ₹',
+    plan: 'Payment plan', plans: ['Booking amount + installments', 'Construction-linked plan', 'Full payment', 'Custom schedule'], desc: 'Track booking amounts, stage-wise payments and balances. Auto reminders tell you when a payment is due.' },
+  'Retail & Trade': { title: 'Payments', history: 'Payment history', add: 'Add payment plan', noun: 'payment plan', client: 'Customer', forWhat: 'Order / items', total: 'Total amount ₹',
+    plan: 'Payment plan', plans: ['Full payment', 'Advance + balance', 'Installments / EMI', 'Credit (pay later)'], desc: 'Track customer payments, advances and credit. Auto reminders tell you when a payment is due.' },
+  'Travel & Hospitality': { title: 'Bookings & payments', history: 'Payment history', add: 'Add payment plan', noun: 'payment plan', client: 'Guest / traveller', forWhat: 'Package / booking', total: 'Total booking amount ₹',
+    plan: 'Payment plan', plans: ['Full payment', 'Advance + balance', 'Installments'], desc: 'Track booking advances and balance payments. Auto reminders tell you when a payment is due.' },
+  'Finance & Legal': { title: 'Fees & payments', history: 'Payment history', add: 'Add payment plan', noun: 'payment plan', client: 'Client', forWhat: 'Service / policy', total: 'Total amount ₹',
+    plan: 'Payment plan', plans: ['One time', 'Monthly', 'Quarterly', 'Yearly'], desc: 'Track fees, premiums and instalments. Auto reminders tell you when a payment is due.' },
+  'Tech & Marketing': { title: 'Project payments', history: 'Payment history', add: 'Add payment plan', noun: 'payment plan', client: 'Client', forWhat: 'Project / service', total: 'Total project value ₹',
+    plan: 'Payment plan', plans: ['50% advance + 50% on delivery', 'Milestone based', 'Monthly retainer', 'Full payment'], desc: 'Track project payments, milestones and retainers. Auto reminders tell you when a payment is due.' },
+  'Local Services': { title: 'Payments', history: 'Payment history', add: 'Add payment plan', noun: 'payment plan', client: 'Customer', forWhat: 'Service', total: 'Total amount ₹',
+    plan: 'Payment plan', plans: ['Pay after service', 'Advance + balance', 'Full payment'], desc: 'Track service payments and advances. Auto reminders tell you when a payment is due.' },
+};
+const PAY_OVERRIDE = {
+  school: { title: 'School fees', history: 'Fee payment history', forWhat: 'Class', plans: ['Annual fees (one time)', 'Term-wise (3 terms)', 'Quarterly', 'Monthly'] },
+  college: { title: 'College fees', history: 'Fee payment history', forWhat: 'Course', plans: ['Full year fees', 'Semester-wise', 'Monthly installments', 'Scholarship + balance'] },
+  coaching: { forWhat: 'Batch', plans: ['Full payment (one time)', 'Half-yearly', 'Quarterly', 'Monthly'] },
+  gym: { title: 'Membership fees', history: 'Fee payment history', add: 'Add membership payment', noun: 'membership payment', client: 'Member', forWhat: 'Membership plan', plans: ['Full payment', 'Monthly payment', 'Quarterly payment', 'Installments'] },
+  hospital: { title: 'Patient bills', forWhat: 'Department / treatment' },
+  diagnostic: { forWhat: 'Test / package' },
+  'real-estate': { forWhat: 'Property', plans: ['Booking amount + installments', 'Loan linked plan', 'Full payment', 'Rent (monthly)'] },
+  hotel: { forWhat: 'Room / event', client: 'Guest' },
+  insurance: { forWhat: 'Policy', plans: ['Yearly premium', 'Half-yearly', 'Quarterly', 'Monthly', 'Single premium'] },
+  finance: { forWhat: 'Loan / plan', plans: ['Monthly EMI', 'Quarterly', 'Yearly', 'One time'] },
+  ngo: { title: 'Donations', history: 'Donation history', add: 'Add donation', noun: 'donation', client: 'Donor', forWhat: 'Cause', total: 'Total pledge ₹', plans: ['One time', 'Monthly donation', 'Yearly donation'], desc: 'Track donations and pledges. Auto reminders tell you when a donation is due.' },
+};
+const PAY_GENERAL = { title: 'Payments', history: 'Payment history', add: 'Add payment plan', noun: 'payment plan', client: 'Client', forWhat: 'For (e.g. Website)', total: 'Total ₹',
+  plan: 'Payment plan', plans: ['Full payment', 'Advance + balance', 'Installments', 'Custom plan'], desc: 'Track customer payments and instalments. Auto reminders tell you when an instalment is due.' };
+
+// Item (Course / Treatment / Room ...) ke extra fields. Ye products table ke f1..f6 columns me jaate hain.
+// code = "SKU / code" ka naam, fees = price ka naam, status = status ka naam + options, noStock = stock ka box nahi dikhega
+const T_ = (label, hint) => ({ label, type: 'text', hint });
+const S_ = (label, options) => ({ label, type: 'select', options });
+const ITEM = {
+  Education: { code: 'Course code', fees: 'Course fees (₹)', statusLabel: 'Course status', statuses: ['Active', 'Upcoming', 'Inactive'], noStock: true,
+    extra: [T_('Duration', 'e.g. 3 months'), S_('Mode', ['Classroom', 'Online', 'Hybrid']), T_('Technology', 'e.g. HTML, CSS, JavaScript'), T_('Trainer')] },
+  Healthcare: { code: 'Code', fees: 'Charges (₹)', statusLabel: 'Status', statuses: ['Active', 'Inactive'], noStock: true,
+    extra: [T_('Doctor / specialist'), T_('Duration / time', 'e.g. 30 minutes'), T_('Available days', 'e.g. Mon - Sat')] },
+  'Beauty & Fitness': { code: 'Code', fees: 'Price (₹)', statusLabel: 'Status', statuses: ['Active', 'Inactive'], noStock: true,
+    extra: [T_('Duration', 'e.g. 45 minutes'), T_('Staff / trainer'), T_('Validity', 'e.g. 3 months')] },
+  'Property & Construction': { code: 'Code', fees: 'Price / charges (₹)', statusLabel: 'Availability', statuses: ['Available', 'Booked', 'Sold', 'Inactive'], noStock: true,
+    extra: [T_('Location'), T_('Size / area', 'e.g. 1200 sq ft'), T_('Possession / delivery time')] },
+  'Retail & Trade': { code: 'SKU / code', fees: 'Price (₹)', statusLabel: 'Status', statuses: ['Active', 'Inactive'], noStock: false,
+    extra: [T_('Brand'), T_('Unit', 'e.g. pcs, kg, box'), T_('GST %')] },
+  'Travel & Hospitality': { code: 'Code', fees: 'Price per person (₹)', statusLabel: 'Status', statuses: ['Active', 'Inactive'], noStock: true,
+    extra: [T_('Duration', 'e.g. 4 days / 3 nights'), T_('Destination / location'), T_('Inclusions', 'e.g. Hotel, meals, transport')] },
+  'Finance & Legal': { code: 'Code', fees: 'Fees / premium (₹)', statusLabel: 'Status', statuses: ['Active', 'Inactive'], noStock: true,
+    extra: [T_('Tenure / duration'), T_('Eligibility'), T_('Documents required')] },
+  'Tech & Marketing': { code: 'Code', fees: 'Price (₹)', statusLabel: 'Status', statuses: ['Active', 'Inactive'], noStock: true,
+    extra: [T_('Delivery time', 'e.g. 2 weeks'), T_('Technology / platform'), T_('Support / maintenance')] },
+  'Local Services': { code: 'Code', fees: 'Charges (₹)', statusLabel: 'Status', statuses: ['Active', 'Inactive'], noStock: true,
+    extra: [T_('Duration / turnaround'), T_('Staff / technician'), T_('Service area')] },
+};
+const ITEM_OVERRIDE = {
+  school: { code: 'Class code', fees: 'Annual fees (₹)', extra: [S_('Medium', ['English', 'Hindi', 'Marathi', 'Semi-English']), T_('Seats'), T_('Class teacher'), T_('Timings')] },
+  college: { code: 'Course code', fees: 'Annual fees (₹)', extra: [T_('Duration', 'e.g. 3 years'), T_('Seats'), T_('Eligibility'), T_('Affiliation / university')] },
+  coaching: { code: 'Batch code', fees: 'Batch fees (₹)', extra: [T_('Duration', 'e.g. 6 months'), T_('Batch timing'), T_('Faculty'), T_('Seats')] },
+  gym: { code: 'Plan code', fees: 'Membership fees (₹)', extra: [T_('Duration', 'e.g. 3 months'), T_('Trainer'), T_('Facilities included')] },
+  hotel: { fees: 'Price per night (₹)', extra: [T_('Capacity', 'e.g. 3 guests'), T_('Amenities'), T_('Room size')] },
+  'real-estate': { fees: 'Price (₹)', extra: [T_('Location'), T_('Size / area', 'e.g. 1200 sq ft'), T_('Possession / availability'), T_('Facilities')] },
+  hospital: { fees: 'Consultation / charges (₹)' }, diagnostic: { fees: 'Test price (₹)', extra: [T_('Report time', 'e.g. same day'), T_('Sample type'), T_('Fasting needed?')] },
+  restaurant: { fees: 'Price (₹)' }, 'car-rental': { fees: 'Rate (₹)', extra: [T_('Seats'), T_('Fuel type'), T_('Rate per km / per day')] },
+  ecommerce: { noStock: false }, wholesale: { noStock: false }, manufacturing: { noStock: false }, agriculture: { noStock: false, extra: [T_('Brand'), T_('Unit', 'e.g. kg, bag'), T_('Season')] },
+  'import-export': { noStock: false }, furniture: { noStock: false }, electronics: { noStock: false }, 'mobile-shop': { noStock: false }, jewellery: { noStock: false },
+};
+const itemSpec = i => {
+  if (i.general) return null;
+  const base = ITEM[i.group] || ITEM['Local Services'], o = ITEM_OVERRIDE[i.key] || {};
+  return { code: o.code || base.code, fees: o.fees || base.fees, statusLabel: o.statusLabel || base.statusLabel, statuses: o.statuses || base.statuses,
+    noStock: o.noStock !== undefined ? o.noStock : base.noStock,
+    extra: (o.extra || base.extra).slice(0, 6).map((x, n) => ({ key: 'f' + (n + 1), ...x })) };
+};
+const payInfo = i => (i.general ? PAY_GENERAL : { ...(PAY[i.group] || PAY['Local Services']), ...(PAY_OVERRIDE[i.key] || {}) });
+const quoteInfo = i => (i.general ? Q('Quotation') : QUOTE[i.key] || GROUP_QUOTE[i.group] || Q('Quotation'));
+
+// ---------- Enquiry form (link wala form + "Add" wala form dono yahi sawal use karte hain) ----------
+// Ek sawal: { id, type, label, help, required, options, map }.  map = lead ke kis column me jawab jaye.
+// Jin sawalo ka column nahi hai unhe ex1..ex12 (custom columns) me save karte hain, taaki Add form me bhi dikhe aur edit ho sake.
+// product ka sawal (map 'product') ke options Products / Courses page se aate hain.
+const sec = (id, label, help) => ({ id: 's_' + id, type: 'section', label, help: help || '', required: false, options: [], map: '' });
+const qn = (map, type, label, x = {}) => ({ id: 'f_' + map, type, label, help: '', required: false, options: [], map, ...x });
+const HOW = ['Google search', 'Instagram', 'Facebook', 'YouTube', 'WhatsApp', 'Friend / relative', 'Walk-in', 'Banner / poster', 'Newspaper / pamphlet', 'Other'];
+const years = () => { const y = new Date().getFullYear(); return Array.from({ length: 19 }, (_, n) => String(y + 3 - n)); };
+
+// IT Training Institute: aapka bataya hua Enquiry Form (12 sawal)
+const itSpec = () => [
+  sec('personal', 'Personal details', 'We will use these details to contact you.'),
+  qn('business', 'text', 'Full name', { required: true, help: 'Example: Rahul Sharma' }),
+  qn('phone', 'phone', 'Mobile number', { required: true, help: 'We will call or WhatsApp you on this number.' }),
+  qn('email', 'email', 'Email'),
+  qn('ex1', 'select', 'Gender', { options: ['Male', 'Female', 'Other'] }),
+  qn('address', 'textarea', 'Address'),
+  sec('education', 'Education details'),
+  qn('ex2', 'select', 'Qualification', { options: ['10th', '12th', 'Diploma', 'Graduate', 'Post graduate', 'Other'] }),
+  qn('ex3', 'text', 'College / school', { help: 'Name of your college or school' }),
+  qn('ex4', 'select', 'Passing year', { options: years() }),
+  qn('ex5', 'select', 'Current status', { options: ['Student', 'Working professional', 'Job seeker', 'Other'] }),
+  sec('course', 'Course details'),
+  qn('product', 'select', 'Interested course', { required: true }),
+  qn('ex6', 'date', 'Expected joining date'),
+  qn('lead_source', 'select', 'How did you know about us?', { options: HOW }),
+];
+const SPEC = { 'it-training': itSpec };
+
+const enquiryFields = i => {
+  if (i.general) return null;
+  if (SPEC[i.key]) return SPEC[i.key]();
+  let ex = 0;
+  const out = [
+    sec('you', 'Your details', 'We will use these details to contact you.'),
+    qn('business', 'text', i.who, { required: true }),
+    ...(i.contact ? [qn('contact', 'text', i.contact)] : []),
+    qn('phone', 'phone', 'Phone number', { required: true, help: 'We will call or WhatsApp you on this number. Example: 98765 43210' }),
+    qn('city', 'text', 'City', { help: 'Example: Nashik' }),
+    qn('email', 'email', 'Email', { help: 'Optional' }),
+    qn('product', 'select', i.item[0], { required: true }),
+  ];
+  if (i.extras.length) out.push(sec('more', 'A few more details'));
+  i.extras.forEach((e, n) => {
+    if (e.type === 'file') { out.push({ id: 'x' + n, type: 'file', label: e.label, help: '', required: false, options: [], map: '' }); return; }
+    let map = e.map || '';
+    if (!map && ex < 12) map = 'ex' + (++ex);
+    out.push(map ? qn(map, e.type, e.label, { options: e.options || [] }) : { id: 'x' + n, type: e.type, label: e.label, help: '', required: false, options: e.options || [], map: '' });
+  });
+  return out;
+};
+
 const ALL = [GENERAL, ...list];
 const byKey = Object.fromEntries(ALL.map(i => [i.key, i]));
 
@@ -214,7 +368,10 @@ const crmInfo = key => {
   const i = get(key);
   return {
     industry: i.key, label: i.name, emoji: i.emoji, general: !!i.general,
-    terms: { lead: i.lead[0], leads: i.lead[1], item: i.item[0], items: i.item[1], who: i.who, contact: i.contact },
+    terms: { lead: i.lead[0], leads: i.lead[1], item: i.item[0], items: i.item[1], who: i.who, contact: i.contact, quote: quoteInfo(i)[0], quotes: quoteInfo(i)[1] },
+    pay: payInfo(i),            // Payments page ke naam + payment plan
+    itemSpec: itemSpec(i),      // Course / Treatment ... ke extra fields (null = purana Products page)
+    enquiry: enquiryFields(i),  // Enquiry form + Add form ke sawal (null = purana 7 sawal wala form)
     form: {
       title: i.general ? 'Business enquiry form' : `${i.lead[0]} enquiry form`,
       intro: i.general ? 'Please share a few details about your business and what you need. Our team will contact you shortly.'

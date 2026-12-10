@@ -10,11 +10,33 @@ import { COMPANY } from '../../config';
 const SOURCES = ['Referral', 'Meta campaign', 'Google', 'Website', 'Walk-in', 'Cold call', 'Form link', 'Other'];
 const monthKey = () => new Date().toISOString().slice(0, 7);
 
+
+// ---------- Enquiry form ke sawal (crm.enquiry) se Add form + detail banana ----------
+// Link wala form aur "Add" wala form ek hi sawal use karte hain, isliye dono me same fields milte hain.
+const TYPE = { text: 'text', phone: 'text', email: 'text', textarea: 'textarea', number: 'number', date: 'date', checkbox: 'text', radio: 'select', select: 'select' };
+const uniq = a => Array.from(new Set(a));
+const specFields = spec => {
+  const out = []; let section = '';
+  spec.forEach(q => {
+    if (q.type === 'section') { section = q.label; return; }
+    if (q.type === 'file' || !q.map) return;
+    const o = section ? { section } : {};
+    section = '';
+    if (q.map === 'product') out.push(F('product', q.label, 'ref', { src: 'products', ...o }));
+    else if (q.map === 'lead_source') out.push(F('lead_source', q.label, 'select', { opts: uniq([...(q.options || []), ...SOURCES]), ...o }));
+    else {
+      const type = TYPE[q.type] || 'text';
+      out.push(F(q.map, q.label, type, type === 'select' ? { opts: q.options || [], ...o } : o));
+    }
+  });
+  return out;
+};
+
 // Screen ke naam is CRM ke business ke hisaab se badalte hain (Student / Patient / Guest ...). General CRM me purane naam hi rehte hain.
 const makeConfig = crm => {
   const t = crm.terms, g = crm.general, L = lc(t.lead), Ls = lc(t.leads);
   const st = stageInfo(crm), STAGES = st.all; // pipeline stages is business ke hisaab se
-  return {
+  const base = {
     noun: g ? 'lead' : L, primary: 'business', secondary: r => r.contact, badges: ['stage', 'temperature'], required: ['business'],
     title: g ? 'Customers & leads' : `${t.leads} & enquiries`,
     desc: g ? 'Manage prospects, track conversations and grow customer relationships.' : `Manage ${Ls}, track conversations and follow-ups, and turn enquiries into admissions, bookings and sales.`,
@@ -45,6 +67,29 @@ const makeConfig = crm => {
     render: { phone: r => <div className="prim"><span>{r.phone || '—'}</span>{r.city && <small className="only-narrow">{r.city}</small>}</div> },
     actions: r => [['WhatsApp', () => wa(r.whatsapp || r.phone, `Hi ${r.contact || r.business || ''}, this is ${crm.name || COMPANY}. `)]],
     detailExtra: r => <LeadDocs row={r} />,
+  };
+  if (g || !crm.enquiry) return base;
+
+  // ---------- Business ke hisaab se enquiry fields ----------
+  const sf = specFields(crm.enquiry), have = new Set(sf.map(f => f.name));
+  const internal = [
+    F('stage', 'Stage', 'select', { opts: STAGES, def: () => st.first, section: 'Follow-up & status' }),
+    F('temperature', 'Temperature', 'select', { opts: ['Hot', 'Warm', 'Cold'] }),
+    ...(have.has('lead_source') ? [] : [F('lead_source', 'Lead source', 'select', { opts: SOURCES })]),
+    ...(have.has('referred_by') ? [] : [F('referred_by', 'Referred by', 'text', { hint: 'If the lead came by a referral, who referred them?' })]),
+    F('value', 'Expected value ₹', 'money'), F('due', 'Amount due ₹', 'money'), F('followup_date', 'Next follow-up', 'date'), F('renewal_date', 'Renewal date', 'date'), F('notes', 'Notes', 'textarea'),
+  ];
+  const labels = { ...base.labels, ...Object.fromEntries(sf.map(f => [f.name, f.label])) };
+  const hasCity = have.has('city');
+  const srcOpts = (sf.find(f => f.name === 'lead_source') || {}).opts || SOURCES;
+  return {
+    ...base,
+    filters: [{ field: 'temperature', label: 'Temperature', opts: ['Hot', 'Warm', 'Cold'] }, { field: 'lead_source', label: 'Source', opts: srcOpts }, { field: 'product', label: labels.product || t.item }, ...(hasCity ? [{ field: 'city', label: 'City' }] : [])],
+    fields: [...sf, ...internal],
+    cols: ['business', 'phone', ...(hasCity ? ['city'] : []), 'product', 'stage', 'temperature', 'value', 'followup_date'],
+    detailFields: [...sf.map(f => f.name).filter(k => k !== 'business'), ...internal.map(f => f.name).filter(k => k !== 'stage' && !have.has(k))],
+    labels,
+    render: { phone: r => <div className="prim"><span>{r.phone || '—'}</span>{r.city && <small className="only-narrow">{r.city}</small>}</div> },
   };
 };
 
