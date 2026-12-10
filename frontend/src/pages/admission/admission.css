@@ -1,12 +1,12 @@
-.ad-page{min-height:100vh;background:#eef1ee;padding:16px}.ad-sheet{max-width:760px;margin:0 auto;background:#fff;color:#222;border-radius:12px;padding:24px}
-.ad-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#333a40;color:#fff;border-bottom:6px solid #3f9b46;border-radius:8px;padding:14px 18px}.ad-head b{font-size:26px}.ad-head span{font-size:12px;text-align:right}
-.ad-sheet h1{text-align:center;font-size:24px}.ad-sheet h2{font-size:16px;border-bottom:2px solid #3f9b46;padding-bottom:4px;margin-top:22px}
-.ad-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.ad-grid label{display:grid;gap:4px;font-size:13px;font-weight:600}
-.ad-grid input,.ad-grid select,.ad-link input{font:inherit;font-size:16px;padding:10px;border:1px solid #ccd2cc;border-radius:8px;width:100%;box-sizing:border-box;background:#fff}
-.ad-terms{max-height:260px;overflow:auto;border:1px solid #ccd2cc;border-radius:8px;padding:0 16px;font-size:13px}
-.ad-check{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-weight:600}.ad-check input{width:20px;height:20px;flex:none}
-.ad-btn{display:inline-block;background:#2f7d36;color:#fff;border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}.ad-btn:disabled{opacity:.45;cursor:not-allowed}.ad-err{color:#a8271b}
-.ad-link,.ad-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.ad-link input{flex:1;min-width:220px;width:auto}
-.ad-tw{overflow-x:auto}.ad-list table{width:100%;border-collapse:collapse;background:#fff}.ad-list th,.ad-list td{padding:10px;border-bottom:1px solid #e3e8f1;text-align:left}
-.ad-print dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}.ad-print dt{font-size:11px;color:#666}.ad-print dd{margin:0;min-height:18px;border-bottom:1px solid #ccc}.ad-sign{margin:40px 0 0 auto;width:200px;border-top:1px solid #333;text-align:center}
-@media print{body *{visibility:hidden}.ad-print,.ad-print *{visibility:visible}.ad-print{position:absolute;left:0;top:0;width:100%}.ad-bar{display:none}.ad-print .ad-sheet{padding:0;font-size:12px}.ad-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}.ad-break{break-before:page}}
+.adm-page{min-height:100vh;background:#eef1ee;padding:16px}.adm-sheet{max-width:760px;margin:0 auto;background:#fff;color:#222;border-radius:12px;padding:24px}
+.adm-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#333a40;color:#fff;border-bottom:6px solid #3f9b46;border-radius:8px;padding:14px 18px}.adm-head b{font-size:26px}.adm-head span{font-size:12px;text-align:right}
+.adm-sheet h1{text-align:center;font-size:24px}.adm-sheet h2{font-size:16px;border-bottom:2px solid #3f9b46;padding-bottom:4px;margin-top:22px}
+.adm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.adm-grid label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.adm-grid input,.adm-grid select,.adm-link input{font:inherit;font-size:16px;padding:10px;border:1px solid #ccd2cc;border-radius:8px;width:100%;box-sizing:border-box;background:#fff}
+.adm-terms{max-height:260px;overflow:auto;border:1px solid #ccd2cc;border-radius:8px;padding:0 16px;font-size:13px}
+.adm-check{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-weight:600}.adm-check input{width:20px;height:20px;flex:none}
+.adm-btn{display:inline-block;background:#2f7d36;color:#fff;border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}.adm-btn:disabled{opacity:.45;cursor:not-allowed}.adm-err{color:#a8271b}
+.adm-link,.adm-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.adm-link input{flex:1;min-width:220px;width:auto}
+.adm-tw{overflow-x:auto}.adm-list table{width:100%;border-collapse:collapse;background:#fff}.adm-list th,.adm-list td{padding:10px;border-bottom:1px solid #e3e8f1;text-align:left}
+.adm-print dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}.adm-print dt{font-size:11px;color:#666}.adm-print dd{margin:0;min-height:18px;border-bottom:1px solid #ccc}.adm-sign{margin:40px 0 0 auto;width:200px;border-top:1px solid #333;text-align:center}
+@media print{body *{visibility:hidden}.adm-print,.adm-print *{visibility:visible}.adm-print{position:absolute;left:0;top:0;width:100%}.adm-bar{display:none}.adm-print .adm-sheet{padding:0;font-size:12px}.adm-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}.adm-break{break-before:page}}

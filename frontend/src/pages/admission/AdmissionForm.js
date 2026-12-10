@@ -17,16 +17,16 @@ export default function AdmissionForm() {
     return <label key={k}>{label}{req ? ' *' : ''}{list && list.length ? <select {...p}><option value="">Choose…</option>{list.map(o => <option key={o}>{o}</option>)}</select> : <input type={type === 'course' ? 'text' : type} maxLength="300" {...p} />}</label>;
   };
   return (
-    <div className="ad-page"><div className="ad-sheet">
+    <div className="adm-page"><div className="adm-sheet">
       <Head />
       <h1>Registration form</h1>
       {done ? <p role="status">Thank you, {f.fullName}. Your registration has been submitted.</p> : !courses ? <p>{err || 'Loading…'}</p> : <form onSubmit={submit}>
-        {SECTIONS.map(([title, list]) => <section key={title}><h2>{title}</h2><div className="ad-grid">{list.map(input)}</div></section>)}
+        {SECTIONS.map(([title, list]) => <section key={title}><h2>{title}</h2><div className="adm-grid">{list.map(input)}</div></section>)}
         <h2>Terms and conditions</h2>
-        <div className="ad-terms" tabIndex="0"><Terms /></div>
-        <label className="ad-check"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} />I have read and agree to the Terms and Conditions.</label>
-        {err && <p className="ad-err" role="alert">{err}</p>}
-        <button className="ad-btn" disabled={!ok || busy}>{busy ? 'Submitting…' : 'Submit registration'}</button>
+        <div className="adm-terms" tabIndex="0"><Terms /></div>
+        <label className="adm-check"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} />I have read and agree to the Terms and Conditions.</label>
+        {err && <p className="adm-err" role="alert">{err}</p>}
+        <button className="adm-btn" disabled={!ok || busy}>{busy ? 'Submitting…' : 'Submit registration'}</button>
       </form>}
     </div></div>);
 }

@@ -24,5 +24,5 @@ export const TERMS = [
   ['Dispute Resolution', 'Any disputes will be resolved under the jurisdiction of Nagpur, Maharashtra, and Indian laws will apply.'],
 ];
 
-export const Head = () => <header className="ad-head"><b>Amplemind</b><span>www.amplemind.in<br />Nandanvan, Nagpur<br />9552211561<br />contactamplemind@gmail.com</span></header>;
+export const Head = () => <header className="adm-head"><b>Amplemind</b><span>www.amplemind.in<br />Nandanvan, Nagpur<br />9552211561<br />contactamplemind@gmail.com</span></header>;
 export const Terms = () => <><p>{INTRO}</p><ol>{TERMS.map(([h, ...l]) => <li key={h}><b>{h}</b><ul>{l.map(x => <li key={x}>{x}</li>)}</ul></li>)}</ol></>;
