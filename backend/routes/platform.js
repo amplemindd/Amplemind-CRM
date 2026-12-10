@@ -156,6 +156,7 @@ router.get('/accounts/:id/backup', wrap(async (req, res) => {
     rows.forEach(r => { delete r.password_hash; delete r.password; });
     tables[n.slice(t.prefix.length)] = rows;
   }
+  tables.admissions = (await db.raw.query('SELECT * FROM admissions WHERE tenant_id=?', [t.id]).catch(() => [[]]))[0];
   res.json({ account: t, tables });
 }));
 
@@ -168,6 +169,7 @@ router.post('/accounts/:id/delete', wrap(async (req, res) => {
   try {
     await c.query('SET FOREIGN_KEY_CHECKS=0');
     for (const n of tables) await c.query(`DROP TABLE IF EXISTS \`${n}\``);
+    for (const n of ['admissions', 'admission_links']) await c.query(`DELETE FROM ${n} WHERE tenant_id=?`, [t.id]).catch(e => { if (e.code !== 'ER_NO_SUCH_TABLE') throw e; });
     await c.query('DELETE FROM platform_logins WHERE tenant_id=?', [t.id]);
     await c.query('DELETE FROM crm_tenants WHERE id=?', [t.id]);
   } finally { await c.query('SET FOREIGN_KEY_CHECKS=1'); c.release(); }

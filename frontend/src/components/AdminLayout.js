@@ -9,7 +9,7 @@ import { payOf, termsOf } from '../industry';
 const makeNav = (crm) => {
   const t = crm.terms, g = crm.general, pay = payOf(crm), qs = termsOf(crm).quotes;
   return [
-    ['Menu', [['/admin/dashboard', 'Dashboard', 'grid'], ['/admin/customers', g ? 'Customers & leads' : `${t.leads} & enquiries`, 'users'], ['/admin/lead-links', g ? 'Lead form links' : 'Enquiry form links', 'send'], ['/admin/products', t.items, 'box'],
+    ['Menu', [['/admin/dashboard', 'Dashboard', 'grid'], ['/admin/customers', g ? 'Customers & leads' : `${t.leads} & enquiries`, 'users'], ['/admin/lead-links', g ? 'Lead form links' : 'Enquiry form links', 'send'], ['/admin/products', t.items, 'box'], ...(crm.industry === 'it-training' ? [['/admin/admissions', 'Admissions', 'id']] : []),
       ['/admin/quotations', qs, 'file'], ['/admin/payments', pay.title, 'wallet', 'paymentReminders'], ['/admin/payment-history', pay.history, 'clock'],
       ['/admin/employees', 'Employees', 'id'], ['/admin/followups', 'Follow-ups', 'bell', 'followups'], ['/admin/pipeline', 'Pipeline', 'columns'],
       ['/admin/tasks', 'Tasks', 'tasks', 'tasksDone'], ['/admin/analytics', 'Analytics', 'chart'],
