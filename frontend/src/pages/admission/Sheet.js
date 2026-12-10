@@ -11,14 +11,14 @@ export default function Sheet({ c, v, back }) {
         <Head c={c} />
         <h1>Registration Form</h1>
         <p className="adm-date">Date of registration: <b>{v.date}</b></p>
-        {SECTIONS.map(([t, list]) => <section key={t}><h2>{t}</h2><dl className={t === 'Address' ? 'wide' : ''}>{list.map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{show(k, v[k])}</dd></div>)}</dl></section>)}
-        <div className="adm-signs"><span>Signature of parent / guardian</span><span>Signature of student</span></div>
+        {SECTIONS.map(([t, list]) => <section key={t} style={{ flexGrow: t === 'Address' ? list.length : Math.ceil(list.length / 2) }}><h2>{t}</h2><dl className={t === 'Address' ? 'wide' : ''}>{list.map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{show(k, v[k])}</dd></div>)}</dl></section>)}
+        <div className="adm-signs"><span>Signature of student</span></div>
       </div>
       <div className="adm-a4 adm-tc">
         <h1>Terms and Conditions</h1>
         <Terms />
         <p>Accepted online by <b>{v.fullName}</b> on {v.date}.</p>
-        <div className="adm-signs"><span /><span>Signature</span></div>
+        <div className="adm-signs"><span>Signature of student</span></div>
       </div>
     </div>);
 }

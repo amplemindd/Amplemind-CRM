@@ -52,3 +52,10 @@ body:has(.adm-print){margin:0;padding:0;background:#fff}
 }
 @media print{.adm-a4{width:210mm!important;padding:10mm 12mm!important}.adm-a4 dl:not(.wide){grid-template-columns:1fr 1fr!important}}
 @media screen and (max-width:640px){.adm-list table,.adm-list tbody,.adm-list tr{min-width:0;width:100%;box-sizing:border-box}.adm-list td{white-space:normal;min-width:0}}
+
+/* A4 poora bhare */
+.adm-a4{font-size:13.5px}.adm-a4 h1{font-size:23px;margin:5mm 0 2mm}.adm-a4 h2{font-size:14.5px}
+.adm-a4 section{display:flex;flex-direction:column}.adm-a4 section dl{flex:1;align-content:space-evenly}
+.adm-signs{justify-content:flex-end}
+.adm-tc{font-size:13.5px;line-height:1.5}.adm-tc>ol{flex:1;display:flex;flex-direction:column;justify-content:space-between;margin:3mm 0}.adm-tc ul{margin:.5mm 0 0}
+.adm-tc{font-size:12.8px;line-height:1.42}.adm-tc .adm-signs{padding-top:9mm}
