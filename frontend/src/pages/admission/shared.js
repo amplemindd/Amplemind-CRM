@@ -1,3 +1,4 @@
+import { LOGO } from '../../brand';
 import './admission.css';
 
 // [key, label, type, required]
@@ -24,5 +25,17 @@ export const TERMS = [
   ['Dispute Resolution', 'Any disputes will be resolved under the jurisdiction of Nagpur, Maharashtra, and Indian laws will apply.'],
 ];
 
-export const Head = () => <header className="adm-head"><b>Amplemind</b><span>www.amplemind.in<br />Nandanvan, Nagpur<br />9552211561<br />contactamplemind@gmail.com</span></header>;
+// Quotation jaisa header. Amplemind ki details / logo Settings me na hon to purane wale dikhte hain.
+export function Head({ c }) {
+  const own = /ample\s*mind/i.test(c.name);
+  const logo = c.logo || (own ? LOGO : '');
+  const words = c.name.toUpperCase().split(/\s+/);
+  const mark = own && words.length === 1 ? ['AMPLE', 'MIND'] : [words[0], ' ' + words.slice(1).join(' ')];
+  const lines = [c.website || (own && 'www.amplemind.in'), c.phone || (own && '9552211561'), c.email || (own && 'contactamplemind@gmail.com'), c.address || (own && 'Nandanvan, Nagpur')].filter(Boolean);
+  return (
+    <header className="adm-head">
+      <div className="adm-brand"><span>{logo ? <img src={logo} alt="" /> : c.name.charAt(0)}</span><div><b>{mark[0]}<i>{mark[1]}</i></b>{c.tagline && <small>{c.tagline}</small>}</div></div>
+      <address><strong>{c.name}</strong>{lines.map(l => <div key={l}>{l}</div>)}</address>
+    </header>);
+}
 export const Terms = () => <><p>{INTRO}</p><ol>{TERMS.map(([h, ...l]) => <li key={h}><b>{h}</b><ul>{l.map(x => <li key={x}>{x}</li>)}</ul></li>)}</ol></>;

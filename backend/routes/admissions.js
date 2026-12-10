@@ -12,6 +12,13 @@ const setup = () => ready || (ready = (async () => {
   await db.raw.query('CREATE TABLE IF NOT EXISTS admissions (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL, data TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, KEY(tenant_id))');
 })().catch(e => { ready = null; throw e; }));
 
+// Header ke liye wahi logo / details jo Settings (quotation) me hain
+const companyOf = async t => {
+  const [[c]] = await db.runAs(t, () => db.pool.query('SELECT * FROM company_profile ORDER BY id LIMIT 1'));
+  const p = c || {}, out = { name: p.name || (t.id ? t.name : 'Amplemind') };
+  ['tagline', 'logo', 'phone', 'email', 'website', 'address'].forEach(k => { out[k] = p[k] || ''; });
+  return out;
+};
 const open = express.Router(), admin = express.Router();
 const byToken = async token => {
   await setup();
@@ -24,7 +31,7 @@ const hits = new Map(); // ek IP se ghante me max 30 submit (institute ka ek hi 
 open.get('/:token', wrap(async (req, res) => {
   const t = await byToken(req.params.token);
   const [p] = await db.runAs(t, () => db.pool.query(`SELECT name FROM products WHERE COALESCE(status,'Active') <> 'Inactive' ORDER BY id`));
-  res.json({ courses: [...new Set(p.map(x => x.name).filter(Boolean))] });
+  res.json({ company: await companyOf(t), courses: [...new Set(p.map(x => x.name).filter(Boolean))] });
 }));
 open.post('/:token', wrap(async (req, res) => {
   const t = await byToken(req.params.token), b = req.body || {};
@@ -46,7 +53,7 @@ admin.get('/', wrap(async (req, res) => {
   await db.raw.query('INSERT IGNORE INTO admission_links (tenant_id,token) VALUES (?,?)', [tid, crypto.randomBytes(16).toString('hex')]);
   const [[l]] = await db.raw.query('SELECT token FROM admission_links WHERE tenant_id=?', [tid]);
   const [rows] = await db.raw.query(`SELECT id, data, DATE_FORMAT(created_at,'%d-%m-%Y') date FROM admissions WHERE tenant_id=? ORDER BY id DESC`, [tid]);
-  res.json({ token: l.token, rows: rows.map(r => ({ ...JSON.parse(r.data), id: r.id, date: r.date })) });
+  res.json({ company: await companyOf(req.tenant), token: l.token, rows: rows.map(r => ({ ...JSON.parse(r.data), id: r.id, date: r.date })) });
 }));
 admin.delete('/:id', wrap(async (req, res) => {
   await setup();

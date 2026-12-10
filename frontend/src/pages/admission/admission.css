@@ -1,5 +1,8 @@
 .adm-page{min-height:100vh;background:#eef1ee;padding:16px}.adm-sheet{max-width:760px;margin:0 auto;background:#fff;color:#222;border-radius:12px;padding:24px}
-.adm-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#333a40;color:#fff;border-bottom:6px solid #3f9b46;border-radius:8px;padding:14px 18px}.adm-head b{font-size:26px}.adm-head span{font-size:12px;text-align:right}
+.adm-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#10241d;color:#fff;padding:18px 22px;border-radius:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.adm-brand{display:flex;align-items:center;gap:14px}.adm-brand>span{width:64px;height:64px;flex:none;border-radius:50%;background:#fff;color:#10241d;display:grid;place-items:center;font-size:26px;font-weight:700}.adm-brand img{width:54px;height:54px;object-fit:contain}
+.adm-brand b{display:block;font-size:24px;letter-spacing:3px}.adm-brand i{font-style:normal;color:#8cc63f}.adm-brand small{display:block;letter-spacing:2px;color:#dfe9e3}
+.adm-head address{font-style:normal;text-align:right;font-size:12px;line-height:1.55;margin-left:auto;overflow-wrap:anywhere}.adm-head strong{font-size:15px}
 .adm-sheet h1{text-align:center;font-size:24px}.adm-sheet h2{font-size:16px;border-bottom:2px solid #3f9b46;padding-bottom:4px;margin-top:22px}
 .adm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.adm-grid label{display:grid;gap:4px;font-size:13px;font-weight:600}
 .adm-grid input,.adm-grid select,.adm-link input{font:inherit;font-size:16px;padding:10px;border:1px solid #ccd2cc;border-radius:8px;width:100%;box-sizing:border-box;background:#fff}
@@ -8,5 +11,18 @@
 .adm-btn{display:inline-block;background:#2f7d36;color:#fff;border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}.adm-btn:disabled{opacity:.45;cursor:not-allowed}.adm-err{color:#a8271b}
 .adm-link,.adm-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.adm-link input{flex:1;min-width:220px;width:auto}
 .adm-tw{overflow-x:auto}.adm-list table{width:100%;border-collapse:collapse;background:#fff}.adm-list th,.adm-list td{padding:10px;border-bottom:1px solid #e3e8f1;text-align:left}
-.adm-print dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}.adm-print dt{font-size:11px;color:#666}.adm-print dd{margin:0;min-height:18px;border-bottom:1px solid #ccc}.adm-sign{margin:40px 0 0 auto;width:200px;border-top:1px solid #333;text-align:center}
-@media print{body *{visibility:hidden}.adm-print,.adm-print *{visibility:visible}.adm-print{position:absolute;left:0;top:0;width:100%}.adm-bar{display:none}.adm-print .adm-sheet{padding:0;font-size:12px}.adm-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}.adm-break{break-before:page}}
+.adm-check a{color:#2f7d36;text-decoration:underline;font-weight:700}
+.adm-print{position:fixed;inset:0;z-index:9999;overflow:auto;background:#dfe3df;padding:16px}.adm-print .adm-bar{justify-content:center}
+.adm-a4{width:210mm;min-height:297mm;box-sizing:border-box;margin:0 auto 16px;padding:10mm 12mm;background:#fff;color:#111;font-size:12px;display:flex;flex-direction:column}
+.adm-a4 h1{text-align:center;font-size:20px;margin:4mm 0 1mm}.adm-a4 h2{font-size:13px;text-transform:uppercase;border-bottom:.5mm solid #3f9b46;padding-bottom:1mm;margin:4mm 0 2mm}.adm-date{text-align:right;margin:0}
+.adm-a4 dl{display:grid;grid-template-columns:1fr 1fr;gap:2mm 8mm;margin:0}.adm-a4 dl.wide{grid-template-columns:1fr}
+.adm-a4 dl>div{display:flex;gap:2mm;align-items:flex-end;min-height:6mm}.adm-a4 dt{flex:none;width:32mm;color:#444}.adm-a4 dd{flex:1;margin:0;min-width:0;min-height:4.5mm;border-bottom:.25mm solid #999;font-weight:600;overflow-wrap:anywhere}
+.adm-signs{display:flex;justify-content:space-between;margin-top:auto;padding-top:14mm}.adm-signs span{min-width:55mm;text-align:center}.adm-signs span:not(:empty){border-top:.25mm solid #111;padding-top:1mm}
+.adm-tc{font-size:11px;line-height:1.4}.adm-tc ol{margin:2mm 0;padding-left:5mm}.adm-tc ul{margin:.5mm 0 2mm;padding-left:5mm}
+@media print{
+@page{size:A4;margin:0}
+body:has(.adm-print)>*:not(.adm-print){display:none!important}
+body:has(.adm-print){margin:0;padding:0;background:#fff}
+.adm-print{position:static;overflow:visible;padding:0;background:#fff}.adm-bar{display:none!important}
+.adm-a4{margin:0;min-height:296mm;break-after:page}.adm-a4:last-child{break-after:auto}
+}
