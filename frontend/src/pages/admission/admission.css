@@ -79,3 +79,16 @@ body:has(.adm-print){margin:0;padding:0;background:#fff}
 .adm-docs-view{max-width:210mm;margin:0 auto 12px;background:#fff;border:1px solid #e3e8f1;border-radius:12px;padding:12px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .adm-docs-view span{display:flex;align-items:center;gap:8px;font-size:13px}.adm-docs-view .adm-btn{padding:5px 12px;font-size:13px}
 @media print{.adm-docs-view{display:none!important}}
+
+/* Print sheet: label upar, value neeche underline ke saath (lambe naam / address me bhi line barabar rehti hai) */
+.adm-a4 dl{gap:3.5mm 8mm;align-content:start}
+.adm-a4 section dl{align-content:space-evenly}
+.adm-a4 dl>div{flex-direction:column;align-items:stretch;gap:.6mm;min-height:0}
+.adm-a4 dt{width:auto;flex:none;font-size:11px;line-height:1.2;color:#5a6270;text-transform:none}
+.adm-a4 dd{flex:none;min-height:6.5mm;line-height:1.35;padding:.4mm 0 .8mm;border-bottom:.3mm solid #8a919c}
+/* A4 par poora form ek hi page me (print) */
+.adm-a4 dl{gap:2.2mm 8mm}
+.adm-a4 dt{font-size:10px}
+.adm-a4 dd{min-height:5.2mm;line-height:1.25;padding:0 0 .5mm;font-size:12.5px}
+.adm-a4 h1{margin:3mm 0 1mm}.adm-a4 h2{margin:2.5mm 0 1.5mm}
+@media print{.adm-a4:not(.adm-tc){padding:8mm 12mm!important;min-height:0!important;height:296mm;overflow:hidden}}
