@@ -51,7 +51,7 @@ const make = (hr, depts, openLink, openView) => ({
     ['With login', rows.filter(r => r.username).length, true, 'key', 'violet'],
     ['Departments', new Set(rows.map(r => r.department).filter(Boolean)).size, true, 'columns', 'red'],
   ],
-  labels: { login: 'Portal login', role: 'Role / designation', id: 'Employee ID', referred_by: 'Referred by', aadhaar: 'Aadhaar number', bank_holder: 'Account holder',
+  labels: { name: 'Employee', department: 'Department / role', login: 'Portal login', role: 'Role / designation', id: 'Employee ID', referred_by: 'Referred by', aadhaar: 'Aadhaar number', bank_holder: 'Account holder',
     bank_name: 'Bank', bank_account: 'Account number', ifsc: 'IFSC code', branch: 'Branch', upi: 'UPI ID', joined: 'Joining date', other_doc_name: 'Other document name' },
   fields: [
     F('photo', 'Profile photo', 'image', { round: true, maxPx: 400, pick: 'Choose photo' }),
@@ -75,7 +75,10 @@ const make = (hr, depts, openLink, openView) => ({
     F('signature', 'Signature', 'signature', { lazy: true, section: 'Signature (administration staff)', requiredIf: v => capOf(v.department) === 'hr', hint: 'Compulsory for the administration department (the one that manages staff, salary slips and offer letters). Sign on white paper with a dark pen and upload a clear photo. It appears automatically on salary slips and offer letters issued by this person.' }),
     F('notes', 'Notes', 'textarea', { section: 'Other' }),
   ],
-  cols: ['id', 'name', 'department', 'role', 'phone', 'joined', 'status', ...(hr ? [] : ['login'])],
+  tableClass: 'emp-t',
+  cols: ['name', 'department', 'phone', 'joined', 'status', ...(hr ? [] : ['login'])],
+  csvCols: ['id', 'name', 'department', 'role', 'phone', 'email', 'joined', 'status', ...(hr ? [] : ['login'])],
+  csvLabels: { name: 'Full name', department: 'Department' },
   detailFields: ['id', 'department', 'role', 'phone', 'email', 'joined', 'referred_by', 'address', 'aadhaar', 'bank_holder', 'bank_name', 'bank_account', 'ifsc', 'branch', 'upi', 'other_doc_name', 'notes', ...(hr ? [] : ['login'])],
   detailExtra: r => <Docs key={r.id} resource={hr ? 'hr/employees' : 'employees'} id={r.id} name={r.name} dept={r.department} other={r.other_doc_name} />,
   detailTop: r => (r.photo ? <img className="dphoto" src={r.photo} alt={r.name} /> : null),
@@ -83,16 +86,20 @@ const make = (hr, depts, openLink, openView) => ({
     name: r => (
       <div className="pn">
         <span className="av sm">{r.photo ? <img src={r.photo} alt="" /> : String(r.name || '?')[0].toUpperCase()}</span>
-        <div><b>{r.name || '—'}</b>{r.email && <small>{r.email}</small>}</div>
+        <div><b title={r.name}>{r.name || '—'}</b><small><span className="emp-id">EMP-{String(r.id).padStart(3, '0')}</span>{r.email ? ` · ${r.email}` : ''}</small></div>
       </div>),
     id: r => <b className="emp-nw" style={{ color: 'var(--primary)' }}>EMP-{String(r.id).padStart(3, '0')}</b>,
-    department: r => (r.department ? <span className="emp-dept">{r.department}</span> : <span className="muted">—</span>),
+    department: r => (r.department || r.role ? (
+      <div className="emp-dr">
+        {r.department ? <span className="emp-dept">{r.department}</span> : null}
+        {r.role && r.role !== r.department ? <small title={r.role}>{r.role}</small> : null}
+      </div>) : <span className="muted">—</span>),
     role: r => <span className="emp-nw">{r.role || '—'}</span>,
     phone: r => (r.phone ? <a className="emp-nw emp-tel" href={'tel:' + String(r.phone).replace(/[^\d+]/g, '')} onClick={e => e.stopPropagation()}>{r.phone}</a> : <span className="muted">—</span>),
     joined: r => (r.joined ? <span className="emp-nw">{fmtDate(r.joined)}</span> : <span className="muted">—</span>),
     login: r => r.username ? (
       <div className="emp-login">
-        <span><span className={'pill ' + (r.login_enabled ? 'green' : 'gray')}>{r.login_enabled ? 'Enabled' : 'Disabled'}</span> <b>@{r.username}</b></span>
+        <span className="emp-lr"><span className={'pill ' + (r.login_enabled ? 'green' : 'gray')}>{r.login_enabled ? 'Enabled' : 'Disabled'}</span><b title={'@' + r.username}>@{r.username}</b></span>
         <small>{r.last_login ? 'Seen ' + timeAgo(r.last_login) : 'Never logged in'}</small>
       </div>
     ) : <span className="muted emp-nw">No login yet</span>,

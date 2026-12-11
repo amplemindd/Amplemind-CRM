@@ -94,8 +94,8 @@ export default function ListPage({ resource, cfg }) {
     if (!(await ui.confirm(`${checked.length} ${cfg.noun}(s) will be deleted permanently.`))) return;
     try { for (const id of checked) await api('DELETE', `${resource}/${id}`); ui.toast('Deleted'); setChecked([]); load(); } catch (e) { ui.toast(e.message, 'err'); load(); }
   };
-  const exportCsv = () => csvDownload(cfg.title.toLowerCase().replace(/\s+/g, '-'), cfg.cols.map(label),
-    list.map(r => cfg.cols.map(k => (k === 'pending' ? r.total - r.paid : cfg.csv && cfg.csv[k] ? cfg.csv[k](r) : r[k]))));
+  const exportCsv = () => csvDownload(cfg.title.toLowerCase().replace(/\s+/g, '-'), (cfg.csvCols || cfg.cols).map(k => (cfg.csvLabels && cfg.csvLabels[k]) || label(k)),
+    list.map(r => (cfg.csvCols || cfg.cols).map(k => (k === 'pending' ? r.total - r.paid : cfg.csv && cfg.csv[k] ? cfg.csv[k](r) : r[k]))));
   const acts = r => (cfg.actions ? cfg.actions(r, load, ui) : []);
   const startAdd = () => (cfg.onAdd ? cfg.onAdd() : setEditing(null));
   const startEdit = r => (cfg.onEdit ? cfg.onEdit(r) : setEditing(r));
@@ -169,7 +169,7 @@ export default function ListPage({ resource, cfg }) {
                 {!base.length && !cfg.noAdd && <button className="btn primary" onClick={() => startAdd()}><Icon name="plus" />{cfg.addLabel || `Add ${cfg.noun}`}</button>}
               </div>
             ) : (
-              <div className="scroll"><table className="rt">
+              <div className="scroll"><table className={'rt ' + (cfg.tableClass || '')}>
                 <thead><tr>
                   {!cfg.noDelete && <th className="chk"><input type="checkbox" aria-label="Select all" checked={allOn} onChange={e => setChecked(e.target.checked ? [...new Set([...checked, ...view.map(r => r.id)])] : checked.filter(id => !view.some(r => r.id === id)))} /></th>}
                   {cfg.cols.map(k => <th key={k} className={(isMoney(k) ? 'num ' : '') + 'c-' + k}>{label(k)}</th>)}<th className="act-cell">Actions</th></tr></thead>

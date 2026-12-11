@@ -80,3 +80,35 @@
   .ev-side h2{font-size:19px}
 }
 @media (prefers-reduced-motion:reduce){.ev-prog span{transition:none}}
+
+/* Employees list v2: kam columns, koi horizontal scroll nahi, login / actions saaf */
+.emp-id{color:var(--primary,#2a56d8);font-weight:700;letter-spacing:.01em}
+.emp-dr{display:grid;gap:3px;justify-items:start;min-width:0}
+.emp-dr small{max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted,#6b778c);font-size:12.5px}
+.emp-login{display:grid;gap:3px;min-width:0}
+.emp-lr{display:flex;align-items:center;gap:8px;min-width:0}
+.emp-lr b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+.emp-lr .pill{flex:none}
+@media (min-width:721px){
+  table.rt.emp-t{table-layout:auto}
+  table.rt.emp-t th,table.rt.emp-t td{padding-top:14px;padding-bottom:14px}
+  table.rt.emp-t td.c-name{min-width:210px;max-width:290px}
+  table.rt.emp-t td.c-name .pn b{display:block;font-size:14.5px}
+  table.rt.emp-t td.c-name .pn small{max-width:230px}
+  table.rt.emp-t td.c-login{min-width:190px;max-width:230px}
+  table.rt.emp-t td.c-joined,table.rt.emp-t td.c-phone{white-space:nowrap}
+  table.rt.emp-t th.act-cell{width:1%}
+  table.rt.emp-t .acts{gap:0}
+  table.rt.emp-t .acts .btn.icon{opacity:.9;width:34px;height:34px;min-width:34px}
+  table.rt.emp-t tbody tr{transition:background .12s}
+  table.rt.emp-t tbody tr:hover{background:#f6f8fc}
+}
+@media (min-width:721px) and (max-width:1250px){
+  table.rt.emp-t td.c-login{min-width:170px}.emp-lr b{max-width:90px}
+  table.rt.emp-t td.c-name{min-width:180px}
+}
+@media (max-width:720px){
+  .emp-dr{justify-items:end}.emp-dr small{max-width:60vw}
+  .emp-lr b{max-width:46vw}.emp-login{justify-items:end}
+  table.rt td.is-prim .pn small{white-space:normal}
+}
