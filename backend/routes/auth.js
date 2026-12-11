@@ -12,11 +12,12 @@ const INDUSTRIES = require('../config/industries');
 const { authenticate } = require('../middleware/auth');
 const plog = require('../utils/platformLog');
 
-// Login lamba chalta hai (phone app me baar-baar login na karna pade). Sirf Logout dabane par hi logout hota hai.
-const EXPIRES = process.env.JWT_EXPIRES || '365d';
+// Login hamesha ke jaisa chalta hai (10 saal): phone app me baar-baar login na karna pade. Sirf Logout dabane par (ya admin ke access band karne par) hi logout hota hai.
+// .env ka JWT_EXPIRES ab use nahi hota (purani .env me 12h likha ho to bhi koi farak nahi padta).
+const EXPIRES = '3650d';
 const BAD = 'Invalid username or password';
 const DUMMY = bcrypt.hashSync('not-a-real-password', 10); // user na mile tab bhi same time lage
-const sign = (role, id, t = 0) => jwt.sign({ role, id, t }, SECRET, { expiresIn: EXPIRES });
+const sign = (role, id, t = 0) => jwt.sign({ role, id, t }, SECRET(), { expiresIn: EXPIRES });
 const creds = req => [String(req.body.username || '').trim().toLowerCase(), String(req.body.password || '')];
 
 // Login kis CRM ka hai? Sab CRM me wo username dhundte hain; jahan password milta hai wahi CRM khulta hai.

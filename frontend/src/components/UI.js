@@ -38,7 +38,8 @@ export function UIProvider({ children }) {
   const [dlg, setDlg] = useState(null);
   const toast = useCallback((msg, type = 'ok') => {
     const id = Math.random();
-    setToasts(t => [...t, { id, msg, type }]);
+    // Same message pehle se screen par ho to dobara nahi (ek saath kai request fail ho to toast ka dher na lage)
+    setToasts(t => (t.some(x => x.msg === msg && x.type === type) ? t : [...t, { id, msg, type }]));
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3500);
   }, []);
   const confirm = useCallback((message, okLabel = 'Delete') => new Promise(res => setDlg({ type: 'confirm', message, okLabel, res })), []);

@@ -10,7 +10,7 @@ const authenticate = async (req, res, next) => {
     const token = h.startsWith('Bearer ') ? h.slice(7) : '';
     if (!token) return res.status(401).send('Please log in');
     let p;
-    try { p = jwt.verify(token, SECRET); } catch (e) { return res.status(401).send('Session expired. Please log in again.'); }
+    try { p = jwt.verify(token, SECRET()); } catch (e) { return res.status(401).send('Session expired. Please log in again.'); }
 
     // Token me us CRM ka number (t) hota hai. Purane tokens (t nahi) main CRM ke hain. CRM band / delete ho gaya to login bhi band.
     const tenant = await db.tenantById(p.t || 0);

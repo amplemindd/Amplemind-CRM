@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const { AsyncLocalStorage } = require('async_hooks');
 const SCHEMA = require('./schema');
 const INDUSTRIES = require('./industries');
+const secret = require('./secret');
 const { DB_HOST = 'localhost', DB_USER = 'root', DB_PASSWORD = '', DB_NAME = 'amplemind_crm', TZ_OFFSET = '+05:30',
         ADMIN_USER, ADMIN_PASS, ADMIN_NAME } = process.env;
 const TYPE = { s: 'VARCHAR(255)', t: 'TEXT', l: 'LONGTEXT', n: 'DECIMAL(12,2)', i: 'INT', d: 'DATE', dt: 'DATETIME' };
@@ -132,6 +133,7 @@ db.init = async () => {
   // Har connection par India time (attendance / CURDATE() sahi din dikhaye)
   raw.pool.on('connection', conn => conn.query(`SET time_zone='${TZ_OFFSET}'`));
   db.raw = raw;
+  await secret.load(raw); // login ki chaabi database me save: restart par bhi koi logout nahi
 
   // db.pool: routes isse hi query karte hain. Ye us request ke CRM ke prefix ke saath table naam badal deta hai.
   db.pool = {

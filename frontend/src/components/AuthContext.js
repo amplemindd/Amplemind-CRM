@@ -47,7 +47,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     // Admin ne employee ka login band kar diya / user delete ho gaya to hi yahan se bahar (token lamba chalta hai)
-    setUnauthorizedHandler(() => { clearSession(); setUser(null); ui.toast('Session ended. Please log in again.', 'err'); });
+    setUnauthorizedHandler(msg => { clearSession(); setUser(null); ui.toast(/disabled|not active/i.test(msg || '') ? msg : 'Session ended. Please log in again.', 'err'); });
     // App khulte hi profile fresh karo
     const s = getSession();
     if (s && s.token) api('GET', 'auth/me').then(u => { if (fitsMode(u)) { saveSession(s.token, u); setUser(u); } else { clearSession(); setUser(null); } }).catch(() => {});

@@ -21,14 +21,14 @@ router.post('/login', wrap(async (req, res) => {
   const ok = same(u, String(process.env.PLATFORM_USER).trim().toLowerCase()) & same(p, process.env.PLATFORM_PASS);
   if (!ok) { limiter.fail(req, 'platform'); throw wrap.err(401, 'Invalid username or password'); }
   limiter.clear(req, 'platform');
-  res.json({ token: jwt.sign({ role: 'platform' }, SECRET, { expiresIn: '12h' }), user: { name: 'Platform Owner' } });
+  res.json({ token: jwt.sign({ role: 'platform' }, SECRET(), { expiresIn: '12h' }), user: { name: 'Platform Owner' } });
 }));
 
 // Neeche ke sab routes: sirf platform token
 router.use((req, res, next) => {
   try {
     const h = req.headers.authorization || '';
-    const p = jwt.verify(h.startsWith('Bearer ') ? h.slice(7) : '', SECRET);
+    const p = jwt.verify(h.startsWith('Bearer ') ? h.slice(7) : '', SECRET());
     if (p.role !== 'platform' || !enabled()) throw new Error('no');
     next();
   } catch (e) { res.status(401).send('Please log in'); }
