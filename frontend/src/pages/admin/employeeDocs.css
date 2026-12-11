@@ -11,3 +11,18 @@
 .elink{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:520px;max-height:90vh;overflow:auto}
 .elink h3{margin:0 0 6px}.elink input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:10px 12px;border:1px solid #ccd2dc;border-radius:10px}
 @media (max-width:420px){.edocs{grid-template-columns:1fr}}
+
+/* Employee View screen */
+.ev-bg{position:fixed;inset:0;background:#eef1f6;z-index:90;overflow:auto;padding:16px}
+.ev-bar{max-width:900px;margin:0 auto 12px;display:flex;gap:10px}
+.ev-card{max-width:900px;margin:0 auto;background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 18px rgba(15,27,51,.08)}
+.ev-head{display:flex;align-items:center;gap:14px;margin-bottom:8px}.ev-head>div{flex:1;min-width:0}.ev-head h2{margin:0;font-size:22px}.ev-head p{margin:2px 0 0;color:#6b778c}
+.ev-av{width:64px;height:64px;border-radius:50%;background:#e8eefc;color:#2349c9;display:grid;place-items:center;font-weight:700;font-size:26px;overflow:hidden;flex:none}.ev-av img{width:100%;height:100%;object-fit:cover}
+.ev-card h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid #2349c9;padding-bottom:6px;margin:20px 0 12px}
+.ev-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px;margin:0}.ev-dl>div{min-width:0}.ev-dl dt{font-size:12px;color:#6b778c}.ev-dl dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere;white-space:pre-line}
+.ev-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.ev-doc{margin:0;border:1px solid #e3e8f1;border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}.ev-doc.none{background:#fafbfe}
+.ev-pic{border:0;padding:0;width:100%;height:160px;background:#eef1f6;display:grid;place-items:center;cursor:zoom-in;overflow:hidden}.ev-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.ev-pic span{display:grid;gap:2px;text-align:center}.ev-pic span b{font-size:26px;color:#2349c9}.ev-pic small{font-size:12px;color:#6b778c}.ev-pic.empty{cursor:default;color:#b3bccb}
+.ev-doc figcaption{padding:10px 12px;display:grid;gap:4px;font-size:13px}
+@media (max-width:640px){.ev-bg{padding:8px}.ev-card{padding:14px;border-radius:12px}.ev-dl{grid-template-columns:1fr 1fr}.ev-docs{grid-template-columns:1fr 1fr;gap:10px}.ev-pic{height:120px}.ev-head h2{font-size:18px}}

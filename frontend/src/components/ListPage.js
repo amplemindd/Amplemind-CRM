@@ -34,6 +34,7 @@ const inPeriod = (p, v) => {
 //   filter {field, opts} -> tabs      tabs [[label, row => bool]] -> custom tabs
 //   filters [{field, label, opts?}] -> dropdowns             period {field, label} -> date dropdown
 //   base(row) -> bool (list me kaun si rows aayengi)         headerActions(rows, reload, ui) -> [[label, fn, icon]]
+//   onView(row) -> eye button apni View screen kholta hai (na ho to side panel)
 //   detailFields [..] / detailExtra(row) -> side panel       noAdd, noEdit, noDelete, noExport, noImport, noDetail, addLabel, pageSize
 //   import {fields, required, transform(body), noDup} -> Import ke alag columns (agar form ke fields se alag chahiye)
 //   labels, render, csv, actions(row, reload, ui) -> [[label, fn]]
@@ -177,7 +178,7 @@ export default function ListPage({ resource, cfg }) {
                     {!cfg.noDelete && <td className="chk"><input type="checkbox" aria-label="Select row" checked={checked.includes(r.id)} onChange={e => setChecked(e.target.checked ? [...checked, r.id] : checked.filter(id => id !== r.id))} /></td>}
                     {cfg.cols.map(k => <td key={k} data-label={label(k)} className={(isMoney(k) ? 'num ' : '') + 'c-' + k + (k === cfg.primary ? ' is-prim' : '')}>{cell(k, r)}</td>)}
                     <td className="act-cell"><div className="acts">
-                      {!cfg.noDetail && <button className="btn icon" title="View" aria-label="View" onClick={() => setOpenId(r.id)}><Icon name="eye" /></button>}
+                      {!cfg.noDetail && <button className="btn icon" title="View" aria-label="View" onClick={() => (cfg.onView ? cfg.onView(r) : setOpenId(r.id))}><Icon name="eye" /></button>}
                       {acts(r).map(([l, fn]) => <button key={l} className={'btn icon ' + (l === 'WhatsApp' ? 'wa-i' : '')} title={l} aria-label={l} onClick={fn}><Icon name={ACT_ICON[l] || 'arrow'} /></button>)}
                       {!cfg.noEdit && <button className="btn icon" title="Edit" aria-label="Edit" onClick={() => startEdit(r)}><Icon name="edit" /></button>}
                       {!cfg.noDelete && <button className="btn icon del" title="Delete" aria-label="Delete" onClick={() => remove(r)}><Icon name="trash" /></button>}

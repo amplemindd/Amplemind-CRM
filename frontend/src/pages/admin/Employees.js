@@ -7,6 +7,7 @@ import ListPage from '../../components/ListPage';
 import { manageLogin } from '../../components/manageLogin';
 import { useAuth } from '../../components/AuthContext';
 import { capOf } from '../../config';
+import { printEmployee } from '../../printA4';
 import { F, fmtDate } from '../../utils';
 import './employeeDocs.css';
 
@@ -36,10 +37,11 @@ function Docs({ resource, id, name, dept, other }) {
     </div>);
 }
 
-const make = (hr, depts, openLink) => ({
+const make = (hr, depts, openLink, openView) => ({
   noun: 'employee', primary: 'name', secondary: r => r.email || r.phone, badges: ['status'], required: ['name'], drawerWide: true,
   title: 'Employees', desc: hr ? 'Manage your team, roles and details.' : 'Manage your team and roles. Logins are created from the Employee logins page.', addLabel: 'Add employee',
-  headerActions: hr ? undefined : () => [['Employee link', openLink, 'send']],
+  onView: openView,
+  headerActions: () => [['Employee link', openLink, 'send']],
   tabs: [['All employees', () => true], ['Active', r => r.status === 'Active'], ['Inactive', r => r.status === 'Inactive']],
   filters: [...(hr ? [] : [{ field: 'department', label: 'Department', opts: depts.map(d => d.key) }]), { field: 'role', label: 'Role' }],
   cards: rows => [
@@ -90,14 +92,14 @@ const make = (hr, depts, openLink) => ({
     ) : <span className="muted">No login yet</span>,
   },
   csv: { id: r => 'EMP-' + String(r.id).padStart(3, '0'), login: r => (r.username ? r.username + (r.login_enabled ? '' : ' (disabled)') : '') },
-  actions: hr ? undefined : (r, reload, ui) => [['Login', manageLogin(r, reload, ui, depts)]],
+  actions: (r, reload, ui) => [['Print', () => printEmployee(r)], ...(hr ? [] : [['Login', manageLogin(r, reload, ui, depts)]])],
 });
 
 // base = 'employees' (admin) ya 'hr/employees' (HR login)
 // Employee form link: ye link bhejo, employee khud apni details aur documents bhar deta hai
-function LinkModal({ close }) {
+function LinkModal({ close, base }) {
   const [token, setToken] = useState(null), [msg, setMsg] = useState('');
-  useEffect(() => { api('GET', 'employee-form/link').then(r => setToken(r.token)).catch(e => setMsg(e.message)); }, []);
+  useEffect(() => { api('GET', (base === 'employees' ? '' : 'hr/') + 'employee-form/link').then(r => setToken(r.token)).catch(e => setMsg(e.message)); }, []);
   const link = token ? `${window.location.origin}/employee-form/${token}` : '';
   const copy = () => navigator.clipboard.writeText(link).then(() => setMsg('Link copied')).catch(() => setMsg('Select the link and copy it'));
   return createPortal(
@@ -117,8 +119,50 @@ function LinkModal({ close }) {
     </div>, document.body);
 }
 
+const FACTS = [['id', 'Employee ID'], ['department', 'Department'], ['role', 'Role / designation'], ['phone', 'Phone'], ['email', 'Email'], ['joined', 'Joining date'], ['status', 'Status'], ['referred_by', 'Referred by'],
+  ['address', 'Address'], ['aadhaar', 'Aadhaar number'], ['bank_holder', 'Account holder'], ['bank_name', 'Bank'], ['bank_account', 'Account number'], ['ifsc', 'IFSC code'], ['branch', 'Branch'], ['upi', 'UPI ID'], ['notes', 'Notes']];
+
+// View: employee ki poori details + uploaded documents (photo seedhe dikhti hai). Print alag button hai aur usme documents nahi aate.
+export function EmployeeView({ r, resource, dept, close }) {
+  const [d, setD] = useState(null);
+  useEffect(() => { let on = true; api('GET', `${resource}/${r.id}/documents`).then(x => on && setD(x)).catch(() => on && setD({})); return () => { on = false; }; }, [resource, r.id]);
+  const val = k => (k === 'id' ? 'EMP-' + String(r.id).padStart(3, '0') : k === 'joined' ? (r.joined ? fmtDate(r.joined) : '') : r[k]);
+  const list = DOCS.filter(([k]) => k !== 'signature' || capOf(dept) === 'hr');
+  const nm = (k, label) => (k === 'other_doc' && r.other_doc_name ? `Other: ${r.other_doc_name}` : label);
+  return createPortal(
+    <div className="ev-bg">
+      <div className="ev-bar"><button className="btn" onClick={close}><Icon name="x" />Close</button><button className="btn primary" onClick={() => printEmployee(r)}><Icon name="print" />Print details</button></div>
+      <div className="ev-card">
+        <div className="ev-head">
+          <span className="ev-av">{r.photo ? <img src={r.photo} alt="" /> : String(r.name || '?')[0].toUpperCase()}</span>
+          <div><h2>{r.name}</h2><p>{[r.role, r.department].filter(Boolean).join(' · ')}</p></div>
+          <span className={'pill ' + (r.status === 'Active' ? 'green' : 'gray')}>{r.status}</span>
+        </div>
+        <h3>Details</h3>
+        <dl className="ev-dl">{FACTS.filter(([k]) => k !== 'status').map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{val(k) || '-'}</dd></div>)}</dl>
+        <h3>Documents</h3>
+        {d === null ? <p className="muted">Loading documents…</p> : (
+          <div className="ev-docs">
+            {list.map(([k, label]) => {
+              const v = d[k], img = /^data:image\//.test(v || ''), open = () => openDataUrl(v, `${r.name || 'employee'}-${k}`);
+              return (
+                <figure key={k} className={'ev-doc' + (v ? '' : ' none')}>
+                  {v ? <button type="button" className="ev-pic" onClick={open} aria-label={'Open ' + nm(k, label)}>{img ? <img src={v} alt={nm(k, label)} /> : <span><b>{/^data:application\/pdf/.test(v) ? 'PDF' : 'DOC'}</b><small>Tap to open</small></span>}</button>
+                    : <div className="ev-pic empty"><Icon name="file" /></div>}
+                  <figcaption><b>{nm(k, label)}</b>{v ? <button type="button" className="btn sm" onClick={open}>Open full size</button> : <small className="muted">Not added</small>}</figcaption>
+                </figure>);
+            })}
+          </div>)}
+      </div>
+    </div>, document.body);
+}
+
 export default function Employees({ base = 'employees' }) {
   const { crm } = useAuth();
-  const [linkOpen, setLinkOpen] = useState(false);
-  return (<><ListPage resource={base} cfg={make(base !== 'employees', crm.departments, () => setLinkOpen(true))} />{linkOpen && <LinkModal close={() => setLinkOpen(false)} />}</>);
+  const [linkOpen, setLinkOpen] = useState(false), [view, setView] = useState(null);
+  return (<>
+    <ListPage resource={base} cfg={make(base !== 'employees', crm.departments, () => setLinkOpen(true), r => setView(r))} />
+    {linkOpen && <LinkModal base={base} close={() => setLinkOpen(false)} />}
+    {view && <EmployeeView r={view} resource={base} dept={view.department} close={() => setView(null)} />}
+  </>);
 }

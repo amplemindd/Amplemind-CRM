@@ -366,6 +366,25 @@ export const printSalarySlip = (r, opts = {}) => {
   printA4(d.html, `Salary slip ${d.month} - ${r.employee || ''}`.trim(), d.css, opts);
 };
 
+// ---------- Employee profile (sirf details; uploaded documents print me nahi aate) ----------
+export const printEmployee = (r, opts = {}) => {
+  const id = 'EMP-' + String(r.id || '').padStart(3, '0');
+  const sec = (title, rows) => {
+    const body = rows.filter(([, v]) => v).map(([k, v]) => `<tr><td style="width:34%;color:#637085">${esc(k)}</td><td><b>${nl(v)}</b></td></tr>`).join('');
+    return body ? `<h4 style="margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#2557d6;border-bottom:2px solid #2557d6;padding-bottom:4px">${esc(title)}</h4><table>${body}</table>` : '';
+  };
+  const html = `${header('EMPLOYEE', id, 'Employee profile')}
+    <div style="display:flex;gap:16px;align-items:center;margin-bottom:6px">
+      ${r.photo ? `<img src="${r.photo}" alt="" style="width:26mm;height:26mm;object-fit:cover;border-radius:6px;border:1px solid #d9dee7">` : ''}
+      <div><div style="font-size:20px;font-weight:700">${esc(r.name || '')}</div><div style="color:#637085">${esc([r.role, r.department].filter(Boolean).join(' · '))}</div></div>
+    </div>
+    ${sec('Personal details', [['Employee ID', id], ['Phone', r.phone], ['Email', r.email], ['Joining date', r.joined ? fmtDate(r.joined) : ''], ['Status', r.status], ['Referred by', r.referred_by], ['Address', r.address]])}
+    ${sec('Aadhaar and bank details', [['Aadhaar number', r.aadhaar], ['Account holder', r.bank_holder], ['Bank', r.bank_name], ['Account number', r.bank_account], ['IFSC code', r.ifsc], ['Branch', r.branch], ['UPI ID', r.upi]])}
+    ${r.notes ? sec('Notes', [['Notes', r.notes]]) : ''}
+    <div class="sign"><div>Employee signature</div><div>Authorised signatory</div></div>`;
+  printA4(html, `Employee ${id} - ${r.name || ''}`.trim(), CSS, opts);
+};
+
 // ---------- Offer letter (multi-page, company ke format me) ----------
 // @page margin 0 = browser ka header / footer (date, title, page link) print nahi hota.
 // Har page ka upar-neeche ka khali hissa table ke thead / tfoot spacer se aata hai (har page par repeat hota hai).
