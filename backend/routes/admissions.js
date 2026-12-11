@@ -90,6 +90,12 @@ admin.get('/', wrap(async (req, res) => {
   dr.forEach(x => { (docs[x.admission_id] = docs[x.admission_id] || []).push({ id: x.id, slot: x.slot, label: SLOTS[x.slot] || x.slot, size: x.file_size }); });
   res.json({ company: await companyOf(req.tenant), token: l.token, docSlots: Object.entries(SLOTS), courses: [...new Set(pr.map(x => x.name).filter(Boolean))], rows: rows.map(r => ({ ...JSON.parse(r.data), id: r.id, date: r.date, docs: docs[r.id] || [] })) });
 }));
+// Ek student ke saare documents (View screen par photo ke saath dikhane ke liye)
+admin.get('/:id/docs', wrap(async (req, res) => {
+  await setup();
+  const [rows] = await db.raw.query('SELECT id, slot, file_type, file_size, data FROM admission_docs WHERE admission_id=? AND tenant_id=? ORDER BY id', [Number(req.params.id), req.tenant.id || 0]);
+  res.json(rows.map(x => ({ ...x, label: SLOTS[x.slot] || x.slot })));
+}));
 // Ek document kholo (View)
 admin.get('/doc/:id', wrap(async (req, res) => {
   await setup();

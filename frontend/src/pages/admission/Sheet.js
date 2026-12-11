@@ -7,11 +7,10 @@ const WIDE = ['fullName', 'email'];
 const order = list => [...list].sort((a, b) => WIDE.includes(b[0]) - WIDE.includes(a[0]));
 
 // A4 print: page 1 form, page 2 terms
-export default function Sheet({ c, v, back, open }) {
+export default function Sheet({ c, v, back }) {
   return (
     <div className="adm-print">
       <div className="adm-bar"><button className="adm-btn" onClick={back}>Back</button><button className="adm-btn" onClick={() => window.print()}>Print / Save PDF</button></div>
-      {(v.docs || []).length > 0 && <div className="adm-docs-view"><b>Uploaded documents</b>{v.docs.map(x => <span key={x.id}>{x.label}<button type="button" className="adm-btn" onClick={() => open(x)}>View</button></span>)}</div>}
       <div className="adm-a4">
         <Head c={c} />
         <h1>Registration Form</h1>

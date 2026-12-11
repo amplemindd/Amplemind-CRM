@@ -76,9 +76,6 @@ body:has(.adm-print){margin:0;padding:0;background:#fff}
 .adm-rep .fbox{display:none!important}.adm-rep .filepick{gap:0;display:inline-flex}
 .adm-warn{color:#a8271b;font-size:12px}
 .adm-pill{background:#e4f5ec;color:#1f8f5f;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600}.adm-none{color:#9aa4b5}
-.adm-docs-view{max-width:210mm;margin:0 auto 12px;background:#fff;border:1px solid #e3e8f1;border-radius:12px;padding:12px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.adm-docs-view span{display:flex;align-items:center;gap:8px;font-size:13px}.adm-docs-view .adm-btn{padding:5px 12px;font-size:13px}
-@media print{.adm-docs-view{display:none!important}}
 
 /* Print sheet: label upar, value neeche underline ke saath (lambe naam / address me bhi line barabar rehti hai) */
 .adm-a4 dl{gap:3.5mm 8mm;align-content:start}
@@ -92,3 +89,21 @@ body:has(.adm-print){margin:0;padding:0;background:#fff}
 .adm-a4 dd{min-height:5.2mm;line-height:1.25;padding:0 0 .5mm;font-size:12.5px}
 .adm-a4 h1{margin:3mm 0 1mm}.adm-a4 h2{margin:2.5mm 0 1.5mm}
 @media print{.adm-a4:not(.adm-tc){padding:8mm 12mm!important;min-height:0!important;height:296mm;overflow:hidden}}
+
+/* View screen: details + documents */
+.adm-view .adm-bar{max-width:900px;margin:0 auto 12px}
+.adm-vcard{max-width:900px;margin:0 auto;background:#fff;border-radius:16px;padding:22px;box-shadow:0 4px 18px rgba(15,27,51,.08)}
+.adm-vhead{display:flex;align-items:center;gap:14px;margin-bottom:6px}.adm-vhead i{width:52px;height:52px;border-radius:50%;background:#e8f1dd;color:#3d6b14;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:22px;flex:none}
+.adm-vhead h1{margin:0;font-size:22px;text-align:left}.adm-vhead p{margin:2px 0 0;color:#6b778c;font-size:14px}
+.adm-vcard section{margin-top:18px}.adm-vcard h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid #8cc63f;padding-bottom:6px;margin:0 0 10px}
+.adm-vdl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px;margin:0}
+.adm-vdl>div{min-width:0}.adm-vdl dt{font-size:12px;color:#6b778c}.adm-vdl dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.adm-dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.adm-dcard{margin:0;border:1px solid #e3e8f1;border-radius:14px;overflow:hidden;background:#fafbfe;display:flex;flex-direction:column}
+.adm-dimg,.adm-dfile{border:0;padding:0;cursor:zoom-in;background:#eef1f6;display:block;width:100%;height:170px}
+.adm-dimg img{width:100%;height:100%;object-fit:cover;display:block}
+.adm-dfile{display:grid;place-items:center;align-content:center;gap:4px;cursor:pointer}.adm-dfile b{font-size:26px;color:#3d6b14}.adm-dfile span{font-size:12px;color:#6b778c}
+.adm-dcard figcaption{padding:10px 12px;display:grid;gap:4px}.adm-dcard figcaption small{color:#6b778c;font-size:12px}
+.adm-btn.sm{padding:6px 12px;font-size:13px;justify-self:start;margin-top:4px}
+@media (max-width:640px){.adm-vcard{padding:14px;border-radius:12px}.adm-vdl{grid-template-columns:1fr 1fr}.adm-dgrid{grid-template-columns:1fr 1fr;gap:10px}.adm-dimg,.adm-dfile{height:130px}.adm-vhead h1{font-size:18px}}
+@media print{.adm-view{display:none!important}}
