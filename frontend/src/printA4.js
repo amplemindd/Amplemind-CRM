@@ -367,39 +367,46 @@ export const printSalarySlip = (r, opts = {}) => {
 };
 
 // ---------- Employee profile (sirf details; uploaded documents print me nahi aate, sirf "added / not added" ki list) ----------
-const ECSS = CSS + `
-  @page{size:A4 portrait;margin:12mm 14mm}
-  body{font-size:12.5px}
-  .head{margin-bottom:4mm;padding-bottom:8px}
-  .idn{display:flex;align-items:center;gap:5mm;padding:4mm;border:1px solid #d9dee7;border-radius:3mm;background:#f6f8fd;margin-bottom:4mm;break-inside:avoid}
-  .idn .ph,.idn .ini{width:25mm;height:25mm;border-radius:3mm;flex:none}
-  .idn .ph{object-fit:cover;border:1px solid #d9dee7;background:#fff}
-  .idn .ini{background:#e6edfc;color:#2557d6;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+const ECSS = QCSS + `
+  html,body{background:#fff}
+  .sheet{width:210mm;height:296mm;padding:8mm 0;display:flex;flex-direction:column;overflow:hidden}
+  .sheet>.wrap{flex:1;display:flex;flex-direction:column;min-height:0}
+  .ttl{margin:6mm 0 4mm}.ttl h1{font-size:24px}
+  .ttl .m b{color:#10241d}
+  .idn{display:flex;align-items:center;gap:5mm;padding:4.5mm 5mm;background:#f2f6f3;border:1px solid #e1e6e3;border-left:1.4mm solid #5aa02c;border-radius:1.5mm;margin-bottom:4.5mm;break-inside:avoid}
+  .idn .ph,.idn .ini{width:26mm;height:26mm;border-radius:50%;flex:none}
+  .idn .ph{object-fit:cover;border:1.2mm solid #fff;box-shadow:0 0 0 1px #e1e6e3;background:#fff}
+  .idn .ini{background:#10241d;color:#8cc63f;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;border:1.2mm solid #fff;box-shadow:0 0 0 1px #e1e6e3}
   .idn .nm{flex:1;min-width:0}
-  .idn h3{margin:0;font-size:21px;line-height:1.2}
-  .idn .sub{color:#637085;margin-top:1mm;font-size:13.5px}
+  .idn h3{margin:0;font-size:22px;line-height:1.2;color:#10241d}
+  .idn .sub{color:#6b7a72;margin-top:1mm;font-size:13px}
   .idn .chips{margin-top:3mm;display:flex;gap:2.5mm;flex-wrap:wrap}
-  .chip{display:inline-block;padding:1mm 3.2mm;border-radius:99px;font-size:11px;font-weight:700;background:#e6edfc;color:#2557d6}
-  .chip.ok{background:#e3f5ea;color:#12713f}.chip.off{background:#eceff4;color:#55627a}
-  .idn .tn{text-align:right;color:#637085;font-size:11.5px;line-height:1.5;flex:none}.idn .tn b{display:block;color:#1c2333;font-size:13px}
-  .cards{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
-  .cd{border:1px solid #d9dee7;border-radius:3mm;padding:3mm 4mm;break-inside:avoid;page-break-inside:avoid}
+  .chip{display:inline-block;padding:.9mm 3.2mm;border-radius:99px;font-size:10.5px;font-weight:700;background:#10241d;color:#fff;letter-spacing:.3px}
+  .chip.ok{background:#e3f3d6;color:#2f7d1f}.chip.off{background:#eceff1;color:#55627a}
+  .idn .tn{text-align:right;color:#6b7a72;font-size:11px;line-height:1.5;flex:none;text-transform:uppercase;letter-spacing:1px}
+  .idn .tn b{display:block;color:#10241d;font-size:14px;text-transform:none;letter-spacing:0}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+  .cd{border:1px solid #e1e6e3;border-radius:1.5mm;overflow:hidden;break-inside:avoid;display:block}
   .cd.full{grid-column:1/-1}
-  .cd h4{margin:0 0 2.4mm;padding-bottom:1.2mm;border-bottom:1.5px solid #2557d6;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:#2557d6}
-  .kv2{display:grid;grid-template-columns:1fr 1fr;gap:2.2mm 5mm}
+  .cd h4{margin:0;padding:2.6mm 4mm;background:#10241d;color:#fff;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:1px}
+  .cd .bd2{padding:3.4mm 4mm}
+  .kv2{display:grid;grid-template-columns:1fr 1fr;gap:3mm 5mm}
   .kv2 .w{grid-column:1/-1}
-  .kv2 span{display:block;font-size:10.5px;color:#7a8599;margin-bottom:.4mm}
-  .kv2 b{display:block;font-size:12.8px;word-break:break-word}
-  .kv2 b.na{color:#b3bccb;font-weight:400}
-  .dg{display:grid;grid-template-columns:repeat(3,1fr);gap:1.8mm 4mm}
-  .dg div{display:flex;align-items:center;gap:2.4mm;font-size:12px}
-  .dg .tk{width:4mm;height:4mm;border-radius:1mm;border:1.4px solid #b3bccb;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;color:#fff}
-  .dg .y .tk{background:#12713f;border-color:#12713f}.dg .n{color:#8a95a8}
+  .kv2 span{display:block;font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#6b7a72;margin-bottom:.5mm}
+  .kv2 b{display:block;font-size:12.8px;font-weight:600;color:#10241d;word-break:break-word}
+  .kv2 b.na{color:#b3bdb7;font-weight:400}
+  .dg{display:grid;grid-template-columns:repeat(3,1fr);gap:2.2mm 4mm}
+  .dg div{display:flex;align-items:center;gap:2.4mm;font-size:12px;color:#10241d}
+  .dg .tk{width:4.2mm;height:4.2mm;border-radius:1mm;border:1.4px solid #b3bdb7;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;color:#fff}
+  .dg .y .tk{background:#5aa02c;border-color:#5aa02c}.dg .n{color:#8a958e}
   .notes2{white-space:pre-line;font-size:12.5px}
-  .sign{margin-top:16mm;break-inside:avoid}
-  .pf{margin-top:5mm;padding-top:3mm;border-top:1px solid #e1e6ee;display:flex;justify-content:space-between;color:#8a95a8;font-size:10.5px}
+  .sgs{margin-top:auto;padding-top:14mm;display:flex;justify-content:space-between;gap:10mm;break-inside:avoid}
+  .sgs>div{width:62mm;border-top:2px solid #10241d;padding-top:1.8mm;font-size:12px;font-weight:600}
+  .sgs small{display:block;color:#6b7a72;font-size:10.5px;font-weight:400;margin-top:.6mm}
+  .sheet .ft{margin-top:6mm}
 `;
 export const printEmployee = (r, opts = {}) => {
+  const b = brand();
   const id = 'EMP-' + String(r.id || '').padStart(3, '0');
   const f = (k, v, wide) => `<div${wide ? ' class="w"' : ''}><span>${esc(k)}</span>${String(v ?? '').trim() ? `<b>${nl(v)}</b>` : '<b class="na">—</b>'}</div>`;
   const has = k => String(r[k] || '').trim();
@@ -409,7 +416,10 @@ export const printEmployee = (r, opts = {}) => {
   const docs = r._docs && typeof r._docs === 'object' ? r._docs : null;
   const DOC_LIST = [['aadhaar_photo', 'Aadhaar card'], ['passbook_photo', 'Bank passbook'], ['address_proof', 'Address proof'], ['resume', 'Resume'], ['offer_letter', 'Offer letter'], ['degree', 'Degree'], ['other_doc', r.other_doc_name ? `Other: ${r.other_doc_name}` : 'Other document']];
   const photo = r.photo ? `<img class="ph" src="${r.photo}" alt="">` : `<div class="ini">${esc(String(r.name || '?')[0].toUpperCase())}</div>`;
-  const html = `${header('EMPLOYEE', id, 'Employee profile')}
+  const today = fmtDate(new Date().toISOString().slice(0, 10));
+  const html = `<div class="sheet"><div class="wrap">
+    ${topHtml(b, 's')}
+    <div class="ttl"><h1>EMPLOYEE PROFILE</h1><div class="m">Employee ID: <b>${esc(id)}</b><br>Printed on: <b>${esc(today)}</b></div></div>
     <div class="idn">
       ${photo}
       <div class="nm">
@@ -420,17 +430,18 @@ export const printEmployee = (r, opts = {}) => {
       ${joined ? `<div class="tn">Joined<b>${esc(joined)}</b></div>` : ''}
     </div>
     <div class="cards">
-      <div class="cd"><h4>Contact</h4><div class="kv2">${f('Phone', r.phone)}${f('Email', r.email)}${f('Address', r.address, true)}</div></div>
-      <div class="cd"><h4>Employment</h4><div class="kv2">${f('Employee ID', id)}${f('Joining date', joined)}${f('Department', r.department)}${f('Role / designation', r.role)}${f('Referred by', r.referred_by, true)}</div></div>
-      <div class="cd full"><h4>Identity and bank details</h4>${bankKeys.some(has)
+      <div class="cd"><h4>Contact</h4><div class="bd2"><div class="kv2">${f('Phone', r.phone)}${f('Email', r.email)}${f('Address', r.address, true)}</div></div></div>
+      <div class="cd"><h4>Employment</h4><div class="bd2"><div class="kv2">${f('Employee ID', id)}${f('Joining date', joined)}${f('Department', r.department)}${f('Role / designation', r.role)}${f('Referred by', r.referred_by, true)}</div></div></div>
+      <div class="cd full"><h4>Identity and bank details</h4><div class="bd2">${bankKeys.some(has)
         ? `<div class="kv2" style="grid-template-columns:repeat(3,1fr)">${f('Aadhaar number', r.aadhaar)}${f('Account holder', r.bank_holder)}${f('Bank', r.bank_name)}${f('Account number', r.bank_account)}${f('IFSC code', r.ifsc)}${f('Branch', r.branch)}${f('UPI ID', r.upi)}</div>`
-        : '<div style="color:#8a95a8">Not provided</div>'}</div>
-      ${docs ? `<div class="cd full"><h4>Documents on file</h4><div class="dg">${DOC_LIST.map(([k, l]) => `<div class="${docs[k] ? 'y' : 'n'}"><span class="tk">${docs[k] ? '✓' : ''}</span>${esc(l)}${docs[k] ? '' : ' (not added)'}</div>`).join('')}</div></div>` : ''}
-      ${has('notes') ? `<div class="cd full"><h4>Notes</h4><div class="notes2">${nl(r.notes)}</div></div>` : ''}
+        : '<div style="color:#8a958e">Not provided</div>'}</div></div>
+      ${docs ? `<div class="cd full"><h4>Documents on file</h4><div class="bd2"><div class="dg">${DOC_LIST.map(([k, l]) => `<div class="${docs[k] ? 'y' : 'n'}"><span class="tk">${docs[k] ? '✓' : ''}</span>${esc(l)}${docs[k] ? '' : ' (not added)'}</div>`).join('')}</div></div></div>` : ''}
+      ${has('notes') ? `<div class="cd full"><h4>Notes</h4><div class="bd2"><div class="notes2">${nl(r.notes)}</div></div></div>` : ''}
     </div>
-    <div class="sign"><div>Employee signature</div><div>Authorised signatory</div></div>
-    <div class="pf"><span>${esc(brand().name)} · Employee profile</span><span>Printed on ${esc(fmtDate(new Date().toISOString().slice(0, 10)))}</span></div>`;
-  printA4(html, `Employee ${id} - ${r.name || ''}`.trim(), ECSS, opts);
+    <div class="sgs"><div>Employee signature<small>${esc(r.name || '')}</small></div><div>Authorised signatory<small>${esc(b.signName || b.name)}</small></div></div>
+    <div class="ft"><b>${esc(b.name)}</b>${b.phone ? ` &nbsp;|&nbsp; Contact: ${esc(b.phone)}` : ''}<br>Employee profile &middot; Confidential</div>
+  </div></div>`;
+  printA4(html, `Employee ${id} - ${r.name || ''}`.trim(), styleFor(ECSS, b), opts);
 };
 
 // ---------- Offer letter (multi-page, company ke format me) ----------
