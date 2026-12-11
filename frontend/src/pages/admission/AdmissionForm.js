@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../../api';
-import { Head, SECTIONS, Terms } from './shared';
+import { DocFields, Head, SECTIONS, Terms } from './shared';
 
 export default function AdmissionForm() {
   const { token } = useParams();
-  const [courses, setCourses] = useState(null), [company, setCompany] = useState(null), [terms, setTerms] = useState(window.location.hash === '#terms'), [f, setF] = useState({ country: 'India', nationality: 'Indian' }), [ok, setOk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
-  useEffect(() => { api('GET', 'public/admission/' + token).then(r => { setCompany(r.company); setCourses(r.courses); }).catch(e => setErr(e.message)); }, [token]);
+  const [slots, setSlots] = useState([]), [docs, setDocs] = useState({}), [courses, setCourses] = useState(null), [company, setCompany] = useState(null), [terms, setTerms] = useState(window.location.hash === '#terms'), [f, setF] = useState({ country: 'India', nationality: 'Indian' }), [ok, setOk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
+  useEffect(() => { api('GET', 'public/admission/' + token).then(r => { setCompany(r.company); setCourses(r.courses); setSlots(r.docSlots || []); }).catch(e => setErr(e.message)); }, [token]);
   // Terms ka alag page: #terms. Phone ka Back button bhi form par wapas laata hai, bhara hua data rehta hai.
   useEffect(() => {
     const on = () => { setTerms(window.location.hash === '#terms'); window.scrollTo(0, 0); };
@@ -16,7 +16,7 @@ export default function AdmissionForm() {
   const back = () => { window.location.hash = ''; };
   const submit = async e => {
     e.preventDefault(); if (!ok) return; setBusy(true); setErr('');
-    try { await api('POST', 'public/admission/' + token, { ...f, accepted: true }); setDone(true); window.scrollTo(0, 0); } catch (x) { setErr(x.message); } finally { setBusy(false); }
+    try { await api('POST', 'public/admission/' + token, { ...f, docs: Object.fromEntries(Object.entries(docs).filter(([, v]) => v)), accepted: true }); setDone(true); window.scrollTo(0, 0); } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
   const input = ([k, label, type = 'text', req]) => {
     const p = { value: f[k] || '', onChange: e => setF({ ...f, [k]: e.target.value }), required: !!req };
@@ -37,6 +37,7 @@ export default function AdmissionForm() {
       <h1>Registration form</h1>
       {done ? <p role="status">Thank you, {f.fullName}. Your registration has been submitted.</p> : <form onSubmit={submit}>
         {SECTIONS.map(([title, list]) => <section key={title}><h2>{title}</h2><div className="adm-grid">{list.map(input)}</div></section>)}
+        {slots.length > 0 && <DocFields slots={slots} values={docs} onChange={(k, v) => setDocs(d => ({ ...d, [k]: v }))} />}
         <div className="adm-check"><input id="adm-ok" type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} />
           <span><label htmlFor="adm-ok">I have read and agree to the </label><a href="#terms">Terms and Conditions</a>.</span></div>
         {err && <p className="adm-err" role="alert">{err}</p>}

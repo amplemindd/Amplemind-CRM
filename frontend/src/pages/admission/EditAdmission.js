@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { api } from '../../api';
-import { SECTIONS } from './shared';
+import { openDataUrl } from '../../components/FilePick';
+import { DocFields, SECTIONS } from './shared';
 
 // Admin ke liye edit screen: same fields jo student form me hain
-export default function EditAdmission({ r, courses, close, saved }) {
-  const [f, setF] = useState(r), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+export default function EditAdmission({ r, courses, slots = [], close, saved }) {
+  const [docs, setDocs] = useState({}), [f, setF] = useState(r), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const submit = async e => {
     e.preventDefault(); setBusy(true); setErr('');
-    try { await api('PUT', 'admissions/' + r.id, f); saved(); } catch (x) { setErr(x.message); setBusy(false); }
+    try { await api('PUT', 'admissions/' + r.id, { ...f, docs }); saved(); } catch (x) { setErr(x.message); setBusy(false); }
   };
   const input = ([k, label, type = 'text', req]) => {
     const p = { value: f[k] || '', onChange: e => setF({ ...f, [k]: e.target.value }), required: !!req };
@@ -22,6 +23,8 @@ export default function EditAdmission({ r, courses, close, saved }) {
         <p style={{ textAlign: 'center' }}>Registered on {r.date}</p>
         <form onSubmit={submit}>
           {SECTIONS.map(([title, list]) => <section key={title}><h2>{title}</h2><div className="adm-grid">{list.map(input)}</div></section>)}
+          <DocFields slots={slots} values={docs} existing={r.docs || []} onChange={(k, v) => setDocs(d => ({ ...d, [k]: v }))}
+            onOpen={x => api('GET', 'admissions/doc/' + x.id).then(d => openDataUrl(d.data, x.label)).catch(e => setErr(e.message))} />
           {err && <p className="adm-err" role="alert">{err}</p>}
           <div className="adm-bar" style={{ marginTop: 16 }}>
             <button className="adm-btn" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>

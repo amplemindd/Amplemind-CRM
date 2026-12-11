@@ -8,10 +8,10 @@ import { useAuth } from '../../components/AuthContext';
 import { capOf } from '../../config';
 import { F, fmtDate } from '../../utils';
 
-const DOCS = [['signature', 'Signature'], ['aadhaar_photo', 'Aadhaar card'], ['passbook_photo', 'Bank passbook'], ['address_proof', 'Address proof'], ['resume', 'Resume'], ['offer_letter', 'Offer letter']];
+const DOCS = [['signature', 'Signature'], ['aadhaar_photo', 'Aadhaar card'], ['passbook_photo', 'Bank passbook'], ['address_proof', 'Address proof'], ['resume', 'Resume'], ['offer_letter', 'Offer letter'], ['degree', 'Degree'], ['other_doc', 'Other document']];
 
 // Side panel me employee ke documents (kholne ke liye View dabao)
-function Docs({ resource, id, name, dept }) {
+function Docs({ resource, id, name, dept, other }) {
   const [d, setD] = useState(null);
   useEffect(() => { let on = true; api('GET', `${resource}/${id}/documents`).then(x => { if (on) setD(x); }).catch(() => { if (on) setD({}); }); return () => { on = false; }; }, [resource, id]);
   return (
@@ -19,7 +19,7 @@ function Docs({ resource, id, name, dept }) {
       <div className="kv" style={{ display: 'block' }}><span>Documents</span></div>
       {d === null ? <p className="muted">Loading…</p> : DOCS.filter(([k]) => k !== 'signature' || capOf(dept) === 'hr').map(([k, label]) => (
         <div className="drow" key={k}>
-          <Icon name="file" /><span>{label}</span>
+          <Icon name="file" /><span>{k === 'other_doc' && other ? `Other: ${other}` : label}</span>
           {d[k] ? <button type="button" className="btn sm" onClick={() => openDataUrl(d[k], `${name || 'employee'}-${k}`)}>View</button> : <span className="muted" style={{ flex: 'none' }}>Not added</span>}
         </div>))}
     </div>);
@@ -38,7 +38,7 @@ const make = (hr, depts) => ({
     ['Departments', new Set(rows.map(r => r.department).filter(Boolean)).size, true, 'columns', 'red'],
   ],
   labels: { login: 'Portal login', role: 'Role / designation', id: 'Employee ID', referred_by: 'Referred by', aadhaar: 'Aadhaar number', bank_holder: 'Account holder',
-    bank_name: 'Bank', bank_account: 'Account number', ifsc: 'IFSC code', branch: 'Branch', upi: 'UPI ID', joined: 'Joining date' },
+    bank_name: 'Bank', bank_account: 'Account number', ifsc: 'IFSC code', branch: 'Branch', upi: 'UPI ID', joined: 'Joining date', other_doc_name: 'Other document name' },
   fields: [
     F('photo', 'Profile photo', 'image', { round: true, maxPx: 400, pick: 'Choose photo' }),
     F('name', 'Full name'), F('role', 'Role / designation'),
@@ -55,12 +55,15 @@ const make = (hr, depts) => ({
     F('address_proof', 'Address proof (optional)', 'file', { lazy: true, pick: 'Choose photo / PDF', section: 'Documents', hint: 'Photo, PDF or Word file, max 3 MB each' }),
     F('resume', 'Resume (optional)', 'file', { lazy: true, pick: 'Choose PDF / Word' }),
     F('offer_letter', 'Offer letter (optional)', 'file', { lazy: true, pick: 'Choose PDF / Word' }),
+    F('degree', 'Degree / qualification certificate (optional)', 'file', { lazy: true, pick: 'Choose photo / PDF' }),
+    F('other_doc_name', 'Other document name (optional)', 'text', { hint: 'For example: Experience letter, PAN card, Relieving letter' }),
+    F('other_doc', 'Other document (optional)', 'file', { lazy: true, pick: 'Choose photo / PDF' }),
     F('signature', 'Signature', 'signature', { lazy: true, section: 'Signature (administration staff)', requiredIf: v => capOf(v.department) === 'hr', hint: 'Compulsory for the administration department (the one that manages staff, salary slips and offer letters). Sign on white paper with a dark pen and upload a clear photo. It appears automatically on salary slips and offer letters issued by this person.' }),
     F('notes', 'Notes', 'textarea', { section: 'Other' }),
   ],
   cols: ['id', 'name', 'department', 'role', 'phone', 'joined', 'status', ...(hr ? [] : ['login'])],
-  detailFields: ['id', 'department', 'role', 'phone', 'email', 'joined', 'referred_by', 'address', 'aadhaar', 'bank_holder', 'bank_name', 'bank_account', 'ifsc', 'branch', 'upi', 'notes', ...(hr ? [] : ['login'])],
-  detailExtra: r => <Docs key={r.id} resource={hr ? 'hr/employees' : 'employees'} id={r.id} name={r.name} dept={r.department} />,
+  detailFields: ['id', 'department', 'role', 'phone', 'email', 'joined', 'referred_by', 'address', 'aadhaar', 'bank_holder', 'bank_name', 'bank_account', 'ifsc', 'branch', 'upi', 'other_doc_name', 'notes', ...(hr ? [] : ['login'])],
+  detailExtra: r => <Docs key={r.id} resource={hr ? 'hr/employees' : 'employees'} id={r.id} name={r.name} dept={r.department} other={r.other_doc_name} />,
   detailTop: r => (r.photo ? <img className="dphoto" src={r.photo} alt={r.name} /> : null),
   render: {
     name: r => (

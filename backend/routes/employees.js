@@ -5,7 +5,7 @@ const wrap = require('../utils/wrap');
 const DEPTS = require('../config/departments');
 
 // Bhaari documents (photo / PDF): list me nahi aate, edit ya detail kholne par alag se load hote hain
-const DOCS = ['aadhaar_photo', 'passbook_photo', 'address_proof', 'resume', 'offer_letter', 'signature'];
+const DOCS = ['aadhaar_photo', 'passbook_photo', 'address_proof', 'resume', 'offer_letter', 'degree', 'other_doc', 'signature'];
 const { requireHrSignature, hrSignatures } = require('../utils/hrSignature');
 
 const router = require('../utils/crud')('employees', {
@@ -17,7 +17,7 @@ const router = require('../utils/crud')('employees', {
 // Salary slip / offer letter PDF ke liye HR signatures
 router.get('/signatures', wrap(hrSignatures));
 
-// Documents: Aadhaar, bank passbook, address proof, resume, offer letter
+// Documents: Aadhaar, bank passbook, address proof, resume, offer letter, degree, other
 router.get('/:id/documents', wrap(async (req, res) => {
   const [[e]] = await db.pool.query(`SELECT ${DOCS.join(',')} FROM employees WHERE id=?`, [req.params.id]);
   if (!e) throw wrap.err(404, 'Employee not found');

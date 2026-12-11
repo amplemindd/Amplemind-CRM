@@ -1,4 +1,5 @@
 import { LOGO } from '../../brand';
+import FilePick from '../../components/FilePick';
 import './admission.css';
 
 // [key, label, type, required]
@@ -37,5 +38,29 @@ export function Head({ c }) {
       <div className="adm-brand"><span>{logo ? <img src={logo} alt="" /> : c.name.charAt(0)}</span><div><b>{own ? <>AMPLE<i>MIND</i></> : <>{first} <i>{rest.join(' ')}</i></>}</b>{h.tagline && <small>{h.tagline}</small>}</div></div>
       <address><strong>{h.name}</strong>{h.lines.map(l => <div key={l}>{l}</div>)}</address>
     </header>);
+}
+// Documents upload (sab optional). values: { slot: dataUrl | '' }  existing: pehle se saved docs (admin edit me)
+export function DocFields({ slots = [], values, onChange, existing = [], onOpen }) {
+  return (
+    <section><h2>Documents</h2>
+      <p className="adm-hint">Upload clear photos or PDF / Word files (max 3 MB each). All documents are optional.</p>
+      <div className="adm-docs-grid">
+        {slots.map(([k, label]) => {
+          const ex = existing.find(x => x.slot === k), v = values[k];
+          const saved = ex && v === undefined;
+          return (
+            <div className="adm-doc" key={k}>
+              <b>{label}</b>
+              {saved ? (
+                <div className="adm-saved"><span>✓ Uploaded</span>
+                  <button type="button" className="btn sm" onClick={() => onOpen(ex)}>View</button>
+                  <button type="button" className="btn sm" onClick={() => onChange(k, '')}>Remove</button>
+                  <span className="adm-rep"><FilePick label="Replace" onChange={u => onChange(k, u)} /></span></div>
+              ) : <FilePick id={'adm_' + k} value={v || ''} label="Choose file" onChange={u => onChange(k, u)} />}
+              {ex && v === '' && <small className="adm-warn">This document will be removed when you save.</small>}
+            </div>);
+        })}
+      </div>
+    </section>);
 }
 export const Terms = () => <><p>{INTRO}</p><ol>{TERMS.map(([h, ...l]) => <li key={h}><b>{h}</b><ul>{l.map(x => <li key={x}>{x}</li>)}</ul></li>)}</ol></>;
