@@ -20,6 +20,7 @@ app.use('/api/platform', require('./routes/platform'));
 
 // Public: client ka lead form (bina login, random link se)
 app.use('/api/public/admission', require('./routes/admissions').open);
+app.use('/api/public/employee-form', require('./routes/employeeForm').open);
 app.use('/api/public/form', require('./routes/publicForm'));
 
 // Live alerts (sound) + voice calls: admin aur employee dono ke liye
@@ -43,6 +44,7 @@ const company = require('./routes/company');
 app.get('/api/company', authenticate, company.read);
 app.put('/api/company', ...admin, company.write);
 app.use('/api/admissions', ...admin, require('./routes/admissions').admin);
+app.use('/api/employee-form', ...admin, require('./routes/employeeForm').admin);
 app.use('/api/dashboard', ...admin, require('./routes/dashboard'));
 app.use('/api/customers', ...admin, require('./routes/customers'));
 app.use('/api/lead_forms', ...admin, require('./routes/leadForms'));

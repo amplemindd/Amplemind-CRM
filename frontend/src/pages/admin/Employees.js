@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '../../api';
 import { openDataUrl } from '../../components/FilePick';
 import Icon from '../../components/Icon';
@@ -7,6 +8,7 @@ import { manageLogin } from '../../components/manageLogin';
 import { useAuth } from '../../components/AuthContext';
 import { capOf } from '../../config';
 import { F, fmtDate } from '../../utils';
+import './employeeDocs.css';
 
 const DOCS = [['signature', 'Signature'], ['aadhaar_photo', 'Aadhaar card'], ['passbook_photo', 'Bank passbook'], ['address_proof', 'Address proof'], ['resume', 'Resume'], ['offer_letter', 'Offer letter'], ['degree', 'Degree'], ['other_doc', 'Other document']];
 
@@ -17,17 +19,27 @@ function Docs({ resource, id, name, dept, other }) {
   return (
     <div className="docs" style={{ marginTop: 14 }}>
       <div className="kv" style={{ display: 'block' }}><span>Documents</span></div>
-      {d === null ? <p className="muted">Loading…</p> : DOCS.filter(([k]) => k !== 'signature' || capOf(dept) === 'hr').map(([k, label]) => (
-        <div className="drow" key={k}>
-          <Icon name="file" /><span>{k === 'other_doc' && other ? `Other: ${other}` : label}</span>
-          {d[k] ? <button type="button" className="btn sm" onClick={() => openDataUrl(d[k], `${name || 'employee'}-${k}`)}>View</button> : <span className="muted" style={{ flex: 'none' }}>Not added</span>}
-        </div>))}
+      {d === null ? <p className="muted">Loading…</p> : (
+        <div className="edocs">
+          {DOCS.filter(([k]) => k !== 'signature' || capOf(dept) === 'hr').map(([k, label]) => {
+            const v = d[k], isImg = /^data:image\//.test(v || ''), nm = k === 'other_doc' && other ? `Other: ${other}` : label, open = () => openDataUrl(v, `${name || 'employee'}-${k}`);
+            return (
+              <div className={'edoc' + (v ? '' : ' none')} key={k}>
+                {v ? (
+                  <button type="button" className="edoc-pic" onClick={open} aria-label={'Open ' + nm}>
+                    {isImg ? <img src={v} alt={nm} /> : <span><b>{/^data:application\/pdf/.test(v) ? 'PDF' : 'DOC'}</b><small>Tap to open</small></span>}
+                  </button>) : <div className="edoc-pic empty"><Icon name="file" /></div>}
+                <div className="edoc-cap"><b>{nm}</b>{v ? <button type="button" className="btn sm" onClick={open}>Open full size</button> : <small className="muted">Not added</small>}</div>
+              </div>);
+          })}
+        </div>)}
     </div>);
 }
 
-const make = (hr, depts) => ({
+const make = (hr, depts, openLink) => ({
   noun: 'employee', primary: 'name', secondary: r => r.email || r.phone, badges: ['status'], required: ['name'], drawerWide: true,
   title: 'Employees', desc: hr ? 'Manage your team, roles and details.' : 'Manage your team and roles. Logins are created from the Employee logins page.', addLabel: 'Add employee',
+  headerActions: hr ? undefined : () => [['Employee link', openLink, 'send']],
   tabs: [['All employees', () => true], ['Active', r => r.status === 'Active'], ['Inactive', r => r.status === 'Inactive']],
   filters: [...(hr ? [] : [{ field: 'department', label: 'Department', opts: depts.map(d => d.key) }]), { field: 'role', label: 'Role' }],
   cards: rows => [
@@ -82,7 +94,31 @@ const make = (hr, depts) => ({
 });
 
 // base = 'employees' (admin) ya 'hr/employees' (HR login)
+// Employee form link: ye link bhejo, employee khud apni details aur documents bhar deta hai
+function LinkModal({ close }) {
+  const [token, setToken] = useState(null), [msg, setMsg] = useState('');
+  useEffect(() => { api('GET', 'employee-form/link').then(r => setToken(r.token)).catch(e => setMsg(e.message)); }, []);
+  const link = token ? `${window.location.origin}/employee-form/${token}` : '';
+  const copy = () => navigator.clipboard.writeText(link).then(() => setMsg('Link copied')).catch(() => setMsg('Select the link and copy it'));
+  return createPortal(
+    <div className="elink-bg" onClick={close}>
+      <div className="elink" role="dialog" aria-label="Employee form link" onClick={e => e.stopPropagation()}>
+        <button className="btn icon" aria-label="Close" onClick={close} style={{ float: 'right' }}><Icon name="x" /></button>
+        <h3>Employee form link</h3>
+        <p className="muted">Send this link to a new employee. They fill in their details and upload Aadhaar card, bank passbook, degree, offer letter and other documents. Their record appears in this Employees list.</p>
+        {token ? <input readOnly value={link} onFocus={e => e.target.select()} aria-label="Employee form link" /> : <p className="muted">{msg || 'Loading…'}</p>}
+        {token && <div className="row-gap" style={{ marginTop: 12 }}>
+          <button className="btn primary" onClick={copy}>Copy link</button>
+          <button className="btn tint" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent('Please fill in your employee details and upload your documents: ' + link), '_blank', 'noopener')}>WhatsApp</button>
+          <button className="btn" onClick={() => window.open(link, '_blank', 'noopener')}>Open form</button>
+        </div>}
+        {msg && token && <p role="status" className="muted">{msg}</p>}
+      </div>
+    </div>, document.body);
+}
+
 export default function Employees({ base = 'employees' }) {
   const { crm } = useAuth();
-  return <ListPage resource={base} cfg={make(base !== 'employees', crm.departments)} />;
+  const [linkOpen, setLinkOpen] = useState(false);
+  return (<><ListPage resource={base} cfg={make(base !== 'employees', crm.departments, () => setLinkOpen(true))} />{linkOpen && <LinkModal close={() => setLinkOpen(false)} />}</>);
 }

@@ -20,6 +20,7 @@ import Attendance from './pages/admin/Attendance';
 import Announcements from './pages/admin/Announcements';
 import Products from './pages/admin/Products';
 import AdmissionForm from './pages/admission/AdmissionForm';
+import EmployeeForm from './pages/employee-form/EmployeeForm';
 import Admissions from './pages/admission/Admissions';
 import Campaigns from './pages/admin/Campaigns';
 import Analytics from './pages/admin/Analytics';
@@ -63,6 +64,7 @@ export default function App() {
       <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
       <Route path="/login/:slug" element={<OldLogin />} />
       <Route path="/admission/:token" element={<AdmissionForm />} />
+      <Route path="/employee-form/:token" element={<EmployeeForm />} />
       <Route path="/form/:token" element={<LeadForm />} />
       {/* Owner console: sirf aapke liye, apna alag login. Kahin link nahi diya gaya. */}
       <Route path="/platform" element={<PlatformApp />} />
