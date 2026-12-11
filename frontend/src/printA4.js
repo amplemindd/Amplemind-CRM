@@ -366,23 +366,71 @@ export const printSalarySlip = (r, opts = {}) => {
   printA4(d.html, `Salary slip ${d.month} - ${r.employee || ''}`.trim(), d.css, opts);
 };
 
-// ---------- Employee profile (sirf details; uploaded documents print me nahi aate) ----------
+// ---------- Employee profile (sirf details; uploaded documents print me nahi aate, sirf "added / not added" ki list) ----------
+const ECSS = CSS + `
+  @page{size:A4 portrait;margin:12mm 14mm}
+  body{font-size:12.5px}
+  .head{margin-bottom:4mm;padding-bottom:8px}
+  .idn{display:flex;align-items:center;gap:5mm;padding:4mm;border:1px solid #d9dee7;border-radius:3mm;background:#f6f8fd;margin-bottom:4mm;break-inside:avoid}
+  .idn .ph,.idn .ini{width:25mm;height:25mm;border-radius:3mm;flex:none}
+  .idn .ph{object-fit:cover;border:1px solid #d9dee7;background:#fff}
+  .idn .ini{background:#e6edfc;color:#2557d6;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+  .idn .nm{flex:1;min-width:0}
+  .idn h3{margin:0;font-size:21px;line-height:1.2}
+  .idn .sub{color:#637085;margin-top:1mm;font-size:13.5px}
+  .idn .chips{margin-top:3mm;display:flex;gap:2.5mm;flex-wrap:wrap}
+  .chip{display:inline-block;padding:1mm 3.2mm;border-radius:99px;font-size:11px;font-weight:700;background:#e6edfc;color:#2557d6}
+  .chip.ok{background:#e3f5ea;color:#12713f}.chip.off{background:#eceff4;color:#55627a}
+  .idn .tn{text-align:right;color:#637085;font-size:11.5px;line-height:1.5;flex:none}.idn .tn b{display:block;color:#1c2333;font-size:13px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+  .cd{border:1px solid #d9dee7;border-radius:3mm;padding:3mm 4mm;break-inside:avoid;page-break-inside:avoid}
+  .cd.full{grid-column:1/-1}
+  .cd h4{margin:0 0 2.4mm;padding-bottom:1.2mm;border-bottom:1.5px solid #2557d6;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:#2557d6}
+  .kv2{display:grid;grid-template-columns:1fr 1fr;gap:2.2mm 5mm}
+  .kv2 .w{grid-column:1/-1}
+  .kv2 span{display:block;font-size:10.5px;color:#7a8599;margin-bottom:.4mm}
+  .kv2 b{display:block;font-size:12.8px;word-break:break-word}
+  .kv2 b.na{color:#b3bccb;font-weight:400}
+  .dg{display:grid;grid-template-columns:repeat(3,1fr);gap:1.8mm 4mm}
+  .dg div{display:flex;align-items:center;gap:2.4mm;font-size:12px}
+  .dg .tk{width:4mm;height:4mm;border-radius:1mm;border:1.4px solid #b3bccb;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;color:#fff}
+  .dg .y .tk{background:#12713f;border-color:#12713f}.dg .n{color:#8a95a8}
+  .notes2{white-space:pre-line;font-size:12.5px}
+  .sign{margin-top:16mm;break-inside:avoid}
+  .pf{margin-top:5mm;padding-top:3mm;border-top:1px solid #e1e6ee;display:flex;justify-content:space-between;color:#8a95a8;font-size:10.5px}
+`;
 export const printEmployee = (r, opts = {}) => {
   const id = 'EMP-' + String(r.id || '').padStart(3, '0');
-  const sec = (title, rows) => {
-    const body = rows.filter(([, v]) => v).map(([k, v]) => `<tr><td style="width:34%;color:#637085">${esc(k)}</td><td><b>${nl(v)}</b></td></tr>`).join('');
-    return body ? `<h4 style="margin:16px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#2557d6;border-bottom:2px solid #2557d6;padding-bottom:4px">${esc(title)}</h4><table>${body}</table>` : '';
-  };
+  const f = (k, v, wide) => `<div${wide ? ' class="w"' : ''}><span>${esc(k)}</span>${String(v ?? '').trim() ? `<b>${nl(v)}</b>` : '<b class="na">—</b>'}</div>`;
+  const has = k => String(r[k] || '').trim();
+  const title = r.role && r.role !== r.department ? [r.role, r.department].filter(Boolean).join(' · ') : (r.department || r.role || '');
+  const joined = r.joined ? fmtDate(r.joined) : '';
+  const bankKeys = ['aadhaar', 'bank_holder', 'bank_name', 'bank_account', 'ifsc', 'branch', 'upi'];
+  const docs = r._docs && typeof r._docs === 'object' ? r._docs : null;
+  const DOC_LIST = [['aadhaar_photo', 'Aadhaar card'], ['passbook_photo', 'Bank passbook'], ['address_proof', 'Address proof'], ['resume', 'Resume'], ['offer_letter', 'Offer letter'], ['degree', 'Degree'], ['other_doc', r.other_doc_name ? `Other: ${r.other_doc_name}` : 'Other document']];
+  const photo = r.photo ? `<img class="ph" src="${r.photo}" alt="">` : `<div class="ini">${esc(String(r.name || '?')[0].toUpperCase())}</div>`;
   const html = `${header('EMPLOYEE', id, 'Employee profile')}
-    <div style="display:flex;gap:16px;align-items:center;margin-bottom:6px">
-      ${r.photo ? `<img src="${r.photo}" alt="" style="width:26mm;height:26mm;object-fit:cover;border-radius:6px;border:1px solid #d9dee7">` : ''}
-      <div><div style="font-size:20px;font-weight:700">${esc(r.name || '')}</div><div style="color:#637085">${esc([r.role, r.department].filter(Boolean).join(' · '))}</div></div>
+    <div class="idn">
+      ${photo}
+      <div class="nm">
+        <h3>${esc(r.name || '')}</h3>
+        ${title ? `<div class="sub">${esc(title)}</div>` : ''}
+        <div class="chips"><span class="chip ${r.status === 'Inactive' ? 'off' : 'ok'}">${esc(r.status || 'Active')}</span><span class="chip">${esc(id)}</span></div>
+      </div>
+      ${joined ? `<div class="tn">Joined<b>${esc(joined)}</b></div>` : ''}
     </div>
-    ${sec('Personal details', [['Employee ID', id], ['Phone', r.phone], ['Email', r.email], ['Joining date', r.joined ? fmtDate(r.joined) : ''], ['Status', r.status], ['Referred by', r.referred_by], ['Address', r.address]])}
-    ${sec('Aadhaar and bank details', [['Aadhaar number', r.aadhaar], ['Account holder', r.bank_holder], ['Bank', r.bank_name], ['Account number', r.bank_account], ['IFSC code', r.ifsc], ['Branch', r.branch], ['UPI ID', r.upi]])}
-    ${r.notes ? sec('Notes', [['Notes', r.notes]]) : ''}
-    <div class="sign"><div>Employee signature</div><div>Authorised signatory</div></div>`;
-  printA4(html, `Employee ${id} - ${r.name || ''}`.trim(), CSS, opts);
+    <div class="cards">
+      <div class="cd"><h4>Contact</h4><div class="kv2">${f('Phone', r.phone)}${f('Email', r.email)}${f('Address', r.address, true)}</div></div>
+      <div class="cd"><h4>Employment</h4><div class="kv2">${f('Employee ID', id)}${f('Joining date', joined)}${f('Department', r.department)}${f('Role / designation', r.role)}${f('Referred by', r.referred_by, true)}</div></div>
+      <div class="cd full"><h4>Identity and bank details</h4>${bankKeys.some(has)
+        ? `<div class="kv2" style="grid-template-columns:repeat(3,1fr)">${f('Aadhaar number', r.aadhaar)}${f('Account holder', r.bank_holder)}${f('Bank', r.bank_name)}${f('Account number', r.bank_account)}${f('IFSC code', r.ifsc)}${f('Branch', r.branch)}${f('UPI ID', r.upi)}</div>`
+        : '<div style="color:#8a95a8">Not provided</div>'}</div>
+      ${docs ? `<div class="cd full"><h4>Documents on file</h4><div class="dg">${DOC_LIST.map(([k, l]) => `<div class="${docs[k] ? 'y' : 'n'}"><span class="tk">${docs[k] ? '✓' : ''}</span>${esc(l)}${docs[k] ? '' : ' (not added)'}</div>`).join('')}</div></div>` : ''}
+      ${has('notes') ? `<div class="cd full"><h4>Notes</h4><div class="notes2">${nl(r.notes)}</div></div>` : ''}
+    </div>
+    <div class="sign"><div>Employee signature</div><div>Authorised signatory</div></div>
+    <div class="pf"><span>${esc(brand().name)} · Employee profile</span><span>Printed on ${esc(fmtDate(new Date().toISOString().slice(0, 10)))}</span></div>`;
+  printA4(html, `Employee ${id} - ${r.name || ''}`.trim(), ECSS, opts);
 };
 
 // ---------- Offer letter (multi-page, company ke format me) ----------

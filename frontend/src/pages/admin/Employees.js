@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../../api';
 import { openDataUrl } from '../../components/FilePick';
@@ -8,7 +8,7 @@ import { manageLogin } from '../../components/manageLogin';
 import { useAuth } from '../../components/AuthContext';
 import { capOf } from '../../config';
 import { printEmployee } from '../../printA4';
-import { F, fmtDate } from '../../utils';
+import { F, fmtDate, timeAgo, wa } from '../../utils';
 import './employeeDocs.css';
 
 const DOCS = [['signature', 'Signature'], ['aadhaar_photo', 'Aadhaar card'], ['passbook_photo', 'Bank passbook'], ['address_proof', 'Address proof'], ['resume', 'Resume'], ['offer_letter', 'Offer letter'], ['degree', 'Degree'], ['other_doc', 'Other document']];
@@ -38,7 +38,7 @@ function Docs({ resource, id, name, dept, other }) {
 }
 
 const make = (hr, depts, openLink, openView) => ({
-  noun: 'employee', primary: 'name', secondary: r => r.email || r.phone, badges: ['status'], required: ['name'], drawerWide: true,
+  noun: 'employee', primary: 'name', secondary: r => r.email || '', badges: ['status'], required: ['name'], drawerWide: true,
   title: 'Employees', desc: hr ? 'Manage your team, roles and details.' : 'Manage your team and roles. Logins are created from the Employee logins page.', addLabel: 'Add employee',
   onView: openView,
   headerActions: () => [['Employee link', openLink, 'send']],
@@ -83,13 +83,19 @@ const make = (hr, depts, openLink, openView) => ({
     name: r => (
       <div className="pn">
         <span className="av sm">{r.photo ? <img src={r.photo} alt="" /> : String(r.name || '?')[0].toUpperCase()}</span>
-        <div><b>{r.name || '—'}</b><small>{r.email || r.phone}</small></div>
+        <div><b>{r.name || '—'}</b>{r.email && <small>{r.email}</small>}</div>
       </div>),
-    id: r => <b style={{ color: 'var(--primary)' }}>EMP-{String(r.id).padStart(3, '0')}</b>,
+    id: r => <b className="emp-nw" style={{ color: 'var(--primary)' }}>EMP-{String(r.id).padStart(3, '0')}</b>,
+    department: r => (r.department ? <span className="emp-dept">{r.department}</span> : <span className="muted">—</span>),
+    role: r => <span className="emp-nw">{r.role || '—'}</span>,
+    phone: r => (r.phone ? <a className="emp-nw emp-tel" href={'tel:' + String(r.phone).replace(/[^\d+]/g, '')} onClick={e => e.stopPropagation()}>{r.phone}</a> : <span className="muted">—</span>),
+    joined: r => (r.joined ? <span className="emp-nw">{fmtDate(r.joined)}</span> : <span className="muted">—</span>),
     login: r => r.username ? (
-      <div><span className={'pill ' + (r.login_enabled ? 'green' : 'gray')}>{r.login_enabled ? 'Enabled' : 'Disabled'}</span>
-        <small>@{r.username}{r.last_login ? ' · last seen ' + fmtDate(r.last_login) : ' · never logged in'}</small></div>
-    ) : <span className="muted">No login yet</span>,
+      <div className="emp-login">
+        <span><span className={'pill ' + (r.login_enabled ? 'green' : 'gray')}>{r.login_enabled ? 'Enabled' : 'Disabled'}</span> <b>@{r.username}</b></span>
+        <small>{r.last_login ? 'Seen ' + timeAgo(r.last_login) : 'Never logged in'}</small>
+      </div>
+    ) : <span className="muted emp-nw">No login yet</span>,
   },
   csv: { id: r => 'EMP-' + String(r.id).padStart(3, '0'), login: r => (r.username ? r.username + (r.login_enabled ? '' : ' (disabled)') : '') },
   actions: (r, reload, ui) => [['Print', () => printEmployee(r)], ...(hr ? [] : [['Login', manageLogin(r, reload, ui, depts)]])],
@@ -119,40 +125,143 @@ function LinkModal({ close, base }) {
     </div>, document.body);
 }
 
-const FACTS = [['id', 'Employee ID'], ['department', 'Department'], ['role', 'Role / designation'], ['phone', 'Phone'], ['email', 'Email'], ['joined', 'Joining date'], ['status', 'Status'], ['referred_by', 'Referred by'],
-  ['address', 'Address'], ['aadhaar', 'Aadhaar number'], ['bank_holder', 'Account holder'], ['bank_name', 'Bank'], ['bank_account', 'Account number'], ['ifsc', 'IFSC code'], ['branch', 'Branch'], ['upi', 'UPI ID'], ['notes', 'Notes']];
+// Lambe numbers (Aadhaar / account) default me chhupe rehte hain, "Show" dabane par dikhte hain
+const mask = (v, keep = 4) => { const t = String(v || '').replace(/\s+/g, ''); return t.length > keep ? '•••• ' + t.slice(-keep) : t; };
+const tenure = j => {
+  const d = j ? new Date(String(j).slice(0, 10) + 'T00:00:00') : null, n = new Date();
+  if (!d || isNaN(d)) return '';
+  let m = (n.getFullYear() - d.getFullYear()) * 12 + n.getMonth() - d.getMonth();
+  if (n.getDate() < d.getDate()) m--;
+  if (m < 0) return 'Joining soon';
+  if (m < 1) return 'Joined recently';
+  const y = Math.floor(m / 12), mo = m % 12;
+  return [y ? `${y} yr` : '', mo ? `${mo} mo` : ''].filter(Boolean).join(' ') + ' with us';
+};
+
+function Row({ label, value, wide, always }) {
+  const has = !!String(value ?? '').trim();
+  if (!has && !always) return null;
+  return <div className={'ev-row' + (wide ? ' wide' : '')}><dt>{label}</dt><dd className={has ? '' : 'na'}>{has ? value : 'Not added'}</dd></div>;
+}
+function Secret({ label, value }) {
+  const [show, setShow] = useState(false);
+  if (!String(value || '').trim()) return null;
+  return (
+    <div className="ev-row"><dt>{label}</dt>
+      <dd className="sec"><span className="mono">{show ? value : mask(value)}</span>
+        <button type="button" className="ev-link" onClick={() => setShow(s => !s)} aria-pressed={show}><Icon name={show ? 'eyeoff' : 'eye'} />{show ? 'Hide' : 'Show'}</button></dd></div>);
+}
 
 // View: employee ki poori details + uploaded documents (photo seedhe dikhti hai). Print alag button hai aur usme documents nahi aate.
 export function EmployeeView({ r, resource, dept, close }) {
   const [d, setD] = useState(null);
+  const closeRef = useRef(null);
   useEffect(() => { let on = true; api('GET', `${resource}/${r.id}/documents`).then(x => on && setD(x)).catch(() => on && setD({})); return () => { on = false; }; }, [resource, r.id]);
-  const val = k => (k === 'id' ? 'EMP-' + String(r.id).padStart(3, '0') : k === 'joined' ? (r.joined ? fmtDate(r.joined) : '') : r[k]);
+  // Esc se band, peeche ka page scroll na ho, aur Close button par focus
+  useEffect(() => {
+    const key = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', key);
+    const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    if (closeRef.current) closeRef.current.focus();
+    return () => { document.removeEventListener('keydown', key); document.body.style.overflow = prev; };
+  }, [close]);
+
+  const id = 'EMP-' + String(r.id).padStart(3, '0');
   const list = DOCS.filter(([k]) => k !== 'signature' || capOf(dept) === 'hr');
   const nm = (k, label) => (k === 'other_doc' && r.other_doc_name ? `Other: ${r.other_doc_name}` : label);
+  const added = d ? list.filter(([k]) => d[k]) : [], pending = d ? list.filter(([k]) => !d[k]) : [];
+  const title = r.role && r.role !== r.department ? [r.role, r.department].filter(Boolean).join(' · ') : (r.department || r.role || '');
+  const digits = String(r.phone || '').replace(/[^\d+]/g, '');
+  const hasBank = ['bank_holder', 'bank_name', 'bank_account', 'ifsc', 'branch', 'upi', 'aadhaar'].some(k => String(r[k] || '').trim());
+  const open = (v, k) => openDataUrl(v, `${r.name || 'employee'}-${k}`);
+
   return createPortal(
-    <div className="ev-bg">
-      <div className="ev-bar"><button className="btn" onClick={close}><Icon name="x" />Close</button><button className="btn primary" onClick={() => printEmployee(r)}><Icon name="print" />Print details</button></div>
-      <div className="ev-card">
-        <div className="ev-head">
-          <span className="ev-av">{r.photo ? <img src={r.photo} alt="" /> : String(r.name || '?')[0].toUpperCase()}</span>
-          <div><h2>{r.name}</h2><p>{[r.role, r.department].filter(Boolean).join(' · ')}</p></div>
-          <span className={'pill ' + (r.status === 'Active' ? 'green' : 'gray')}>{r.status}</span>
+    <div className="ev-bg" role="dialog" aria-modal="true" aria-label={'Employee ' + (r.name || id)}>
+      <div className="ev-bar"><div className="ev-bar-in">
+        <button ref={closeRef} className="btn" onClick={close}><Icon name="back" />Back</button>
+        <h1>Employee profile</h1>
+        <button className="btn primary" onClick={() => printEmployee({ ...r, _docs: d })}><Icon name="print" /><span className="ev-hide-sm">Print details</span><span className="ev-show-sm">Print</span></button>
+      </div></div>
+
+      <div className="ev-wrap">
+        <aside className="ev-side">
+          <span className="ev-av">{r.photo ? <img src={r.photo} alt={r.name || ''} /> : String(r.name || '?')[0].toUpperCase()}</span>
+          <div className="ev-who">
+            <h2>{r.name}</h2>
+            {title && <p className="ev-title">{title}</p>}
+            <div className="ev-chips">
+              <span className={'pill ' + (r.status === 'Active' ? 'green' : 'gray')}>{r.status || 'Active'}</span>
+              <span className="ev-id">{id}</span>
+            </div>
+            {r.joined && <p className="ev-join"><Icon name="calendar" />Joined {fmtDate(r.joined)}{tenure(r.joined) && <small>{tenure(r.joined)}</small>}</p>}
+          </div>
+          {(digits || r.email) && (
+            <div className="ev-quick">
+              {digits && <a className="btn" href={'tel:' + digits}>Call</a>}
+              {digits && <button type="button" className="btn" onClick={() => wa(r.phone, `Hi ${String(r.name || '').split(' ')[0]}, `)}>WhatsApp</button>}
+              {r.email && <a className="btn" href={'mailto:' + r.email}>Email</a>}
+            </div>)}
+          {r.username && (
+            <div className="ev-login">
+              <b>Portal login</b>
+              <span><span className={'pill ' + (r.login_enabled ? 'green' : 'gray')}>{r.login_enabled ? 'Enabled' : 'Disabled'}</span> @{r.username}</span>
+              <small>{r.last_login ? 'Last seen ' + timeAgo(r.last_login) : 'Never logged in'}</small>
+            </div>)}
+        </aside>
+
+        <div className="ev-main">
+          <section className="ev-card">
+            <h3>Contact &amp; work</h3>
+            <dl className="ev-dl">
+              <Row label="Phone" value={r.phone} always />
+              <Row label="Email" value={r.email} always />
+              <Row label="Department" value={r.department} always />
+              <Row label="Role / designation" value={r.role} always />
+              <Row label="Joining date" value={r.joined ? fmtDate(r.joined) : ''} always />
+              <Row label="Referred by" value={r.referred_by} />
+              <Row label="Address" value={r.address} wide />
+            </dl>
+          </section>
+
+          <section className="ev-card">
+            <h3>Identity &amp; bank</h3>
+            {hasBank ? (
+              <dl className="ev-dl">
+                <Secret label="Aadhaar number" value={r.aadhaar} />
+                <Row label="Account holder" value={r.bank_holder} />
+                <Row label="Bank" value={r.bank_name} />
+                <Secret label="Account number" value={r.bank_account} />
+                <Row label="IFSC code" value={r.ifsc} />
+                <Row label="Branch" value={r.branch} />
+                <Row label="UPI ID" value={r.upi} />
+              </dl>) : <p className="ev-empty">No identity or bank details added yet.</p>}
+          </section>
+
+          {r.notes && <section className="ev-card"><h3>Notes</h3><p className="ev-notes">{r.notes}</p></section>}
+
+          <section className="ev-card">
+            <div className="ev-dh"><h3>Documents</h3>{d && <span className="ev-count">{added.length} of {list.length} added</span>}</div>
+            {d === null ? <p className="muted">Loading documents…</p> : (
+              <>
+                {d && <div className="ev-prog" aria-hidden="true"><span style={{ width: (list.length ? Math.round((added.length / list.length) * 100) : 0) + '%' }} /></div>}
+                {added.length > 0 ? (
+                  <div className="ev-docs">
+                    {added.map(([k, label]) => {
+                      const v = d[k], img = /^data:image\//.test(v || '');
+                      return (
+                        <figure key={k} className="ev-doc">
+                          <button type="button" className="ev-pic" onClick={() => open(v, k)} aria-label={'Open ' + nm(k, label)}>
+                            {img ? <img src={v} alt={nm(k, label)} /> : <span><b>{/^data:application\/pdf/.test(v) ? 'PDF' : 'DOC'}</b><small>Tap to open</small></span>}
+                          </button>
+                          <figcaption><b>{nm(k, label)}</b><button type="button" className="ev-link" onClick={() => open(v, k)}>Open full size</button></figcaption>
+                        </figure>);
+                    })}
+                  </div>) : <p className="ev-empty">No documents uploaded yet.</p>}
+                {pending.length > 0 && (
+                  <div className="ev-pend"><span>Not added yet</span>{pending.map(([k, label]) => <i key={k}>{nm(k, label)}</i>)}</div>)}
+              </>)}
+          </section>
         </div>
-        <h3>Details</h3>
-        <dl className="ev-dl">{FACTS.filter(([k]) => k !== 'status').map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{val(k) || '-'}</dd></div>)}</dl>
-        <h3>Documents</h3>
-        {d === null ? <p className="muted">Loading documents…</p> : (
-          <div className="ev-docs">
-            {list.map(([k, label]) => {
-              const v = d[k], img = /^data:image\//.test(v || ''), open = () => openDataUrl(v, `${r.name || 'employee'}-${k}`);
-              return (
-                <figure key={k} className={'ev-doc' + (v ? '' : ' none')}>
-                  {v ? <button type="button" className="ev-pic" onClick={open} aria-label={'Open ' + nm(k, label)}>{img ? <img src={v} alt={nm(k, label)} /> : <span><b>{/^data:application\/pdf/.test(v) ? 'PDF' : 'DOC'}</b><small>Tap to open</small></span>}</button>
-                    : <div className="ev-pic empty"><Icon name="file" /></div>}
-                  <figcaption><b>{nm(k, label)}</b>{v ? <button type="button" className="btn sm" onClick={open}>Open full size</button> : <small className="muted">Not added</small>}</figcaption>
-                </figure>);
-            })}
-          </div>)}
       </div>
     </div>, document.body);
 }
