@@ -44,6 +44,8 @@ export function QrPanel({ url, title, logo, size = 220, compact = false }) {
 export default function QrModal({ url, title, onClose }) {
   const ui = useUI();
   const [saved, setSaved] = useState(false);
+  const [noLogo, setNoLogo] = useState(false);        // is QR se logo hatao (sirf isi QR ke liye)
+  const hasLogo = !!brand().qrLogo;
   useEffect(() => {
     const k = e => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);
@@ -59,13 +61,19 @@ export default function QrModal({ url, title, onClose }) {
           <h3 style={{ margin: 0, flex: 1 }}>QR code</h3>
           <button className="btn icon" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
         </div>
-        <QrPanel url={url} title={title} size={300} />
+        <QrPanel url={url} title={title} size={300} logo={noLogo ? '' : undefined} />
+        {hasLogo && (
+          <div style={{ textAlign: 'center', marginTop: 8 }}>
+            <button type="button" className="btn sm" onClick={() => setNoLogo(x => !x)}>
+              <Icon name={noLogo ? 'upload' : 'x'} />{noLogo ? 'Add logo back' : 'Remove logo from QR'}
+            </button>
+          </div>)}
         <p className="muted" style={{ fontSize: 13, textAlign: 'center', margin: '12px 0 0' }}>Download it, print it or send it. When someone scans it with their phone camera, this form opens directly.</p>
         <div className="row-gap" style={{ justifyContent: 'center', marginTop: 12 }}>
           <button className="btn" onClick={copy}><Icon name="copy" />{saved ? 'Copied' : 'Copy link'}</button>
           <button className="btn" onClick={onClose}>Close</button>
         </div>
-        <p className="muted" style={{ fontSize: 12, textAlign: 'center', margin: '10px 0 0' }}>The faint logo behind the QR can be changed in Settings, Company branding.</p>
+        <p className="muted" style={{ fontSize: 12, textAlign: 'center', margin: '10px 0 0' }}>To change or remove the logo for all QR codes, go to Settings, Company branding.</p>
       </div>
     </div>
   );
