@@ -73,7 +73,7 @@ export const brand = (over = {}) => {
     phone: p.phone || (main ? CONTACT : ''), email: p.email || (main ? EMAIL : ''), website: p.website || (main ? WEBSITE : ''),
     address: p.address || '', gst: p.gst_no || '',
     logo: p.logo || (main ? LOGO : ''),
-    qrLogo: p.qr_logo || p.logo || (main ? LOGO : ''), // QR code ke beech me aane wali image (Settings me alag se set hoti hai)
+    qrLogo: Number(p.qr_off) === 1 ? '' : (p.qr_logo || p.logo || (main ? LOGO : '')), // qr_off = QR me koi logo nahi (plain QR) // QR code ke beech me aane wali image (Settings me alag se set hoti hai)
     stamp: p.stamp || (main ? STAMP : ''),
     sign: p.signature || (main ? SIGN : ''),
     signTilt: p.signature ? 0 : 30,        // Amplemind ki purani sign tilted thi; nayi upload ki hui sign seedhi

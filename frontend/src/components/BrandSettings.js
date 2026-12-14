@@ -10,7 +10,7 @@ import SignaturePick from './SignaturePick';
 import { useUI } from './UI';
 
 // Admin login page me: company ka apna branding. Quotation, salary slip aur offer letter ke PDF me yahi dikhta hai.
-const EMPTY = { name: '', tagline: '', phone: '', email: '', website: '', address: '', gst_no: '', logo: '', stamp: '', signature: '', qr_logo: '',
+const EMPTY = { name: '', tagline: '', phone: '', email: '', website: '', address: '', gst_no: '', logo: '', stamp: '', signature: '', qr_logo: '', qr_off: 0,
   signatory_name: '', signatory_title: '', template: 'classic', color: '', dark: '', footer_note: '' };
 
 const SAMPLE_Q = {
@@ -51,6 +51,8 @@ export default function BrandSettings() {
   if (!v) return <div className="card"><div className="sk" style={{ height: 200 }} /></div>;
   const set = (k, x) => { setV(s => ({ ...s, [k]: x })); setErr(''); };
   const b = brand(v);
+  const qrOff = Number(v.qr_off) === 1;                    // 1 = QR me koi logo nahi
+  const qrShown = qrOff ? '' : (v.qr_logo || b.logo);     // QR me abhi jo logo dikhega
   const input = (k, label, ph, type = 'text') => <div><label htmlFor={'bs_' + k}>{label}</label><input id={'bs_' + k} type={type} placeholder={ph || ''} value={v[k]} onChange={e => set(k, e.target.value)} /></div>;
 
   const save = async () => {
@@ -93,9 +95,21 @@ export default function BrandSettings() {
       <h4 style={{ margin: '22px 0 10px' }}>3. QR code logo</h4>
       <p className="hint" style={{ marginTop: 0 }}>The QR codes of your enquiry forms show this image faintly across the whole QR, in the background. Scanning still opens the form directly. Leave it empty to use your company logo.</p>
       <div className="fg">
-        <div><label>Logo in the QR code background</label><BrandImage id="bs_qrlogo" value={v.qr_logo} onChange={x => set('qr_logo', x)} label="Upload QR logo" maxPx={400} clearable />
-          <div className="hint">A bold, simple logo works best. It is shown light, so the QR stays easy to scan.</div></div>
-        <div style={{ display: 'grid', justifyItems: 'start' }}><label>Preview</label><QrPanel url="https://yourcompany.com/form/sample" title="Preview" logo={v.qr_logo || b.logo} size={150} compact /></div>
+        <div><label>Logo in the QR code background</label>
+          {qrOff ? (
+            <div>
+              <p className="hint" style={{ margin: '0 0 8px' }}>Your QR codes will be plain, with no logo.</p>
+              <button type="button" className="btn sm" onClick={() => set('qr_off', 0)}><Icon name="upload" />Show a logo again</button>
+            </div>
+          ) : (
+            <>
+              <BrandImage id="bs_qrlogo" value={v.qr_logo} onChange={x => set('qr_logo', x)} label="Upload QR logo" maxPx={400} clearable />
+              <div className="hint">{v.qr_logo ? 'Using the image you uploaded.' : b.logo ? 'No QR image uploaded, so your company logo is used.' : 'No logo is used right now.'} A bold, simple logo works best. It is shown light, so the QR stays easy to scan.</div>
+              {qrShown && <button type="button" className="btn sm" style={{ marginTop: 8 }} onClick={() => { set('qr_logo', ''); set('qr_off', 1); }}><Icon name="x" />Remove logo from QR</button>}
+            </>
+          )}
+        </div>
+        <div style={{ display: 'grid', justifyItems: 'start' }}><label>Preview</label><QrPanel url="https://yourcompany.com/form/sample" title="Preview" logo={qrShown} size={150} compact /></div>
       </div>
 
       <h4 style={{ margin: '22px 0 10px' }}>4. Choose a template</h4>
