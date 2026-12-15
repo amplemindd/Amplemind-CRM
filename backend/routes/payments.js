@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
-const router = require('../utils/crud')('payments', { readonly: ['last_reminded'] });
+const sync = require('../utils/feeSync');
+const router = require('../utils/crud')('payments', { readonly: ['last_reminded'], afterSave: () => sync() }); // plan me paid bharte hi history me receipt
 
 // Payment receive: paid update + history entry + receipt number + agli instalment ki date
 router.post('/:id/receive', wrap(async (req, res) => {
