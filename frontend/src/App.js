@@ -102,7 +102,7 @@ export default function App() {
       </Route>
 
       {/* Employee panel */}
-      <Route path="/student" element={<StudentApp />} />
+      <Route path="/student/*" element={<StudentApp />} />
       <Route path="/:slug" element={<RequireRole role="employee"><EmployeeLayout /></RequireRole>}>
         <Route index element={<EmployeeDashboard />} />
         <Route path="tasks" element={<MyTasks />} />

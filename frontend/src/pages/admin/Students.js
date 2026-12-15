@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api';
+import { EditStudent, StudentResults } from './StudentExtras';
 import './students.css';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -8,7 +9,7 @@ const blank = () => ({ name: '', phone: '', course: '', username: '', password: 
 
 export default function Students() {
   const [d, setD] = useState(null), [date, setDate] = useState(today()), [q, setQ] = useState(''), [msg, setMsg] = useState(''), [err, setErr] = useState('');
-  const [add, setAdd] = useState(false), [f, setF] = useState(blank), [courses, setCourses] = useState([]), [made, setMade] = useState(null), [busy, setBusy] = useState(false);
+  const [add, setAdd] = useState(false), [f, setF] = useState(blank), [courses, setCourses] = useState([]), [made, setMade] = useState(null), [busy, setBusy] = useState(false), [edit, setEdit] = useState(null), [res, setRes] = useState(null);
   const load = useCallback(() => api('GET', 'students?date=' + date).then(setD).catch(e => setMsg(e.message)), [date]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { api('GET', 'products').then(p => setCourses([...new Set(p.filter(x => x.status !== 'Inactive').map(x => x.name))])).catch(() => {}); }, []);
@@ -67,11 +68,15 @@ export default function Students() {
           <td data-l="This month">{r.days} / {d.classDays} days</td>
           <td data-l="Login">{r.enabled ? <span className="stu-pill on">Active</span> : <span className="stu-pill off">Disabled</span>}</td>
           <td className="stu-act">
+            <button className="btn tint" onClick={() => setRes(r)}>Results</button>
+            <button className="btn" onClick={() => setEdit(r)}>Edit</button>
             <button className="btn tint" onClick={() => run(api('POST', `students/${r.id}/mark`, { date, present: !r.present }), r.present ? 'Marked absent' : 'Marked present')}>{r.present ? 'Mark absent' : 'Mark present'}</button>
             <button className="btn" onClick={() => { const p = window.prompt(`New password for ${r.name} (6+ characters)`); if (p) run(api('POST', `students/${r.id}/password`, { password: p }), 'Password changed'); }}>Reset password</button>
             <button className="btn" onClick={() => run(api('POST', `students/${r.id}/enabled`, { enabled: !r.enabled }), r.enabled ? 'Login disabled' : 'Login enabled')}>{r.enabled ? 'Disable' : 'Enable'}</button>
             <button className="btn" onClick={() => window.confirm(`Delete ${r.name} and all attendance? This cannot be undone.`) && run(api('DELETE', 'students/' + r.id), 'Student deleted')}>Delete</button>
           </td></tr>)}</tbody>
       </table></div>}
+      {edit && <EditStudent s={edit} courses={courses} close={() => setEdit(null)} saved={() => { setEdit(null); setMsg('Student updated'); load(); }} />}
+      {res && <StudentResults s={res} close={() => setRes(null)} />}
     </div>);
 }
