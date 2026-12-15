@@ -224,18 +224,70 @@ export const printQuotation = (q, opts = {}) => {
 };
 
 // ---------- Payment receipt ----------
-export const printReceipt = r => {
-  printA4(`${header('RECEIPT', r.receipt_no, 'Payment receipt')}
-    <div class="meta">
-      <div class="box"><h4>Received from</h4><b style="font-size:14px">${esc(r.client)}</b>${r.phone ? `<br>Phone: ${esc(r.phone)}` : ''}</div>
-      <div class="box"><h4>Payment details</h4>Date: <b>${esc(fmtDate(r.paid_on))}</b><br>Mode: <b>${esc(r.method || '—')}</b>${r.reference ? `<br>Reference: ${esc(r.reference)}` : ''}</div>
-    </div>
-    <table><thead><tr><th>Description</th><th class="r" style="width:150px">Amount</th></tr></thead>
-      <tbody><tr><td>${esc(r.for_what || 'Payment')}</td><td class="r">${inr(r.amount)}</td></tr></tbody></table>
-    <table class="tot"><tbody><tr class="g"><td>Total received</td><td class="r">${inr(r.amount)}</td></tr></tbody></table>
-    <p style="margin-top:18px">Amount received with thanks:</p><div class="big">${inr(r.amount)}</div>
-    <div class="sign"><div>Received by</div><div>Authorised signatory</div></div>
-    <div class="foot">This is a computer generated receipt. — ${esc(brand().name)}</div>`, `Receipt ${r.receipt_no}`);
+const RCSS = `
+  .rcg{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin-bottom:5mm}
+  .rcg>div{border:1px solid #e1e6e3;border-radius:2mm;padding:2.4mm 3.6mm}
+  .rcg small{display:block;font-size:10px;letter-spacing:1.1px;text-transform:uppercase;color:#6b7a72}
+  .rcg b{display:block;font-size:13px;margin-top:.8mm;word-break:break-word}
+  .rcamt{display:flex;justify-content:space-between;align-items:center;background:#10241d;color:#fff;padding:3.8mm 6mm;margin-top:3.5mm;border-radius:1.6mm;page-break-inside:avoid}
+  .rcamt small{display:block;font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;color:#dfe9e3;margin-bottom:.8mm}
+  .rcamt .v{font-size:28px;font-weight:700;letter-spacing:.4px;line-height:1.1}
+  .rcamt .pd{border:2px solid #8cc63f;color:#8cc63f;border-radius:1.6mm;padding:1.2mm 4.2mm;font-size:15px;font-weight:700;letter-spacing:3px;transform:rotate(-5deg);white-space:nowrap}
+  .words{margin:3.4mm 0 0;font-size:12.5px}.words b{font-weight:700}
+  .sum{margin-top:5mm;border:1px solid #e1e6e3;border-radius:2mm;overflow:hidden;page-break-inside:avoid}
+  .sum h4{margin:0;background:#f2f6f3;padding:2.4mm 4mm;font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;color:#6b7a72}
+  .sum .rw{display:flex;justify-content:space-between;gap:6mm;padding:1.8mm 4mm;border-top:1px solid #e1e6e3;font-size:12.5px}
+  .sum .rw.bal{background:#fbf3f1;font-weight:700}.sum .rw.bal b{color:#c0392b}
+  .sum .rw.ok{background:#eef8f2;font-weight:700}.sum .rw.ok b{color:#0f7a4d}
+  .sum .rw span{color:#6b7a72}.sum .rw b{font-weight:700}.sum .rw.bal span,.sum .rw.ok span{color:#10241d}
+  .rcn{margin-top:4mm;font-size:11px;color:#6b7a72;page-break-inside:avoid}
+  .sg .a{width:58mm}.sg{margin-top:7mm}.sg.has{margin-top:26mm}.rcn{margin-top:3mm}.sum{margin-top:4mm}.rcg{margin-bottom:4mm}
+`;
+
+// Elegant template ka header lamba hai (beech me): receipt ek hi page me aaye isliye thoda chhota
+const RC_ELEGANT = `
+  .sp{height:5mm}.wrap .top{padding:3mm 4mm;gap:1.2mm}.wrap .top .bd{width:13mm;height:13mm}.wrap .top .bd img{width:11mm;height:11mm}
+  .wrap .top .nm span{margin-top:.4mm}.ttl{margin:4mm 0 3mm;gap:1mm}.ttl h1{font-size:21px;letter-spacing:5px}.cl{margin-bottom:3.5mm;padding:2.4mm 6mm}
+  .rcg{margin-bottom:3.5mm}.rcamt{padding:3mm 6mm}.rcamt .v{font-size:25px}.sum{margin-top:3.5mm}.sg{margin-top:6mm}.sg.has{margin-top:24mm}`;
+
+// r = payment_history ki row. opts.labels = { from, forWhat } (Student / Course ...), opts.title, opts.plan = { total, paidSoFar, plan, installments, latest, next_due, next_amount }
+export const printReceipt = (r, opts = {}) => {
+  const b = brand(opts.brand), L = { from: 'Received from', forWhat: 'For', ...(opts.labels || {}) }, plan = opts.plan || null;
+  const title = opts.title || 'PAYMENT RECEIPT';
+  const amount = Number(r.amount) || 0;
+  const money = v => '₹' + (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: (Number(v) || 0) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const words = a => { const rs = Math.floor(a + 1e-9), ps = Math.round((a - rs) * 100); const base = rupeesInWords(rs); return ps ? `${base.replace(/ Only$/, '')} and ${below100(ps)} Paise Only` : base; };
+  const left = plan && plan.total > 0 ? Math.max(0, plan.total - plan.paidSoFar) : 0;
+  const stamp = !plan || !(plan.total > 0) ? 'PAID' : left > 0 ? 'RECEIVED' : 'PAID IN FULL';
+  const cell = (k, v) => `<div><small>${esc(k)}</small><b>${esc(v || '—')}</b></div>`;
+  let sum = '';
+  if (plan && plan.total > 0) {
+    const bal = Math.max(0, plan.total - plan.paidSoFar);
+    sum = `<div class="sum"><h4>${esc(opts.sumTitle || 'Payment summary')}</h4>
+      <div class="rw"><span>Total amount</span><b>${money(plan.total)}</b></div>
+      <div class="rw"><span>Paid up to this receipt</span><b>${money(plan.paidSoFar)}</b></div>
+      ${bal > 0 ? `<div class="rw bal"><span>Balance due</span><b>${money(bal)}</b></div>` : '<div class="rw ok"><span>Status</span><b>Fully paid</b></div>'}
+      ${plan.plan || plan.installments ? `<div class="rw"><span>Payment plan</span><b>${esc(plan.plan || `${plan.installments} installments`)}${plan.plan && plan.installments && !String(plan.plan).includes(String(plan.installments)) ? ` &middot; ${esc(plan.installments)} installments` : ''}</b></div>` : ''}
+      ${bal > 0 && plan.latest && plan.next_due ? `<div class="rw"><span>Next payment due</span><b>${plan.next_amount ? money(plan.next_amount) + ' on ' : ''}${esc(fmtDate(plan.next_due))}</b></div>` : ''}
+    </div>`;
+  }
+  const body = `<div class="wrap">
+    ${topHtml(b, 'q')}
+    <div class="ttl"><h1>${esc(title)}</h1>
+      <div class="m">Receipt no: <b>${esc(r.receipt_no || '—')}</b><br>Date: <b>${esc(fmtDate(r.paid_on))}</b></div></div>
+    <div class="cl"><div class="k">${esc(L.from)}</div><b style="font-size:15px">${esc(r.client)}</b>${r.phone ? `<br>Phone: ${esc(r.phone)}` : ''}${r.for_what ? `<br>${esc(L.forWhat)}: ${esc(r.for_what)}` : ''}</div>
+    <div class="rcg">${cell('Payment date', fmtDate(r.paid_on))}${cell('Payment mode', r.method)}${cell('Reference / transaction id', r.reference)}</div>
+    <table class="it"><colgroup><col style="width:11mm"><col><col style="width:40mm"></colgroup><thead><tr><th>#</th><th>Description</th><th class="r">Amount</th></tr></thead>
+      <tbody><tr><td>1</td><td><b>${esc(r.for_what || 'Payment received')}</b><small>Paid by ${esc(r.method || 'payment')}${r.reference ? ` &middot; Ref: ${esc(r.reference)}` : ''}</small></td><td class="r">${money(amount)}</td></tr></tbody></table>
+    <div class="rcamt"><div><small>Amount received</small><span class="v">${money(amount)}</span></div><div class="pd">${stamp}</div></div>
+    <p class="words">Amount in words: <b>${esc(words(amount))}</b></p>
+    ${sum}
+    <p class="rcn">Thank you for your payment. Please keep this receipt for your records. This is a computer generated receipt.</p>
+    <div class="sg${b.set.sign || b.set.stamp ? ' has' : ''}"><div class="a">Received by<small>Name and signature</small></div><div class="b">${b.set.sign || b.set.stamp ? `<div class="qs">${b.set.sign ? `<img src="${b.sign}" alt="Signature">` : ''}${b.set.stamp ? `<img class="st" src="${b.stamp}" alt="Stamp">` : ''}</div>` : ''}For ${esc(b.name)}<small>Authorised signatory${b.set.signName ? ` &mdash; ${signCap(b)}` : ''}</small></div></div>
+    <div class="ft"><b>${esc(b.name)}</b>${b.phone ? ` &nbsp;|&nbsp; Contact: ${esc(b.phone)}` : ''}<br>${esc(b.footer)}</div>
+  </div>`;
+  const html = `<table class="pg"><thead><tr><td><div class="sp"></div></td></tr></thead><tbody><tr><td>${body}</td></tr></tbody><tfoot><tr><td><div class="sp"></div></td></tr></tfoot></table>`;
+  printA4(html, `Receipt ${r.receipt_no || ''} - ${r.client || ''}`.trim(), styleFor(QCSS + RCSS, b) + (b.tpl === 'elegant' ? RC_ELEGANT : ''), opts);
 };
 
 // ---------- Salary slip ----------

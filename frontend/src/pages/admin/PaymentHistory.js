@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import ListPage from '../../components/ListPage';
 import { useAuth } from '../../components/AuthContext';
 import { payOf } from '../../industry';
+import { api } from '../../api';
 import { COMPANY } from '../../config';
 import { printReceipt } from '../../printA4';
 import { F, fmtDate, inr, wa } from '../../utils';
@@ -18,6 +19,24 @@ const sendReceipt = async (r, ui) => {
     if (!v) return; phone = v.phone;
   }
   wa(phone, `Hi ${r.client}, we have received ${inr(r.amount)} for ${r.for_what || 'your order'} on ${fmtDate(r.paid_on)} via ${r.method || 'payment'}${r.reference ? ' (Ref: ' + r.reference + ')' : ''}.\nReceipt no: ${r.receipt_no}\nThank you! – ${COMPANY}`);
+};
+
+// Receipt: agar ye payment kisi fee / payment plan ki hai to Total, Paid aur Balance bhi receipt par aate hain
+const showReceipt = async (r, P) => {
+  let plan = null;
+  if (r.payment_id) {
+    try {
+      const [plans, hist] = await Promise.all([api('GET', 'payments'), api('GET', 'payment_history')]);
+      const p = plans.find(x => Number(x.id) === Number(r.payment_id));
+      if (p) {
+        const mine = hist.filter(h => Number(h.payment_id) === Number(p.id));
+        const upto = mine.filter(h => String(h.paid_on) < String(r.paid_on) || (String(h.paid_on) === String(r.paid_on) && Number(h.id) <= Number(r.id)));
+        plan = { total: +p.total || 0, paidSoFar: sum(upto, h => +h.amount || 0), plan: p.plan, installments: p.installments, next_due: p.next_due, next_amount: p.next_amount, latest: upto.length === mine.length };
+      }
+    } catch (e) { /* plan na mile to bhi receipt print ho jati hai */ }
+  }
+  const fee = /fee/i.test(P.history), don = /donation/i.test(P.history);
+  printReceipt(r, { labels: { from: 'Received from', forWhat: P.forWhat }, title: fee ? 'FEE RECEIPT' : don ? 'DONATION RECEIPT' : 'PAYMENT RECEIPT', sumTitle: fee ? 'Fee summary' : 'Payment summary', plan });
 };
 
 const makeConfig = crm => {
@@ -40,7 +59,7 @@ const makeConfig = crm => {
   labels: { receipt_no: 'Receipt no.', client: P.client, for_what: crm.general ? 'For' : P.forWhat, amount: 'Amount (₹)', method: 'Payment mode', paid_on: 'Payment date' },
   render: { client: r => <b>{r.client}</b>, receipt_no: r => <b style={{ color: 'var(--primary)' }}>{r.receipt_no}</b>, method: r => <span className="pill blue">{r.method || '—'}</span> },
   detailFields: ['receipt_no', 'phone', 'for_what', 'method', 'reference', 'amount', 'paid_on'],
-  actions: (r, reload, ui) => [['Receipt', () => printReceipt(r)], ['WhatsApp', () => sendReceipt(r, ui)]],
+  actions: (r, reload, ui) => [['Receipt', () => showReceipt(r, P)], ['WhatsApp', () => sendReceipt(r, ui)]],
   };
 };
 
