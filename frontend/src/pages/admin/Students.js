@@ -47,6 +47,11 @@ export default function Students() {
           <button className="btn primary" style={{ marginTop: 12 }} disabled={busy}>{busy ? 'Creating…' : 'Create login'}</button>
         </form>}
       </div>}
+      <div className="stu-card stu-code">
+        <div><span>Today’s class code</span><b>{d.code}</b></div>
+        <p>Write this code on the board in class. Students enter it when they mark attendance, so they must be in class. It changes every day.</p>
+        <label><input type="checkbox" checked={d.requireCode} onChange={e => run(api('POST', 'students/settings', { requireCode: e.target.checked }), e.target.checked ? 'Class code is required' : 'Class code is off')} /> Ask students for the class code</label>
+      </div>
       <div className="stu-stats">{[['Students', d.rows.length], ['Present', present], ['Absent', d.rows.length - present]].map(([l, n]) => <div className="stu-card" key={l}><span>{l}</span><b>{n}</b></div>)}</div>
       <div className="stu-tools">
         <input className="grow" placeholder="Search name, phone, course" value={q} onChange={e => setQ(e.target.value)} aria-label="Search students" />

@@ -10,14 +10,14 @@ const ym = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
 
 export default function StudentApp() {
   const { user, logout } = useAuth();
-  const [d, setD] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [cur, setCur] = useState(() => { const n = new Date(); return [n.getFullYear(), n.getMonth()]; });
+  const [d, setD] = useState(null), [code, setCode] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [cur, setCur] = useState(() => { const n = new Date(); return [n.getFullYear(), n.getMonth()]; });
   const month = ym(cur[0], cur[1]);
   const load = useCallback(() => api('GET', 'student?month=' + month).then(setD).catch(e => setErr(e.message)), [month]);
   useEffect(() => { if (user && user.role === 'student') load(); }, [load, user]);
   if (!user) return <Navigate to="/" replace />;
   if (user.role !== 'student') return <Navigate to={homeOf(user)} replace />;
 
-  const mark = async () => { setBusy(true); setErr(''); try { await api('POST', 'student/attendance'); await load(); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
+  const mark = async () => { setBusy(true); setErr(''); try { await api('POST', 'student/attendance', { code }); await load(); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
   const shift = n => setCur(([y, m]) => { const t = new Date(y, m + n, 1); return [t.getFullYear(), t.getMonth()]; });
   const present = d && d.dates.includes(d.today);
   const first = (new Date(cur[0], cur[1], 1).getDay() + 6) % 7, count = new Date(cur[0], cur[1] + 1, 0).getDate();
@@ -31,7 +31,7 @@ export default function StudentApp() {
           <h2>Today’s attendance</h2>
           {!d ? <p>{err || 'Loading…'}</p> : present
             ? <div className="stp-done" role="status">✔ Present<small>Marked at {d.markedAt || 'today'}</small></div>
-            : <><p>Tap the button when you reach class.</p><button className="stp-go" onClick={mark} disabled={busy}>{busy ? 'Marking…' : 'Mark my attendance'}</button></>}
+            : <><p>{d.needsCode ? 'Enter the code your trainer wrote on the board.' : 'Tap the button when you reach class.'}</p>{d.needsCode && <input className="stp-code" inputMode="numeric" maxLength="4" placeholder="0000" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Class code" />}<button className="stp-go" onClick={mark} disabled={busy || (d.needsCode && code.length < 4)}>{busy ? 'Marking…' : 'Mark my attendance'}</button></>}
           {d && err && <p className="stp-err" role="alert">{err}</p>}
         </section>
         {d && <section className="stp-card">
