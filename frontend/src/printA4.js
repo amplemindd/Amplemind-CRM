@@ -242,6 +242,22 @@ const RCSS = `
   .sum .rw.ok{background:#eef8f2;font-weight:700}.sum .rw.ok b{color:#0f7a4d}
   .sum .rw span{color:#6b7a72}.sum .rw b{font-weight:700}.sum .rw.bal span,.sum .rw.ok span{color:#10241d}
   .rcn{margin-top:4mm;font-size:11px;color:#6b7a72;page-break-inside:avoid}
+  /* receipt v2: page bhara hua, saaf hierarchy */
+  .wrap{min-height:262mm;display:flex;flex-direction:column}
+  .ttl{margin:4.5mm 0 3mm;padding-bottom:2.4mm;border-bottom:.4mm solid #dfe6e1;align-items:center}.ttl h1{font-size:27px;letter-spacing:3px}
+  .ttl .m{background:#f2f6f3;border-radius:2mm;padding:2mm 4mm;font-size:12px;line-height:1.5}
+  .rcl{display:flex;justify-content:space-between;gap:8mm;align-items:center;padding:3.4mm 6mm;border-radius:0 2mm 2mm 0;margin-bottom:4mm}
+  .rcl .nm2{display:block;font-size:17px;margin:.4mm 0 .6mm}.rcl span{color:#44534b;font-size:12.5px}
+  .rcl .crs{text-align:right;max-width:62%}.rcl .crs b{display:inline-block;margin-top:.8mm;background:#10241d;color:#fff;border-radius:99px;padding:1.3mm 4mm;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rcg{margin-bottom:4mm}.rcg>div{padding:2.4mm 3.6mm}
+  .it td{padding:2.4mm 3mm;font-size:13px}
+  .rcamt{padding:3.6mm 6mm;margin-top:3.4mm}.rcamt .v{font-size:30px}
+  .words{margin-top:3.4mm}
+  .sum{margin-top:3.4mm}.sum .rw{padding:1.6mm 4mm}
+  .pgr{display:flex;align-items:center;gap:4mm;padding:2mm 4mm;border-top:1px solid #e1e6e3}.pgr .bar{flex:1;height:2.4mm;border-radius:99px;background:#e4ebe6;overflow:hidden}
+  .pgr .bar i{display:block;height:100%;background:#5aa02c;border-radius:99px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pgr span{font-size:12px;font-weight:700;color:#10241d;min-width:18mm;text-align:right}
+  .rcn{margin-top:3mm}
+  .sg{margin-top:auto!important;padding-top:3mm}.sg.has{padding-top:2mm}
   .sg .a{width:58mm}.sg{margin-top:7mm}.sg.has{margin-top:26mm}.rcn{margin-top:3mm}.sum{margin-top:4mm}.rcg{margin-bottom:4mm}
 `;
 
@@ -264,7 +280,9 @@ export const printReceipt = (r, opts = {}) => {
   let sum = '';
   if (plan && plan.total > 0) {
     const bal = Math.max(0, plan.total - plan.paidSoFar);
+    const pct = Math.min(100, Math.round(plan.paidSoFar * 100 / plan.total));
     sum = `<div class="sum"><h4>${esc(opts.sumTitle || 'Payment summary')}</h4>
+      <div class="pgr"><div class="bar"><i style="width:${pct}%"></i></div><span>${pct}% paid</span></div>
       <div class="rw"><span>Total amount</span><b>${money(plan.total)}</b></div>
       <div class="rw"><span>Paid up to this receipt</span><b>${money(plan.paidSoFar)}</b></div>
       ${bal > 0 ? `<div class="rw bal"><span>Balance due</span><b>${money(bal)}</b></div>` : '<div class="rw ok"><span>Status</span><b>Fully paid</b></div>'}
@@ -276,7 +294,7 @@ export const printReceipt = (r, opts = {}) => {
     ${topHtml(b, 'q')}
     <div class="ttl"><h1>${esc(title)}</h1>
       <div class="m">Receipt no: <b>${esc(r.receipt_no || '—')}</b><br>Date: <b>${esc(fmtDate(r.paid_on))}</b></div></div>
-    <div class="cl"><div class="k">${esc(L.from)}</div><b style="font-size:15px">${esc(r.client)}</b>${r.phone ? `<br>Phone: ${esc(r.phone)}` : ''}${r.for_what ? `<br>${esc(L.forWhat)}: ${esc(r.for_what)}` : ''}</div>
+    <div class="cl rcl"><div><div class="k">${esc(L.from)}</div><b class="nm2">${esc(r.client)}</b>${r.phone ? `<span>Phone: ${esc(r.phone)}</span>` : ''}</div>${r.for_what ? `<div class="crs"><div class="k">${esc(String(L.forWhat).replace(/\s*\(.*$/, '') || 'For')}</div><b>${esc(r.for_what)}</b></div>` : ''}</div>
     <div class="rcg">${cell('Payment date', fmtDate(r.paid_on))}${cell('Payment mode', r.method)}${cell('Reference / transaction id', r.reference)}</div>
     <table class="it"><colgroup><col style="width:11mm"><col><col style="width:40mm"></colgroup><thead><tr><th>#</th><th>Description</th><th class="r">Amount</th></tr></thead>
       <tbody><tr><td>1</td><td><b>${esc(r.for_what || 'Payment received')}</b><small>Paid by ${esc(r.method || 'payment')}${r.reference ? ` &middot; Ref: ${esc(r.reference)}` : ''}</small></td><td class="r">${money(amount)}</td></tr></tbody></table>
