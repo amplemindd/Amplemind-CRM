@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ListPage from '../../components/ListPage';
 import { useAuth } from '../../components/AuthContext';
 import { payOf } from '../../industry';
@@ -39,12 +39,12 @@ const showReceipt = async (r, P) => {
   printReceipt(r, { labels: { from: 'Received from', forWhat: P.forWhat }, title: fee ? 'FEE RECEIPT' : don ? 'DONATION RECEIPT' : 'PAYMENT RECEIPT', sumTitle: fee ? 'Fee summary' : 'Payment summary', plan });
 };
 
-const makeConfig = crm => {
+const makeConfig = (crm, names) => {
   const P = payOf(crm);
   return {
   noun: 'payment', primary: 'client', secondary: r => r.for_what, noAdd: true,
   title: P.history, desc: 'View every payment received. Print a receipt or send it on WhatsApp.',
-  filters: [{ field: 'client', label: P.client }, { field: 'method', label: 'Payment mode' }],
+  filters: [{ field: 'client', label: P.client, opts: names }, { field: 'method', label: 'Payment mode' }],
   period: { field: 'paid_on' },
   cards: rows => [
     ['Total payments', rows.length, true, 'wallet', 'green'],
@@ -65,6 +65,14 @@ const makeConfig = crm => {
 
 export default function PaymentHistory() {
   const { crm } = useAuth();
-  const cfg = useMemo(() => makeConfig(crm), [crm]);
+  // Student / client dropdown me sabke naam: customers, fee plans aur student logins (sirf unke nahi jinhone pay kiya)
+  const [extra, setExtra] = useState([]), [paid, setPaid] = useState([]);
+  useEffect(() => {
+    const pick = (p, k) => p.then(rows => rows.map(r => r[k])).catch(() => []);
+    Promise.all([pick(api('GET', 'customers'), 'business'), pick(api('GET', 'payments'), 'client'), api('GET', 'students').then(d => d.rows.map(r => r.name)).catch(() => []), pick(api('GET', 'payment_history'), 'client')])
+      .then(([a, b, c, d]) => { setExtra([...a, ...b, ...c]); setPaid(d); });
+  }, []);
+  const names = useMemo(() => [...new Set([...extra, ...paid].map(x => String(x || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [extra, paid]);
+  const cfg = useMemo(() => makeConfig(crm, names), [crm, names]);
   return <ListPage resource="payment_history" cfg={cfg} />;
 }
