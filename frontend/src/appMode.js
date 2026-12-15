@@ -18,6 +18,7 @@ export const fitsMode = u => !MODE || !!(u && (MODE === 'admin' ? u.role === 'ad
 export const homeOf = u => {
   if (!u) return '/';
   if (u.role === 'admin') return '/admin';
+  if (u.role === 'student') return '/student';
   const d = DEPARTMENTS.find(x => x.key === u.department);
   return d ? '/' + d.slug : '/';
 };

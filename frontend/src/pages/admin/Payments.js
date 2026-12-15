@@ -44,7 +44,7 @@ const Reminders = (rows, reload, ui) => {
 const makeConfig = crm => {
   const P = payOf(crm); // Payments ke naam business ke hisaab se (Fees & installments, Patient bills ...)
   return {
-  noun: P.noun, primary: 'client', secondary: r => r.for_what, badges: ['status'], required: ['client', 'total'], drawerWide: true,
+  noun: P.noun, primary: 'client', secondary: r => r.for_what, badges: ['status'], required: /fee/i.test(P.history) ? ['client', 'for_what', 'total'] : ['client', 'total'], drawerWide: true,
   title: P.title, desc: P.desc, addLabel: P.add,
   top: Reminders,
   tabs: [['All', () => true], ...STATUS.map(s => [s, r => r.status === s]), ['Overdue', isOverdue]],
@@ -57,7 +57,7 @@ const makeConfig = crm => {
     ['Overdue amount', sum(rows.filter(isOverdue), pend), false, 'bell', 'red'],
     ['Reminders due', rows.filter(reminderDue).length, true, 'calendar', 'violet'],
   ],
-  fields: [F('client', P.client), F('phone', 'Phone (for WhatsApp)'), F('for_what', P.forWhat), F('plan', P.plan, 'select', { opts: P.plans }),
+  fields: [F('client', P.client), F('phone', 'Phone (for WhatsApp)'), F('for_what', P.forWhat, ...(/fee/i.test(P.history) ? ['ref', { src: 'products', where: c => c.status !== 'Inactive' }] : [])), F('plan', P.plan, 'select', { opts: P.plans }),
     F('installments', 'Number of installments', 'number', { hint: 'Optional. e.g. 3 for a 3 installment plan' }), F('total', P.total, 'money'),
     F('paid', 'Paid ₹', 'money', { def: () => 0 }), F('next_due', 'Next instalment due date', 'date'), F('next_amount', 'Next instalment amount ₹', 'money'),
     F('method', 'Payment mode', 'select', { opts: MODES, def: () => 'Cash' }),

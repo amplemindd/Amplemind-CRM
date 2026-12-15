@@ -11,6 +11,7 @@ const limiter = require('../utils/rateLimit');
 const INDUSTRIES = require('../config/industries');
 const { authenticate } = require('../middleware/auth');
 const plog = require('../utils/platformLog');
+const STUDENTS = require('./students');
 
 // Login hamesha ke jaisa chalta hai (10 saal): phone app me baar-baar login na karna pade. Sirf Logout dabane par (ya admin ke access band karne par) hi logout hota hai.
 // .env ka JWT_EXPIRES ab use nahi hota (purani .env me 12h likha ho to bhi koi farak nahi padta).
@@ -70,9 +71,11 @@ router.post('/login', wrap(async (req, res) => {
   const a = await findLogin('admins', username, password);
   if (a) { limiter.clear(req, username); return res.json(adminReply(a, req)); }
   const f = await findLogin('employees', username, password);
-  if (!f) await bad(req, username, password);
+  if (f) { limiter.clear(req, username); return res.json(await employeeReply(f, '', req)); }
+  const s = await STUDENTS.find(username, password); // institute ke students
+  if (!s) await bad(req, username, password);
   limiter.clear(req, username);
-  res.json(await employeeReply(f, '', req));
+  res.json({ token: sign('student', s.id, s.tenant_id), user: { role: 'student', id: s.id, name: s.name, username: s.username, course: s.course, tenant: s.tenant_id } });
 }));
 
 // Public registration band: naya CRM sirf owner /platform se banata hai

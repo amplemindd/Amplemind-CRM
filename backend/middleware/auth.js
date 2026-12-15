@@ -25,6 +25,10 @@ const authenticate = async (req, res, next) => {
         const [[e]] = await db.pool.query('SELECT id,name,username,role,phone,status,login_enabled,department FROM employees WHERE id=?', [p.id]);
         if (!e || !e.login_enabled || e.status === 'Inactive') return 'disabled';
         req.user = { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department };
+      } else if (p.role === 'student') {
+        const s = await require('../routes/students').get(p.id);
+        if (!s || !s.enabled || s.tenant_id !== (tenant.id || 0)) return 'disabled';
+        req.user = { role: 'student', id: s.id, name: s.name, username: s.username, course: s.course, tenant: s.tenant_id };
       } else return false;
       return true;
     });

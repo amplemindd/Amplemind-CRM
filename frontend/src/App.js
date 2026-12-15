@@ -22,6 +22,8 @@ import Products from './pages/admin/Products';
 import AdmissionForm from './pages/admission/AdmissionForm';
 import EmployeeForm from './pages/employee-form/EmployeeForm';
 import Admissions from './pages/admission/Admissions';
+import Students from './pages/admin/Students';
+import StudentApp from './pages/student/StudentApp';
 import Campaigns from './pages/admin/Campaigns';
 import Analytics from './pages/admin/Analytics';
 import Settings from './pages/admin/Settings';
@@ -92,6 +94,7 @@ export default function App() {
         <Route path="announcements" element={<Announcements />} />
         <Route path="products" element={<Products />} />
         <Route path="admissions" element={<Admissions />} />
+        <Route path="students" element={<Students />} />
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="analytics" element={<Analytics />} />
         <Route path="settings" element={<Settings />} />
@@ -99,6 +102,7 @@ export default function App() {
       </Route>
 
       {/* Employee panel */}
+      <Route path="/student" element={<StudentApp />} />
       <Route path="/:slug" element={<RequireRole role="employee"><EmployeeLayout /></RequireRole>}>
         <Route index element={<EmployeeDashboard />} />
         <Route path="tasks" element={<MyTasks />} />

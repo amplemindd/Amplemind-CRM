@@ -30,6 +30,7 @@ app.use('/api/live', authenticate, require('./routes/live'));
 app.use('/api/push', authenticate, require('./routes/push'));
 
 // Employee ke routes (sirf employee login wale)
+app.use('/api/student', authenticate, requireRole('student'), require('./routes/students').me);
 app.use('/api/my', authenticate, requireRole('employee'), require('./routes/my'));
 
 // Department ke routes: staff manage karne wali department (hr) aur campaigns wali (marketing). Baaki department ko sirf /api/my milta hai.
@@ -43,6 +44,7 @@ const admin = [authenticate, requireRole('admin')];
 const company = require('./routes/company');
 app.get('/api/company', authenticate, company.read);
 app.put('/api/company', ...admin, company.write);
+app.use('/api/students', ...admin, require('./routes/students').admin);
 app.use('/api/admissions', ...admin, require('./routes/admissions').admin);
 app.use('/api/employee-form', ...admin, require('./routes/employeeForm').admin);
 app.use('/api/dashboard', ...admin, require('./routes/dashboard'));

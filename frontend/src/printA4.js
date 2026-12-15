@@ -225,6 +225,7 @@ export const printQuotation = (q, opts = {}) => {
 
 // ---------- Payment receipt ----------
 const RCSS = `
+  .top .bd{overflow:hidden}.top .bd img{width:100%!important;height:100%!important;border-radius:50%;object-fit:cover}
   .rcg{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin-bottom:5mm}
   .rcg>div{border:1px solid #e1e6e3;border-radius:2mm;padding:2.4mm 3.6mm}
   .rcg small{display:block;font-size:10px;letter-spacing:1.1px;text-transform:uppercase;color:#6b7a72}
