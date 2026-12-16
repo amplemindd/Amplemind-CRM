@@ -43,3 +43,22 @@
   .mm-list{position:static;max-height:none;display:flex;overflow-x:auto;padding-bottom:4px;gap:8px;scroll-snap-type:x proximity}.mm-m{width:240px;flex:none;scroll-snap-align:start}
   .mm-h{flex-wrap:wrap}.mm-h .btn{width:100%}
 }
+
+/* ===== UI/UX polish ===== */
+/* search + filter ek line me (select pehle poori width le leta tha) */
+.mm-tools select{width:auto;flex:0 0 150px}
+.mm-sel{display:flex;justify-content:space-between;align-items:center;margin:-2px 0}.mm-sel small{color:var(--muted);font-size:12.5px}
+.mm-link{border:0;background:none;color:var(--primary);font:inherit;font-weight:700;font-size:13px;cursor:pointer;padding:4px 2px}.mm-link:hover{text-decoration:underline}
+/* sab kuch ek screen me: left list aur dono panels apne andar scroll hote hain */
+@media(min-width:1181px){
+  .mm{height:max(560px,calc(100dvh - 320px));align-items:stretch}
+  .mm-list{align-content:start;overflow-y:auto;max-height:none;position:static;padding:3px;margin:-3px}
+  .mm-detail{grid-template-rows:auto minmax(0,1fr);min-height:0}
+  .mm-detail>.mm-pane:only-child{grid-row:1/-1;min-height:0}
+  .mm-two{align-items:stretch;min-height:0}.mm-two>.mm-pane{min-height:0}
+  .mm-pane .mm-rows{flex:1;min-height:0;max-height:none}
+}
+.mm-m{border-radius:12px;padding:12px 14px}.mm-m.on{box-shadow:none;border-left:4px solid var(--primary);padding-left:11px}
+.mm-rows>li{border-radius:10px;padding:9px 8px}.mm-rows:not(.pick)>li:hover{background:var(--bg)}
+.mm-pane{border-radius:14px}.mm-h h2{font-size:22px}
+.mm-stats .panel{border-radius:14px}.mm-m:focus-visible,.mm-x:focus-visible,.mm-link:focus-visible{outline:2px solid var(--primary);outline-offset:2px}

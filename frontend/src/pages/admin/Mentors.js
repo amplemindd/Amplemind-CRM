@@ -99,6 +99,9 @@ export default function Mentors() {
                     {slots <= 0 ? <p className="mm-none">This team has {d.max} members. Remove someone to add a new person.</p> : <>
                       <div className="mm-tools"><label className="mm-search"><Icon name="search" /><input placeholder="Search by name or role" aria-label="Search employees" value={q} onChange={e => setQ(e.target.value)} /></label>
                         <select aria-label="Filter" value={flt} onChange={e => setFlt(e.target.value)}><option value="all">Everyone</option><option value="free">No mentor</option><option value="other">In another team</option></select></div>
+                      {cand.some(p => p.login) && <div className="mm-sel"><small>{cand.length} {cand.length === 1 ? 'person' : 'people'}</small>
+                        {pick.length ? <button type="button" className="mm-link" onClick={() => setPick([])}>Clear selection ({pick.length})</button>
+                          : <button type="button" className="mm-link" onClick={() => setPick(cand.filter(p => p.login).slice(0, slots).map(p => p.id))}>{cand.filter(p => p.login).length <= slots ? 'Select all' : `Select first ${slots}`}</button>}</div>}
                       {!cand.length ? <p className="mm-none">{q || flt !== 'all' ? 'No one matches.' : 'No other employees found.'}</p> : (
                         <ul className="mm-rows pick">{cand.map(p => (
                           <li key={p.id}><label className={(pick.includes(p.id) ? 'on ' : '') + (!p.login ? 'dis' : '')}>

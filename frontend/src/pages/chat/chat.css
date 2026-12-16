@@ -115,3 +115,9 @@
   .tc-back{display:grid}.tc-msgs{padding:12px 10px 6px}.tc-bub{max-width:88%}.tc-img{max-width:220px}
 }
 .tc-none-a{display:flex;gap:8px;margin-top:4px}
+
+/* icons ke peeche ka background nahi */
+.tc-ib:hover{background:none;color:var(--primary)}
+.tc-send{background:none;color:var(--primary)}.tc-send .ico{width:24px;height:24px}.tc-send:disabled{opacity:.35}
+.tc-voice button{background:none;color:var(--primary)}.tc-voice button .ico{width:22px;height:22px}
+.tc-att span{background:none;width:auto;height:auto}.tc-att span .ico{width:26px;height:26px}

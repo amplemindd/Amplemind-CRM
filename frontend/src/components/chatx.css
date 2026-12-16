@@ -130,3 +130,12 @@
 .walist .mrow{padding:11px 14px;border-bottom:1px solid var(--line2,#eef1f6)}.walist .mrow:hover{background:var(--bg,#f6f8fb)}
 .walist .mrow .mtxt b{font-size:15px}.walist .mrow .mtxt .muted{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;font-size:13px}
 @media(max-width:600px){.cx .bub{max-width:86%}.cx-down{bottom:72px}}
+
+/* ===== Chat: icons ke peeche ka background nahi (sirf rang wale icons) ===== */
+.cx-call i,.cx-call.miss i{background:none;width:auto;height:auto}.cx-call i .ico{width:17px;height:17px}
+.cx-ib:hover{background:none;color:var(--primary)}
+.cx-send{background:none;box-shadow:none;color:var(--primary);width:42px;height:42px}
+.cx-send .ico{width:24px;height:24px;stroke:var(--primary);color:var(--primary)}.cx-send:hover{transform:none;opacity:.8}.cx-send:disabled{opacity:.35}
+.vplay{background:none;color:var(--primary);width:34px;height:34px}.vplay .ico{width:22px;height:22px}
+.wa-menu button span{background:none;width:auto;height:auto}.wa-menu button span .ico{width:26px;height:26px}
+.cbtn{background:none}.wahead .btn.icon:hover{background:none;opacity:.8}

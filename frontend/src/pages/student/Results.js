@@ -12,7 +12,7 @@ export default function Results({ results }) {
       <h1 className="stp-title">Results</h1>
       {!results.length ? <section className="stp-card"><p className="stp-empty">Your results will appear here after your trainer adds them.</p></section> : <>
         <div className="stp-tiles three"><div><small>Tests</small><b>{results.length}</b></div><div><small>Average</small><b>{avg}%</b></div><div><small>Best</small><b>{Math.max(...ps)}%</b></div></div>
-        <section className="stp-card"><h2>Progress</h2>
+        <section className="stp-card stp-wide"><h2>Progress</h2>
           <div className="stp-chart" role="img" aria-label="Score of each test">{trend.map(r => <div key={r.id}><em>{pctOf(r)}%</em><span className={grade(pctOf(r))} style={{ height: Math.max(6, pctOf(r)) + '%' }} /><small>{r.title.length > 9 ? r.title.slice(0, 8) + '…' : r.title}</small></div>)}</div></section>
         <div className="stp-tools"><label>Sort <select value={sort} onChange={e => setSort(e.target.value)}><option value="new">Newest first</option><option value="high">Highest score</option><option value="low">Lowest score</option></select></label></div>
         {list.map(r => <section className="stp-card stp-test" key={r.id}>

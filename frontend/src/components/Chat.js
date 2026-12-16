@@ -278,10 +278,10 @@ export default function Chat({ load, send, me, height = 340, placeholder = 'Type
       {menu && <div className="wa-scrim" onClick={() => setMenu(false)} />}
       {menu && (
         <div className="wa-menu" role="menu">
-          <button type="button" role="menuitem" onClick={() => gal.current.click()}><span style={{ background: '#5d42c0' }}><Icon name="image" /></span>Gallery</button>
-          <button type="button" role="menuitem" onClick={openCamera}><span style={{ background: '#d6336c' }}><Icon name="camera" /></span>Camera</button>
-          <button type="button" role="menuitem" onClick={() => audIn.current.click()}><span style={{ background: '#e8590c' }}><Icon name="mic" /></span>Audio</button>
-          <button type="button" role="menuitem" onClick={() => docIn.current.click()}><span style={{ background: '#2557d6' }}><Icon name="file" /></span>Document</button>
+          <button type="button" role="menuitem" onClick={() => gal.current.click()}><span style={{ color: '#5d42c0' }}><Icon name="image" /></span>Gallery</button>
+          <button type="button" role="menuitem" onClick={openCamera}><span style={{ color: '#d6336c' }}><Icon name="camera" /></span>Camera</button>
+          <button type="button" role="menuitem" onClick={() => audIn.current.click()}><span style={{ color: '#e8590c' }}><Icon name="mic" /></span>Audio</button>
+          <button type="button" role="menuitem" onClick={() => docIn.current.click()}><span style={{ color: '#2557d6' }}><Icon name="file" /></span>Document</button>
         </div>
       )}
 

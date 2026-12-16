@@ -12,7 +12,7 @@ function Task({ t, reload }) {
     <section className={'stp-card stp-task ' + (t.submitted ? 'done' : late ? 'late' : '')}>
       <div className="stp-head"><div><b>{t.title}</b><small>Given {t.created}{t.course ? ' · ' + t.course : ''}</small></div>
         <span className={'stp-pill ' + (t.submitted ? '' : late ? 'bad' : 'warn')}>{t.submitted ? 'Submitted' : late ? 'Overdue' : 'Pending'}</span></div>
-      {t.due && <p className={'stp-due ' + (t.submitted ? '' : st[0])}>📅 {dmy(t.due)}{!t.submitted && st ? ' · ' + st[1] : ''}</p>}
+      {t.due && <p className={'stp-due ' + (t.submitted ? '' : st[0])}>{dmy(t.due)}{!t.submitted && st ? ' · ' + st[1] : ''}</p>}
       {t.details && <p className="stp-txt">{t.details}</p>}
       {t.link && <a className="stp-linkbtn" href={t.link} target="_blank" rel="noreferrer noopener">Open attached link ↗</a>}
       {t.submitted && !open && <div className="stp-mine"><small>Your submission · {t.submitted_at}</small>{t.mynote && <p>{t.mynote}</p>}{t.mylink && <a href={t.mylink} target="_blank" rel="noreferrer noopener">{t.mylink}</a>}
@@ -37,6 +37,6 @@ export default function Assignments({ tasks, loadTasks }) {
       <div className="stp-tiles three"><div><small>Total</small><b>{tasks.length}</b></div><div><small>To do</small><b>{todo.length}</b></div><div><small>Submitted</small><b>{done.length}</b></div></div>
       <div className="stp-chips">{[['todo', 'To do'], ['done', 'Submitted'], ['all', 'All']].map(([k, n]) => <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{n}</button>)}</div>
       {list.map(t => <Task key={t.id} t={t} reload={loadTasks} />)}
-      {!list.length && <section className="stp-card"><p className="stp-empty">{tasks.length ? (f === 'todo' ? 'All caught up. No pending assignments 🎉' : 'Nothing here yet.') : 'No assignments yet. Your trainer will add them here.'}</p></section>}
+      {!list.length && <section className="stp-card stp-wide"><p className="stp-empty">{tasks.length ? (f === 'todo' ? 'All caught up. No pending assignments' : 'Nothing here yet.') : 'No assignments yet. Your trainer will add them here.'}</p></section>}
     </>);
 }

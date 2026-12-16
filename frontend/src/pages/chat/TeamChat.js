@@ -253,9 +253,9 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
         {pend && <div className="tc-bar pend">{pend.type === 'image' ? <img src={pend.data} alt="Selected" /> : <Icon name="file" />}<div><b>{pend.type === 'image' ? 'Photo' : pend.name}</b><span>Add a caption below, then send</span></div><button type="button" className="tc-ib" aria-label="Remove attachment" onClick={() => setPend(null)}><Icon name="x" /></button></div>}
         {emoji && <div className="tc-emoji" onClick={e => e.stopPropagation()}>{EMOJIS.map(e => <button type="button" key={e} onClick={() => { setText(t => t + e); if (ta.current) ta.current.focus(); }}>{e}</button>)}</div>}
         {att && <div className="tc-att" onClick={e => e.stopPropagation()}>
-          <button type="button" onClick={() => gal.current.click()}><span style={{ background: '#6d3fc0' }}><Icon name="image" /></span>Photo</button>
-          <button type="button" onClick={() => camIn.current.click()}><span style={{ background: '#a8326a' }}><Icon name="camera" /></span>Camera</button>
-          <button type="button" onClick={() => docIn.current.click()}><span style={{ background: '#2557d6' }}><Icon name="file" /></span>Document</button></div>}
+          <button type="button" onClick={() => gal.current.click()}><span style={{ color: '#6d3fc0' }}><Icon name="image" /></span>Photo</button>
+          <button type="button" onClick={() => camIn.current.click()}><span style={{ color: '#a8326a' }}><Icon name="camera" /></span>Camera</button>
+          <button type="button" onClick={() => docIn.current.click()}><span style={{ color: '#2557d6' }}><Icon name="file" /></span>Document</button></div>}
         {rec !== null ? (
           <div className="tc-in rec"><button type="button" className="tc-ib" aria-label="Cancel recording" onClick={() => stopRec(false)}><Icon name="trash" /></button><span className="tc-rdot" /><b>{mmss(rec)}</b><small>Recording…</small>
             <button type="button" className="tc-send" aria-label="Send voice message" onClick={() => stopRec(true)}><Icon name="send" /></button></div>
