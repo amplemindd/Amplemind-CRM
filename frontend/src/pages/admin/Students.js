@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api';
+import StudentAssignments from './StudentAssignments';
 import './students.css';
 
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const iso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const pass = () => { const s = 'abcdefghjkmnpqrstuvwxyz23456789'; return Array.from(window.crypto.getRandomValues(new Uint32Array(8)), n => s[n % s.length]).join(''); };
 const blank = () => ({ name: '', phone: '', course: '', username: '', password: pass() });
 
 function Results({ s, close, notify }) {
-  const [list, setList] = useState(null), [f, setF] = useState({ title: '', marks: '', total: '100', grade: '', date: today(), remarks: '' }), [err, setErr] = useState('');
+  const [list, setList] = useState(null), [f, setF] = useState({ title: '', marks: '', total: '100', grade: '', date: iso(), remarks: '' }), [err, setErr] = useState('');
   const load = useCallback(() => api('GET', `students/${s.id}/results`).then(setList).catch(e => setErr(e.message)), [s.id]);
   useEffect(() => { load(); }, [load]);
   const k = n => ({ value: f[n], onChange: e => setF({ ...f, [n]: e.target.value }) });
@@ -18,7 +19,7 @@ function Results({ s, close, notify }) {
   return (
     <div className="stu-modal" onClick={close}><div className="stu-sheet" onClick={e => e.stopPropagation()} role="dialog" aria-label="Results">
       <button className="stu-x" onClick={close} aria-label="Close">×</button>
-      <h2>Results: {s.name}</h2>
+      <h2>Results · {s.name}</h2>
       <form onSubmit={save} className="stu-form">
         <label>Exam / test name *<input required placeholder="e.g. Unit test 1" {...k('title')} /></label>
         <label>Date *<input type="date" required {...k('date')} /></label>
@@ -29,80 +30,90 @@ function Results({ s, close, notify }) {
         <button className="btn primary">Add result</button>
       </form>
       {err && <p className="stu-err" role="alert">{err}</p>}
-      {list && list.map(r => <div className="stu-res" key={r.id}><div><b>{r.title}</b><small>{r.exam_date}{r.remarks ? ' · ' + r.remarks : ''}</small></div><span>{r.marks}/{r.total}{r.grade ? ' · ' + r.grade : ''}</span>
+      {list && list.map(r => <div className="stu-res" key={r.id}><div><b>{r.title}</b><small>{r.exam_date.split('-').reverse().join('-')}{r.remarks ? ' · ' + r.remarks : ''}</small></div><span>{r.marks}/{r.total}{r.grade ? ' · ' + r.grade : ''}</span>
         <button className="btn" onClick={() => window.confirm('Delete this result?') && api('DELETE', 'students/results/' + r.id).then(load).catch(x => setErr(x.message))}>Delete</button></div>)}
       {list && !list.length && <p className="stu-empty">No results added yet.</p>}
     </div></div>);
 }
 
+function AddStudent({ courses, close, done }) {
+  const [f, setF] = useState(blank), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [made, setMade] = useState(null);
+  const k = n => ({ value: f[n], onChange: e => setF({ ...f, [n]: e.target.value }) });
+  const create = async e => { e.preventDefault(); setBusy(true); setErr(''); try { await api('POST', 'students', f); setMade(f); done(); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
+  const text = m => `Your student login\nWebsite: ${window.location.origin}\nUsername: ${m.username}\nPassword: ${m.password}\nOpen the site, log in, enter the class code and tap "Mark my attendance" when you reach class.`;
+  return (
+    <div className="stu-modal" onClick={close}><div className="stu-sheet" onClick={e => e.stopPropagation()} role="dialog" aria-label="Add student login">
+      <button className="stu-x" onClick={close} aria-label="Close">×</button>
+      {made ? <>
+        <h2>Login created ✔</h2><p className="stu-sub">Send these details to {made.name}. The password is not shown again.</p>
+        <div className="stu-cred">{text(made)}</div>
+        <div className="stu-actions">
+          <button className="btn primary" onClick={() => navigator.clipboard.writeText(text(made)).catch(() => {})}>Copy</button>
+          <button className="btn tint" onClick={() => window.open('https://wa.me/' + String(made.phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(text(made)), '_blank', 'noopener')}>WhatsApp</button>
+          <button className="btn" onClick={() => { setMade(null); setF(blank()); }}>Add another</button></div>
+      </> : <>
+        <h2>Add student login</h2>
+        <form onSubmit={create} className="stu-form">
+          <label>Student name *<input required {...k('name')} /></label>
+          <label>Phone<input type="tel" {...k('phone')} /></label>
+          <label>Course<select {...k('course')}><option value="">Choose…</option>{courses.map(c => <option key={c}>{c}</option>)}</select></label>
+          <label>Username *<input required autoComplete="off" placeholder="e.g. gaurav.gupta" {...k('username')} /></label>
+          <label>Password *<input required minLength="6" autoComplete="off" {...k('password')} /></label>
+          {err && <p className="stu-err" role="alert">{err}</p>}
+          <button className="btn primary" disabled={busy}>{busy ? 'Creating…' : 'Create login'}</button>
+        </form></>}
+    </div></div>);
+}
+
 export default function Students() {
-  const [d, setD] = useState(null), [date, setDate] = useState(today()), [q, setQ] = useState(''), [msg, setMsg] = useState(''), [err, setErr] = useState('');
-  const [add, setAdd] = useState(false), [resFor, setResFor] = useState(null), [f, setF] = useState(blank), [courses, setCourses] = useState([]), [made, setMade] = useState(null), [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState('students'), [d, setD] = useState(null), [date, setDate] = useState(iso()), [q, setQ] = useState(''), [flt, setFlt] = useState('all'), [msg, setMsg] = useState('');
+  const [adding, setAdding] = useState(false), [addTask, setAddTask] = useState(false), [courses, setCourses] = useState([]), [resFor, setResFor] = useState(null);
   const load = useCallback(() => api('GET', 'students?date=' + date).then(setD).catch(e => setMsg(e.message)), [date]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { api('GET', 'products').then(p => setCourses([...new Set(p.filter(x => x.status !== 'Inactive').map(x => x.name))])).catch(() => {}); }, []);
-
+  useEffect(() => { if (!msg) return undefined; const t = setTimeout(() => setMsg(''), 3500); return () => clearTimeout(t); }, [msg]);
   const run = (p, ok) => p.then(() => { setMsg(ok || ''); return load(); }).catch(e => setMsg(e.message));
-  const create = async e => {
-    e.preventDefault(); setBusy(true); setErr('');
-    try { await api('POST', 'students', f); setMade(f); setF(blank()); load(); } catch (x) { setErr(x.message); } finally { setBusy(false); }
-  };
   if (!d) return <p>{msg || 'Loading…'}</p>;
-  const list = d.rows.filter(r => `${r.name} ${r.phone} ${r.username} ${r.course}`.toLowerCase().includes(q.trim().toLowerCase()));
-  const present = d.rows.filter(r => r.present).length;
-  const text = m => `Your student login\nWebsite: ${window.location.origin}\nUsername: ${m.username}\nPassword: ${m.password}\nOpen the site, log in, and tap "Mark my attendance" when you reach class.`;
-  const key = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) });
+  const present = d.rows.filter(r => r.present).length, off = d.rows.filter(r => !r.enabled).length;
+  const test = { all: () => true, present: r => r.present, absent: r => !r.present && r.enabled, off: r => !r.enabled }[flt];
+  const list = d.rows.filter(test).filter(r => `${r.name} ${r.phone} ${r.username} ${r.course}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const shut = e => { const el = e.currentTarget.closest('details'); if (el) el.open = false; };
   return (
     <div className="stu">
-      <div className="phead"><div><h1>Student logins</h1><p>Give each student a login. They mark their own attendance when they reach class.</p></div>
-        <button className="btn primary" onClick={() => { setAdd(!add); setMade(null); }}>{add ? 'Close' : 'Add student login'}</button></div>
-      {add && <div className="stu-card">
-        {made ? <>
-          <b>Login created for {made.name}</b>
-          <div className="stu-cred">{text(made)}</div>
-          <div className="stu-act" style={{ justifyContent: 'flex-start' }}>
-            <button className="btn primary" onClick={() => navigator.clipboard.writeText(text(made)).then(() => setMsg('Copied')).catch(() => setMsg('Select the text and copy it'))}>Copy</button>
-            <button className="btn tint" onClick={() => window.open('https://wa.me/' + String(made.phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(text(made)), '_blank', 'noopener')}>WhatsApp</button>
-            <button className="btn" onClick={() => setMade(null)}>Add another</button></div>
-        </> : <form onSubmit={create}>
-          <div className="stu-form">
-            <label>Student name *<input required {...key('name')} /></label>
-            <label>Phone<input type="tel" {...key('phone')} /></label>
-            <label>Course<select {...key('course')}><option value="">Choose…</option>{courses.map(c => <option key={c}>{c}</option>)}</select></label>
-            <label>Username *<input required autoComplete="off" placeholder="e.g. gaurav.gupta" {...key('username')} /></label>
-            <label>Password *<input required minLength="6" autoComplete="off" {...key('password')} /></label>
-          </div>
-          {err && <p className="stu-err" role="alert">{err}</p>}
-          <button className="btn primary" style={{ marginTop: 12 }} disabled={busy}>{busy ? 'Creating…' : 'Create login'}</button>
-        </form>}
-      </div>}
-      <div className="stu-card stu-code">
-        <div><span>Today’s class code</span><b>{d.code}</b></div>
-        <p>Write this code on the board in class. Students enter it when they mark attendance, so they must be in class. It changes every day.</p>
-        <label><input type="checkbox" checked={d.requireCode} onChange={e => run(api('POST', 'students/settings', { requireCode: e.target.checked }), e.target.checked ? 'Class code is required' : 'Class code is off')} /> Ask students for the class code</label>
-      </div>
-      <div className="stu-stats">{[['Students', d.rows.length], ['Present', present], ['Absent', d.rows.length - present]].map(([l, n]) => <div className="stu-card" key={l}><span>{l}</span><b>{n}</b></div>)}</div>
-      <div className="stu-tools">
-        <input className="grow" placeholder="Search name, phone, course" value={q} onChange={e => setQ(e.target.value)} aria-label="Search students" />
-        <label>Attendance date <input type="date" value={date} max={today()} onChange={e => e.target.value && setDate(e.target.value)} /></label>
-      </div>
-      {msg && <p role="status">{msg}</p>}
-      {!list.length ? <div className="stu-card stu-empty">{d.rows.length ? 'No match.' : 'No student logins yet. Tap “Add student login”.'}</div> : <div className="stu-card stu-tw"><table>
-        <thead><tr><th>Student</th><th>Course</th><th>Attendance</th><th>This month</th><th>Login</th><th /></tr></thead>
-        <tbody>{list.map(r => <tr key={r.id}>
-          <td data-l="Student"><span className="stu-who"><b>{r.name}</b><small>{r.username}{r.phone ? ' · ' + r.phone : ''}</small></span></td>
-          <td data-l="Course">{r.course || '-'}</td>
-          <td data-l="Attendance">{r.present ? <span className="stu-pill on">Present {r.marked_at}</span> : <span className="stu-pill mut">Absent</span>}</td>
-          <td data-l="This month">{r.days} / {d.classDays} days</td>
-          <td data-l="Login">{r.enabled ? <span className="stu-pill on">Active</span> : <span className="stu-pill off">Disabled</span>}</td>
-          <td className="stu-act">
-            <button className="btn" onClick={() => setResFor(r)}>Results</button>
-            <button className="btn tint" onClick={() => run(api('POST', `students/${r.id}/mark`, { date, present: !r.present }), r.present ? 'Marked absent' : 'Marked present')}>{r.present ? 'Mark absent' : 'Mark present'}</button>
-            <button className="btn" onClick={() => { const p = window.prompt(`New password for ${r.name} (6+ characters)`); if (p) run(api('POST', `students/${r.id}/password`, { password: p }), 'Password changed'); }}>Reset password</button>
-            <button className="btn" onClick={() => run(api('POST', `students/${r.id}/enabled`, { enabled: !r.enabled }), r.enabled ? 'Login disabled' : 'Login enabled')}>{r.enabled ? 'Disable' : 'Enable'}</button>
-            <button className="btn" onClick={() => window.confirm(`Delete ${r.name} and all attendance? This cannot be undone.`) && run(api('DELETE', 'students/' + r.id), 'Student deleted')}>Delete</button>
-          </td></tr>)}</tbody>
-      </table></div>}
+      <div className="phead"><div><h1>Students</h1><p>Logins, daily attendance, results and assignments in one place.</p></div>
+        {tab === 'students' ? <button className="btn primary" onClick={() => setAdding(true)}>+ Add student login</button> : <button className="btn primary" onClick={() => setAddTask(true)}>+ New assignment</button>}</div>
+      <div className="stu-seg" role="tablist">{[['students', 'Students'], ['tasks', 'Assignments']].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>)}</div>
+      {msg && <div className="stu-toast" role="status">{msg}</div>}
+      {tab === 'tasks' ? <StudentAssignments courses={courses} adding={addTask} setAdding={setAddTask} notify={setMsg} /> : <>
+        <div className="stu-top">
+          <div className="stu-stats">{[['Students', d.rows.length, 'blue'], ['Present', present, 'green'], ['Absent', d.rows.length - present, 'amber']].map(([l, n, c]) => <div className="stu-card stu-stat" key={l}><i className={c} /><span>{l}</span><b>{n}</b></div>)}</div>
+          <div className="stu-codebox"><span>Today’s class code</span><b>{d.code}</b><small>Write it on the board. It changes every day.</small>
+            <label className="stu-switch"><input type="checkbox" checked={d.requireCode} onChange={e => run(api('POST', 'students/settings', { requireCode: e.target.checked }), e.target.checked ? 'Class code is now required' : 'Class code is off')} /><i /><em>Students must enter the code</em></label></div>
+        </div>
+        <div className="stu-tools">
+          <input className="grow" placeholder="Search name, phone, course" value={q} onChange={e => setQ(e.target.value)} aria-label="Search students" />
+          <label className="stu-date">Date <input type="date" value={date} max={iso()} onChange={e => e.target.value && setDate(e.target.value)} /></label>
+        </div>
+        <div className="stu-chips">{[['all', 'All', d.rows.length], ['present', 'Present', present], ['absent', 'Absent', d.rows.length - present - off], ['off', 'Disabled', off]].map(([k, n, c]) => <button key={k} className={flt === k ? 'on' : ''} onClick={() => setFlt(k)}>{n} <b>{c}</b></button>)}</div>
+        {!list.length ? <div className="stu-card stu-empty">{d.rows.length ? 'No student matches this filter.' : 'No student logins yet. Tap “Add student login” to create the first one.'}</div> : <div className="stu-card stu-tw"><table>
+          <thead><tr><th>Student</th><th>Course</th><th>Attendance</th><th>This month</th><th>Login</th><th /></tr></thead>
+          <tbody>{list.map(r => { const mp = d.classDays ? Math.min(100, Math.round(r.days * 100 / d.classDays)) : 0; return <tr key={r.id} className={r.enabled ? '' : 'dim'}>
+            <td data-l="Student"><div className="stu-who"><i>{r.name.charAt(0).toUpperCase()}</i><div><b>{r.name}</b><small>{r.username}{r.phone ? ' · ' + r.phone : ''}</small></div></div></td>
+            <td data-l="Course">{r.course ? <span className="stu-chip">{r.course}</span> : '-'}</td>
+            <td data-l="Attendance">{r.present ? <span className="stu-pill on">Present · {r.marked_at}</span> : <span className="stu-pill mut">Absent</span>}</td>
+            <td data-l="This month"><div className="stu-mo"><div className="stu-meter"><i style={{ width: mp + '%' }} /></div><small>{r.days} / {d.classDays} days</small></div></td>
+            <td data-l="Login">{r.enabled ? <span className="stu-pill on">Active</span> : <span className="stu-pill off">Disabled</span>}</td>
+            <td className="stu-act">
+              <button className="btn tint" onClick={() => run(api('POST', `students/${r.id}/mark`, { date, present: !r.present }), r.present ? 'Marked absent' : 'Marked present')}>{r.present ? 'Mark absent' : 'Mark present'}</button>
+              <details className="stu-more"><summary className="btn">More ▾</summary><div className="stu-menu">
+                <button onClick={e => { shut(e); setResFor(r); }}>Results</button>
+                <button onClick={e => { shut(e); const p = window.prompt(`New password for ${r.name} (6+ characters)`); if (p) run(api('POST', `students/${r.id}/password`, { password: p }), 'Password changed'); }}>Reset password</button>
+                <button onClick={e => { shut(e); run(api('POST', `students/${r.id}/enabled`, { enabled: !r.enabled }), r.enabled ? 'Login disabled' : 'Login enabled'); }}>{r.enabled ? 'Disable login' : 'Enable login'}</button>
+                <button className="red" onClick={e => { shut(e); window.confirm(`Delete ${r.name} and all attendance? This cannot be undone.`) && run(api('DELETE', 'students/' + r.id), 'Student deleted'); }}>Delete student</button>
+              </div></details></td></tr>; })}</tbody>
+        </table></div>}
+      </>}
+      {adding && <AddStudent courses={courses} close={() => setAdding(false)} done={load} />}
       {resFor && <Results s={resFor} close={() => setResFor(null)} notify={setMsg} />}
     </div>);
 }

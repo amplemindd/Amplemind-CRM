@@ -169,7 +169,7 @@ router.post('/accounts/:id/delete', wrap(async (req, res) => {
   try {
     await c.query('SET FOREIGN_KEY_CHECKS=0');
     for (const n of tables) await c.query(`DROP TABLE IF EXISTS \`${n}\``);
-    for (const n of ['admissions', 'admission_links', 'students', 'student_attendance', 'student_results', 'student_settings']) await c.query(`DELETE FROM ${n} WHERE tenant_id=?`, [t.id]).catch(e => { if (e.code !== 'ER_NO_SUCH_TABLE') throw e; });
+    for (const n of ['admissions', 'admission_links', 'students', 'student_attendance', 'student_results', 'student_settings', 'assignments', 'assignment_submissions']) await c.query(`DELETE FROM ${n} WHERE tenant_id=?`, [t.id]).catch(e => { if (e.code !== 'ER_NO_SUCH_TABLE') throw e; });
     await c.query('DELETE FROM platform_logins WHERE tenant_id=?', [t.id]);
     await c.query('DELETE FROM crm_tenants WHERE id=?', [t.id]);
   } finally { await c.query('SET FOREIGN_KEY_CHECKS=1'); c.release(); }

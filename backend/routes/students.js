@@ -14,6 +14,10 @@ const setup = () => ready || (ready = (async () => {
     marked_at DATETIME NOT NULL, UNIQUE KEY one_a_day (student_id, att_date), KEY(tenant_id, att_date))`);
   await db.raw.query(`CREATE TABLE IF NOT EXISTS student_results (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL, student_id INT NOT NULL, title VARCHAR(160) NOT NULL,
     marks DECIMAL(8,2) NOT NULL, total DECIMAL(8,2) NOT NULL, grade VARCHAR(12), exam_date DATE NOT NULL, remarks VARCHAR(255), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, KEY(student_id))`);
+  await db.raw.query(`CREATE TABLE IF NOT EXISTS assignments (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL, title VARCHAR(160) NOT NULL, details TEXT, course VARCHAR(160) NOT NULL DEFAULT '',
+    due_date DATE NULL, link VARCHAR(500) NOT NULL DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, KEY(tenant_id))`);
+  await db.raw.query(`CREATE TABLE IF NOT EXISTS assignment_submissions (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL, assignment_id INT NOT NULL, student_id INT NOT NULL, note TEXT,
+    link VARCHAR(500) NOT NULL DEFAULT '', submitted_at DATETIME NOT NULL, remarks VARCHAR(255) NOT NULL DEFAULT '', UNIQUE KEY one_each (assignment_id, student_id))`);
   await db.raw.query('ALTER TABLE students ADD COLUMN photo MEDIUMTEXT NULL').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
   await db.raw.query('CREATE TABLE IF NOT EXISTS student_settings (tenant_id INT PRIMARY KEY, require_code TINYINT NOT NULL DEFAULT 1)');
 })().catch(e => { ready = null; throw e; }));
@@ -115,6 +119,46 @@ admin.delete('/:id', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// ---- Assignments: admin deta hai, course wale students ko dikhta hai ----
+const url = v => { const t = String(v || '').trim().slice(0, 500); if (t && !/^https?:\/\/\S+$/i.test(t)) throw wrap.err(400, 'Link must start with http:// or https://'); return t; };
+const eligible = (a, s) => !a.course || norm(a.course) === norm(s.course);
+admin.get('/assignments/list', wrap(async (req, res) => {
+  await setup();
+  const [rows] = await db.raw.query(`SELECT a.id, a.title, a.details, a.course, a.link, DATE_FORMAT(a.due_date,'%Y-%m-%d') due, DATE_FORMAT(a.created_at,'%d %b %Y') created,
+      (SELECT COUNT(*) FROM assignment_submissions x WHERE x.assignment_id=a.id) submitted FROM assignments a WHERE a.tenant_id=? ORDER BY a.id DESC`, [tid(req)]);
+  const [st] = await db.raw.query('SELECT course FROM students WHERE tenant_id=? AND enabled=1', [tid(req)]);
+  res.json(rows.map(a => ({ ...a, total: st.filter(s => eligible(a, s)).length })));
+}));
+admin.post('/assignments', wrap(async (req, res) => {
+  await setup();
+  const b = req.body || {}, title = String(b.title || '').trim().slice(0, 160);
+  if (!title) throw wrap.err(400, 'Enter the assignment title');
+  if (b.due && !DAY.test(b.due)) throw wrap.err(400, 'Choose a valid due date');
+  await db.raw.query('INSERT INTO assignments (tenant_id,title,details,course,due_date,link) VALUES (?,?,?,?,?,?)',
+    [tid(req), title, String(b.details || '').slice(0, 5000), String(b.course || '').trim().slice(0, 160), b.due || null, url(b.link)]);
+  res.json({ ok: true });
+}));
+admin.get('/assignments/:id', wrap(async (req, res) => {
+  await setup();
+  const [[a]] = await db.raw.query('SELECT * FROM assignments WHERE id=? AND tenant_id=?', [Number(req.params.id) || 0, tid(req)]);
+  if (!a) throw wrap.err(404, 'Assignment not found');
+  const [st] = await db.raw.query('SELECT id,name,course FROM students WHERE tenant_id=? ORDER BY name', [tid(req)]);
+  const [sub] = await db.raw.query(`SELECT student_id,note,link,remarks,DATE_FORMAT(submitted_at,'%d %b %Y %h:%i %p') at FROM assignment_submissions WHERE assignment_id=?`, [a.id]);
+  res.json(st.filter(s => eligible(a, s)).map(s => { const x = sub.find(y => y.student_id === s.id); return { id: s.id, name: s.name, submitted: !!x, note: x ? x.note : '', link: x ? x.link : '', at: x ? x.at : '', remarks: x ? x.remarks : '' }; }));
+}));
+admin.post('/assignments/:id/review', wrap(async (req, res) => {
+  await setup();
+  await db.raw.query('UPDATE assignment_submissions SET remarks=? WHERE assignment_id=? AND student_id=? AND tenant_id=?', [String(req.body.remarks || '').slice(0, 255), Number(req.params.id) || 0, Number(req.body.student_id) || 0, tid(req)]);
+  res.json({ ok: true });
+}));
+admin.delete('/assignments/:id', wrap(async (req, res) => {
+  await setup();
+  const id = Number(req.params.id) || 0;
+  await db.raw.query('DELETE FROM assignment_submissions WHERE assignment_id=? AND tenant_id=?', [id, tid(req)]);
+  await db.raw.query('DELETE FROM assignments WHERE id=? AND tenant_id=?', [id, tid(req)]);
+  res.json({ ok: true });
+}));
+
 // ---- Student (apna data, apni hazri) ----
 me.get('/', wrap(async (req, res) => {
   await setup();
@@ -143,6 +187,24 @@ me.post('/attendance', wrap(async (req, res) => {
 const norm = v => String(v || '').trim().toLowerCase(), tail = v => String(v || '').replace(/\D/g, '').slice(-10);
 const mine = (s, r) => norm(r.client) === norm(s.name) || (tail(s.phone).length === 10 && tail(r.phone) === tail(s.phone));
 const student = async id => { const [[s]] = await db.raw.query('SELECT id,tenant_id,name,phone,course,username,enabled FROM students WHERE id=?', [id]); return s; };
+me.get('/assignments', wrap(async (req, res) => {
+  await setup();
+  const s = await student(req.user.id);
+  const [rows] = await db.raw.query(`SELECT a.id,a.title,a.details,a.course,a.link,DATE_FORMAT(a.due_date,'%Y-%m-%d') due,DATE_FORMAT(a.created_at,'%d %b %Y') created,
+      x.note mynote, x.link mylink, x.remarks, DATE_FORMAT(x.submitted_at,'%d %b %Y %h:%i %p') submitted_at, x.id IS NOT NULL submitted
+    FROM assignments a LEFT JOIN assignment_submissions x ON x.assignment_id=a.id AND x.student_id=? WHERE a.tenant_id=? ORDER BY a.due_date IS NULL, a.due_date, a.id DESC`, [s.id, s.tenant_id]);
+  res.json(rows.filter(a => eligible(a, s)).map(a => ({ ...a, submitted: !!a.submitted })));
+}));
+me.post('/assignments/:id/submit', wrap(async (req, res) => {
+  await setup();
+  const s = await student(req.user.id), b = req.body || {}, note = String(b.note || '').trim().slice(0, 3000), link = url(b.link);
+  const [[a]] = await db.raw.query('SELECT * FROM assignments WHERE id=? AND tenant_id=?', [Number(req.params.id) || 0, s.tenant_id]);
+  if (!a || !eligible(a, s)) throw wrap.err(404, 'Assignment not found');
+  if (!note && !link) throw wrap.err(400, 'Write a short note or paste your work link');
+  await db.raw.query(`INSERT INTO assignment_submissions (tenant_id,assignment_id,student_id,note,link,submitted_at) VALUES (?,?,?,?,?,NOW())
+    ON DUPLICATE KEY UPDATE note=VALUES(note), link=VALUES(link), submitted_at=NOW()`, [s.tenant_id, a.id, s.id, note, link]);
+  res.json({ ok: true });
+}));
 me.get('/results', wrap(async (req, res) => {
   await setup();
   const [rows] = await db.raw.query(`SELECT id,title,marks,total,grade,DATE_FORMAT(exam_date,'%d %b %Y') date,remarks FROM student_results WHERE student_id=? ORDER BY exam_date DESC, id DESC`, [req.user.id]);
