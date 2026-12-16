@@ -183,9 +183,12 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
   const act = async (fn, okMsg) => { try { await fn(); if (okMsg) ui.toast(okMsg); const r = await api('GET', `tc/rooms/${roomId}/messages?after=${R.last}&since=${encodeURIComponent(R.since)}`); apply(r, false); } catch (e) { ui.toast(e.message, 'err'); } };
   const del = m => ui.confirm ? ui.confirm('Delete this message for everyone?', 'Delete').then(ok => ok && act(() => api('POST', `tc/messages/${m.id}/delete`))) : act(() => api('POST', `tc/messages/${m.id}/delete`));
   const call = video => {
-    if (!info || !info.other_id) return;
+    if (!info || !info.other) return;
     if (inCall) return ui.toast('You are already on a call', 'err');
-    startCall({ employee_id: user.id, peer_id: info.other_id, name: info.name, video });
+    const [r, id] = info.other.split(':'), oid = Number(id);
+    // admin -> employee: employee_id | employee -> admin: apna id | employee -> employee: peer_id
+    const target = user.role === 'admin' ? { employee_id: oid } : r === 'admin' ? { employee_id: user.id } : { employee_id: user.id, peer_id: oid };
+    startCall({ ...target, name: info.name, video });
   };
 
   const others = info ? info.members.filter(m => !m.me) : [];
@@ -203,7 +206,7 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
           <Avatar name={info ? info.name : ''} group={info && info.is_group} size={40} online={info && !info.is_group && others[0] && others[0].online} />
           <span><b>{info ? info.name : 'Loading…'}</b><small className={typing.length ? 'typing' : ''}>{sub}</small></span>
         </button>
-        {info && !info.is_group && info.other_id && user.role === 'employee' && <>
+        {info && !info.is_group && info.other && !(user.role === 'admin' && info.other.startsWith('admin:')) && <>
           <button type="button" className="tc-ib" aria-label="Voice call" title="Voice call" onClick={() => call(false)}><Icon name="phone" /></button>
           <button type="button" className="tc-ib" aria-label="Video call" title="Video call" onClick={() => call(true)}><Icon name="video" /></button></>}
         <button type="button" className="tc-ib" aria-label="Chat info" title="Info" onClick={() => setPanel(true)}><Icon name="info" /></button>
@@ -287,7 +290,7 @@ function InfoPanel({ info, meKey, user, close, reload, onGone, onOpenRoom }) {
   const inGroup = new Set(info.members.map(m => m.key));
   const avail = (people || []).filter(p => !inGroup.has(p.key) && p.name.toLowerCase().includes(q.toLowerCase()));
   const confirm = (msg, label, fn, ok) => ui.confirm(msg, label).then(y => y && run(fn, ok));
-  const openDm = async m => { if (m.me || !m.key.startsWith('employee:') || user.role !== 'employee') return; try { const r = await api('POST', 'tc/rooms', { kind: 'dm', with: m.key }); close(); onOpenRoom(r.id); } catch (e) { ui.toast(e.message, 'err'); } };
+  const openDm = async m => { if (m.me) return; try { const r = await api('POST', 'tc/rooms', { kind: 'dm', with: m.key }); close(); onOpenRoom(r.id); } catch (e) { ui.toast(e.message, 'err'); } };
   return (
     <div className="tc-modal-bg" onMouseDown={e => e.target === e.currentTarget && close()}>
       <aside className="tc-info" role="dialog" aria-modal="true" aria-label="Chat info">
@@ -306,7 +309,7 @@ function InfoPanel({ info, meKey, user, close, reload, onGone, onOpenRoom }) {
               <button type="button" className="btn primary sm" disabled={!sel.length} onClick={() => run(async () => { await api('POST', `tc/rooms/${info.id}/members`, { add: sel }); setSel([]); setAdding(false); }, 'Members added')}>Add {sel.length || ''} selected</button></div>}
             {info.members.map(m => (
               <div className="tc-mem" key={m.key}>
-                <button type="button" className="tc-mem-b" onClick={() => openDm(m)} title={!m.me && user.role === 'employee' && m.key.startsWith('employee:') ? 'Send message' : ''}><Avatar name={m.name} size={38} online={m.online} />
+                <button type="button" className="tc-mem-b" onClick={() => openDm(m)} title={!m.me ? 'Send message' : ''}><Avatar name={m.name} size={38} online={m.online} />
                   <span><b>{m.name}{m.me ? ' (You)' : ''}</b><small>{[m.mentor ? 'Mentor' : '', m.title || m.department].filter(Boolean).join(' · ') || (m.online ? 'online' : '')}</small></span></button>
                 {m.is_admin && <em className="tc-badge">Admin</em>}
                 {admin && !m.me && !info.team && <div className="tc-mem-a">
@@ -330,7 +333,7 @@ function NewChat({ mode, user, close, onOpen }) {
   const ui = useUI();
   const [people, setPeople] = useState(null), [q, setQ] = useState(''), [sel, setSel] = useState([]), [name, setName] = useState(''), [desc, setDesc] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => { api('GET', 'tc/people').then(setPeople).catch(() => setPeople([])); }, []);
-  const list = (people || []).filter(p => (mode === 'dm' ? p.kind === 'employee' : true) && (p.name + ' ' + p.department + ' ' + p.title).toLowerCase().includes(q.toLowerCase()));
+  const list = (people || []).filter(p => (p.name + ' ' + p.department + ' ' + p.title).toLowerCase().includes(q.toLowerCase()));
   const startDm = async p => { try { const r = await api('POST', 'tc/rooms', { kind: 'dm', with: p.key }); onOpen(r.id); } catch (e) { ui.toast(e.message, 'err'); } };
   const create = async () => {
     if (!name.trim()) return ui.toast('Enter a group name', 'err');
@@ -351,7 +354,6 @@ function NewChat({ mode, user, close, onOpen }) {
             : <label className="tc-person" key={p.key}><input type="checkbox" checked={sel.includes(p.key)} onChange={e => setSel(s => (e.target.checked ? [...s, p.key] : s.filter(x => x !== p.key)))} /><Avatar name={p.name} size={40} online={p.online} /><span><b>{p.name}</b><small>{[p.mentor ? 'Mentor' : '', p.title || p.department].filter(Boolean).join(' · ')}</small></span></label>)}
         </div>
         {mode === 'group' && <footer><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={busy} onClick={create}>{busy ? 'Creating…' : `Create group${sel.length ? ' (' + sel.length + ')' : ''}`}</button></footer>}
-        {mode === 'dm' && user.role === 'employee' && <p className="tc-hint pad">To talk to the admin, use the Messages button at the bottom right.</p>}
       </div>
     </div>);
 }
@@ -387,7 +389,7 @@ export default function TeamChat() {
         <header>
           <h1>Team chat{unread > 0 && <span className="cnt">{unread}</span>}</h1>
           <div>
-            {user.role === 'employee' && <button type="button" className="tc-ib" aria-label="New chat" title="New chat" onClick={() => setModal('dm')}><Icon name="chat" /></button>}
+            <button type="button" className="tc-ib" aria-label="New chat" title="New personal chat" onClick={() => setModal('dm')}><Icon name="chat" /></button>
             <button type="button" className="tc-ib" aria-label="New group" title="New group" onClick={() => setModal('group')}><Icon name="userplus" /></button>
           </div>
         </header>
@@ -396,8 +398,8 @@ export default function TeamChat() {
         <div className="tc-rooms">
           {rooms === null ? <p className="tc-empty">Loading…</p> : !list.length && !(found && found.length) ? (
             <div className="tc-none"><Icon name="chat" /><b>{q ? 'No chats found' : tab === 'all' ? 'No chats yet' : 'Nothing here'}</b>
-              <p>{q ? 'Try a different name.' : user.role === 'employee' ? 'Start a chat with a colleague or create a group.' : 'Create a group to talk with your team.'}</p>
-              {!q && <button type="button" className="btn primary sm" onClick={() => setModal(user.role === 'employee' ? 'dm' : 'group')}>{user.role === 'employee' ? 'New chat' : 'New group'}</button>}</div>
+              <p>{q ? 'Try a different name.' : 'Start a personal chat or create a group.'}</p>
+              {!q && <div className="tc-none-a"><button type="button" className="btn primary sm" onClick={() => setModal('dm')}>New chat</button><button type="button" className="btn sm" onClick={() => setModal('group')}>New group</button></div>}</div>
           ) : list.map(r => (
             <button type="button" key={r.id} className={'tc-room' + (sel === r.id ? ' on' : '')} onClick={() => { setSel(r.id); }}>
               <Avatar name={r.name} group={r.is_group} online={r.online} />
@@ -411,7 +413,7 @@ export default function TeamChat() {
 
       <section className="tc-main">
         {sel ? <Conversation key={sel} roomId={sel} meKey={meKey} user={user} onBack={() => setSel(null)} onOpenRoom={open} onChanged={gone => { if (gone === true) setSel(null); load(); }} />
-          : <div className="tc-welcome"><span><Icon name="chat" /></span><h2>Team chat</h2><p>Chat with your colleagues, make groups, share photos, files and voice notes{user.role === 'employee' ? ', and call them' : ''}.<br />Select a chat to start.</p></div>}
+          : <div className="tc-welcome"><span><Icon name="chat" /></span><h2>Team chat</h2><p>Chat with your colleagues, make groups, share photos, files and voice notes, and call them.<br />Select a chat to start.</p></div>}
       </section>
 
       {modal && <NewChat mode={modal} user={user} close={() => setModal(null)} onOpen={open} />}

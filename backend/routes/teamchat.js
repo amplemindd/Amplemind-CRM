@@ -1,5 +1,5 @@
 // Team chat (WhatsApp jaisa): employee <-> employee seedhi chat, groups, mentor ka team group.
-// Admin ki employee ke saath seedhi chat purani "Messages" me hi rehti hai; yahan admin groups me hissa le sakta hai.
+// Personal (1-to-1) chat: employee <-> employee, aur admin <-> employee. Groups bhi (admin bhi bana sakta hai).
 // Sab kuch HTTP polling se chalta hai (WebSocket nahi chahiye), isliye cPanel / GoDaddy par bhi chalta hai.
 const router = require('express').Router();
 const db = require('../config/db');
@@ -124,12 +124,11 @@ router.get('/rooms', wrap(async (req, res) => {
 router.post('/rooms', wrap(async (req, res) => {
   const b = req.body || {}, mine = me(req);
   if (b.kind === 'dm') {
-    if (req.user.role !== 'employee') throw wrap.err(400, 'As admin, use the Messages page to chat one-to-one with an employee. Here you can create groups.');
     const [r, i] = String(b.with || '').split(':');
-    if (r !== 'employee' || !Number(i)) throw wrap.err(400, 'Please choose an employee. To talk to the admin, use Messages.');
+    if (!['employee', 'admin'].includes(r) || !Number(i)) throw wrap.err(400, 'Please choose a person');
     if (b.with === mine) throw wrap.err(400, 'You cannot chat with yourself');
     const who = await resolve([b.with]);
-    if (!who.has(b.with)) throw wrap.err(404, 'Employee not found');
+    if (!who.has(b.with)) throw wrap.err(404, 'Person not found');
     return res.json({ id: await tc.dmRoom(mine, req.user.name, b.with, who.get(b.with)) });
   }
   if (b.kind !== 'group') throw wrap.err(400, 'Choose a person or create a group');

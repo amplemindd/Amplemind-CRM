@@ -114,3 +114,4 @@
   .tc.open .tc-list{display:none}.tc:not(.open) .tc-main{display:none}
   .tc-back{display:grid}.tc-msgs{padding:12px 10px 6px}.tc-bub{max-width:88%}.tc-img{max-width:220px}
 }
+.tc-none-a{display:flex;gap:8px;margin-top:4px}
