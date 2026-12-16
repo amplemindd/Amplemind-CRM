@@ -11,9 +11,9 @@ router.get('/', wrap(async (req, res) => {
   const [emps] = await db.pool.query("SELECT id, name, role, department, phone, status, is_mentor, lead_id, login_enabled FROM employees WHERE COALESCE(status,'Active')<>'Inactive' ORDER BY name");
   const [st] = await db.pool.query("SELECT employee_id, SUM(status<>'Done') open_n, SUM(status<>'Done' AND deadline<CURDATE()) overdue FROM tasks WHERE employee_id IS NOT NULL GROUP BY employee_id");
   const by = new Map(st.map(s => [s.employee_id, s]));
-  const shape = e => ({ id: e.id, name: e.name, role: e.role || '', department: e.department || '', phone: e.phone || '', login: !!e.login_enabled, open: Number((by.get(e.id) || {}).open_n) || 0, overdue: Number((by.get(e.id) || {}).overdue) || 0 });
+  const shape = e => ({ id: e.id, lead_id: e.lead_id || null, name: e.name, role: e.role || '', department: e.department || '', phone: e.phone || '', login: !!e.login_enabled, open: Number((by.get(e.id) || {}).open_n) || 0, overdue: Number((by.get(e.id) || {}).overdue) || 0 });
   const mentors = emps.filter(e => e.is_mentor).map(m => ({ ...shape(m), team: emps.filter(e => e.lead_id === m.id && !e.is_mentor).map(shape) }));
-  res.json({ max: MAX_TEAM, mentors, free: emps.filter(e => !e.is_mentor && !e.lead_id).map(shape), candidates: emps.filter(e => !e.is_mentor && e.login_enabled).map(shape) });
+  res.json({ max: MAX_TEAM, people: emps.filter(e => !e.is_mentor).map(shape), mentors, free: emps.filter(e => !e.is_mentor && !e.lead_id).map(shape), candidates: emps.filter(e => !e.is_mentor && e.login_enabled).map(shape) });
 }));
 
 // Employee ko mentor banao / hatao
