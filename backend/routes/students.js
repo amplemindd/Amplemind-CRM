@@ -24,6 +24,7 @@ const setup = () => ready || (ready = (async () => {
   // Self registration: naya student pending rehta hai jab tak admin approve na kare (ya auto-approve on ho)
   await db.raw.query('ALTER TABLE students ADD COLUMN pending TINYINT NOT NULL DEFAULT 0').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
   await db.raw.query('ALTER TABLE student_settings ADD COLUMN auto_approve TINYINT NOT NULL DEFAULT 0').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
+  await db.raw.query('ALTER TABLE student_settings ADD COLUMN reg_courses TEXT NULL').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
   await db.raw.query('CREATE TABLE IF NOT EXISTS admission_links (tenant_id INT PRIMARY KEY, token CHAR(32) NOT NULL UNIQUE)'); // admission wala hi link: ek institute ka ek link
 })().catch(e => { ready = null; throw e; }));
 
@@ -35,6 +36,13 @@ const codeFor = async tenant => {
 };
 const needsCode = async tenant => { const [[s]] = await db.raw.query('SELECT require_code FROM student_settings WHERE tenant_id=?', [tenant]); return !s || !!s.require_code; };
 const autoApproves = async tenant => { const [[s]] = await db.raw.query('SELECT auto_approve FROM student_settings WHERE tenant_id=?', [tenant]); return !!(s && s.auto_approve); };
+// Registration form me kaun se courses dikhen: admin ki chuni list, nahi to ye default
+const DEFAULT_COURSES = ['Full Stack Developer', 'Data Scientist', 'DevOps Engineer', 'SAP Engineer', 'Software Tester', 'IOS Developer'];
+const regCourses = async tenant => {
+  const [[x]] = await db.raw.query('SELECT reg_courses FROM student_settings WHERE tenant_id=?', [tenant]);
+  try { const a = JSON.parse((x && x.reg_courses) || 'null'); if (Array.isArray(a) && a.length) return a; } catch (e) { /* default */ }
+  return DEFAULT_COURSES;
+};
 const tries = new Map(); // galat code: ek student din me 5 baar
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/, MON = /^\d{4}-\d{2}$/;
@@ -61,7 +69,7 @@ admin.get('/', wrap(async (req, res) => {
     `SELECT COUNT(DISTINCT att_date) n FROM student_attendance WHERE tenant_id=? AND att_date BETWEEN DATE_FORMAT(COALESCE(?,CURDATE()),'%Y-%m-01') AND LAST_DAY(COALESCE(?,CURDATE()))`, [tid(req), date, date]);
   await db.raw.query('INSERT IGNORE INTO admission_links (tenant_id,token) VALUES (?,?)', [tid(req), crypto.randomBytes(16).toString('hex')]);
   const [[l]] = await db.raw.query('SELECT token FROM admission_links WHERE tenant_id=?', [tid(req)]);
-  res.json({ rows: rows.map(r => ({ ...r, present: !!r.present, enabled: !!r.enabled, pending: !!r.pending })), classDays: c.n, code: await codeFor(tid(req)), requireCode: await needsCode(tid(req)), token: l.token, autoApprove: await autoApproves(tid(req)) });
+  res.json({ rows: rows.map(r => ({ ...r, present: !!r.present, enabled: !!r.enabled, pending: !!r.pending })), classDays: c.n, code: await codeFor(tid(req)), requireCode: await needsCode(tid(req)), token: l.token, autoApprove: await autoApproves(tid(req)), regCourses: await regCourses(tid(req)) });
 }));
 
 // Results: admin har student ke exam / test ke marks daalta hai
@@ -87,6 +95,10 @@ admin.delete('/results/:rid', wrap(async (req, res) => {
 admin.post('/settings', wrap(async (req, res) => {
   await setup();
   if ('autoApprove' in req.body) await db.raw.query('INSERT INTO student_settings (tenant_id,auto_approve) VALUES (?,?) ON DUPLICATE KEY UPDATE auto_approve=VALUES(auto_approve)', [tid(req), req.body.autoApprove ? 1 : 0]);
+  if ('regCourses' in req.body) {
+    const list = [...new Set((Array.isArray(req.body.regCourses) ? req.body.regCourses : []).map(x => String(x || '').trim().slice(0, 160)).filter(Boolean))].slice(0, 40);
+    await db.raw.query('INSERT INTO student_settings (tenant_id,reg_courses) VALUES (?,?) ON DUPLICATE KEY UPDATE reg_courses=VALUES(reg_courses)', [tid(req), JSON.stringify(list)]);
+  }
   if ('requireCode' in req.body) await db.raw.query('INSERT INTO student_settings (tenant_id,require_code) VALUES (?,?) ON DUPLICATE KEY UPDATE require_code=VALUES(require_code)', [tid(req), req.body.requireCode ? 1 : 0]);
   res.json({ ok: true });
 }));
@@ -278,7 +290,7 @@ const coursesOf = t => db.runAs(t, async () => { const [p] = await db.pool.query
 open.get('/:token', wrap(async (req, res) => {
   const t = await byToken(req.params.token);
   const [[c]] = await db.runAs(t, () => db.pool.query('SELECT name, logo FROM company_profile ORDER BY id LIMIT 1')).catch(() => [[]]);
-  res.json({ institute: { name: (c && c.name) || (t.id ? t.name : ''), logo: (c && c.logo) || '' }, courses: await coursesOf(t), autoApprove: await autoApproves(t.id || 0) });
+  res.json({ institute: { name: (c && c.name) || (t.id ? t.name : ''), logo: (c && c.logo) || '' }, courses: await regCourses(t.id || 0), autoApprove: await autoApproves(t.id || 0) });
 }));
 open.post('/:token/register', wrap(async (req, res) => {
   const t = await byToken(req.params.token), b = req.body || {}, tenant = t.id || 0;
@@ -289,7 +301,7 @@ open.post('/:token/register', wrap(async (req, res) => {
   const username = String(b.username || '').trim().toLowerCase(), password = String(b.password || '');
   if (!name) throw wrap.err(400, 'Enter your full name');
   if (!/^\+?[\d ]{10,15}$/.test(phone)) throw wrap.err(400, 'Enter a valid mobile number');
-  const courses = await coursesOf(t);
+  const courses = await regCourses(tenant);
   if (courses.length && !courses.includes(course)) throw wrap.err(400, 'Choose your course');
   if (!/^[a-z0-9._@-]{3,60}$/.test(username)) throw wrap.err(400, 'Username: 3 to 60 letters, numbers or . _ - @');
   if (password.length < 6) throw wrap.err(400, 'Password must be at least 6 characters');

@@ -35,3 +35,4 @@
 .stu-join{display:grid;gap:12px}.stu-join>div:first-child{display:grid;gap:2px}.stu-join small{color:#6b778c;font-size:12.5px}
 .stu-linkrow{display:flex;flex-wrap:wrap;gap:8px}.stu-linkrow input{flex:1 1 240px;min-width:0;min-height:42px;font-size:13.5px;background:#f6f8fc}
 .stu-auto{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.stu-auto input{margin-top:3px;flex:none}.stu-auto span{display:grid;gap:2px;font-weight:600;font-size:14px}.stu-auto span small{font-weight:400}
+.stu-regc{display:grid;gap:8px}.stu-regc label{display:grid;gap:2px}.stu-regc textarea{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px solid #d9dfeb;border-radius:10px;resize:vertical}

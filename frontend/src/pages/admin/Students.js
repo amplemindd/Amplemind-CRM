@@ -69,7 +69,7 @@ function AddStudent({ courses, close, done }) {
 function JoinCard({ d, run }) {
   const url = `${window.location.origin}/student-portal/${d.token}`;
   const text = `Register for the student portal and log in here:\n${url}`;
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState(false), [list, setList] = useState((d.regCourses || []).join('\n'));
   const copy = () => navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }).catch(() => window.prompt('Copy this link', url));
   return (
     <div className="stu-card stu-join">
@@ -77,6 +77,9 @@ function JoinCard({ d, run }) {
       <div className="stu-linkrow"><input readOnly value={url} aria-label="Student registration link" onFocus={e => e.target.select()} />
         <button className="btn primary" onClick={copy}>{copied ? 'Copied ✔' : 'Copy link'}</button>
         <button className="btn tint" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener')}>WhatsApp</button></div>
+      <div className="stu-regc"><label htmlFor="reg_courses"><b>Courses shown on the registration form</b><small>One course per line.</small></label>
+        <textarea id="reg_courses" rows="6" value={list} onChange={e => setList(e.target.value)} />
+        <div><button className="btn tint" onClick={() => run(api('POST', 'students/settings', { regCourses: list.split('\n') }), 'Registration courses saved')}>Save courses</button></div></div>
       <label className="stu-auto"><input type="checkbox" checked={d.autoApprove} onChange={e => run(api('POST', 'students/settings', { autoApprove: e.target.checked }), e.target.checked ? 'New students are approved automatically' : 'New students now wait for your approval')} />
         <span>Approve new registrations automatically <small>Off is safer: anyone with the link could otherwise see fees linked to a name or phone number.</small></span></label>
     </div>);
