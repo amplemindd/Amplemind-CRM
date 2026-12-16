@@ -19,6 +19,19 @@ const readAsDataUrl = f => new Promise((res, rej) => {
   const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Could not read this file')); r.readAsDataURL(f);
 });
 
+const EMOJIS = '😀 😁 😂 🤣 😊 😍 😘 😎 🤔 😅 😢 😭 😡 👍 👎 👏 🙏 💪 🎉 🔥 ❤️ 💯 ✅ ❌ 👌 🙌 🤝 👀 ⭐ 🚀 ☕ 📌 📞 ⏰'.split(' ');
+const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g;
+// Link par click ho sake
+const Linkify = ({ text }) => String(text).split(URL_RE).map((p, i) => (i % 2 ? <a key={i} href={p} target="_blank" rel="noopener noreferrer">{p}</a> : p));
+// Call ki system line ("Missed call", "Voice call · 0:54") ko alag, rangeen card me dikhao
+const callInfo = body => {
+  const t = String(body || '');
+  if (!/call/i.test(t)) return null;
+  const clean = t.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  return { clean, miss: /missed|declined|no answer|cancel|busy/i.test(clean), video: /video/i.test(clean) };
+};
+const ms = s => { const d = toDate(s); return d && !isNaN(d) ? d.getTime() : 0; };
+
 // Photo / audio / document list me nahi aate (halka rakhne ke liye). Dikhte waqt ek baar server se aate hain aur yahan cache hote hain.
 const cache = new Map();
 const getFile = (me, id) => {
@@ -118,7 +131,7 @@ function Camera({ onShot, onClose, onFallback }) {
 // WhatsApp jaisi chat. load() messages laata hai, send(text, extra) bhejta hai.
 // me = 'admin' ya 'employee' (apne messages right side me)
 // attach = true par gallery / camera / audio / document ke buttons aate hain. fill = parent ki poori height lo.
-export default function Chat({ load, send, me, height = 340, placeholder = 'Type a message', empty = 'No messages yet. Say hello!', attach = false, fill = false }) {
+export default function Chat({ load, send, me, height = 340, placeholder = 'Type a message', empty = 'No messages yet. Say hello!', attach = false, fill = false, showNames = false }) {
   const ui = useUI();
   const [msgs, setMsgs] = useState(null);
   const [text, setText] = useState('');
@@ -128,6 +141,8 @@ export default function Chat({ load, send, me, height = 340, placeholder = 'Type
   const [cam, setCam] = useState(false);
   const [big, setBig] = useState(null);         // photo bada dekhna
   const [recSecs, setRecSecs] = useState(null); // null = record nahi ho raha
+  const [emoji, setEmoji] = useState(false), [away, setAway] = useState(false), [newN, setNewN] = useState(0);
+  const ta = useRef();
   const box = useRef(), loadRef = useRef(load), count = useRef(0), stick = useRef(true);
   const gal = useRef(), camIn = useRef(), docIn = useRef(), audIn = useRef();
   const rec = useRef(null), submitRef = useRef(null);
@@ -141,11 +156,18 @@ export default function Chat({ load, send, me, height = 340, placeholder = 'Type
   }, [refresh]);
 
   const toBottom = () => { if (box.current) box.current.scrollTop = box.current.scrollHeight; };
-  const onScroll = () => { const b = box.current; if (b) stick.current = b.scrollHeight - b.scrollTop - b.clientHeight < 90; };
+  const onScroll = () => { const b = box.current; if (!b) return; const near = b.scrollHeight - b.scrollTop - b.clientHeight < 90; stick.current = near; setAway(!near); if (near) setNewN(0); };
   const onMedia = () => { if (stick.current) toBottom(); }; // photo load hone ke baad bhi neeche rahe
-  useEffect(() => { // naya message aane par neeche scroll
-    if (msgs && msgs.length !== count.current) { toBottom(); count.current = msgs.length; stick.current = true; }
-  }, [msgs]);
+  const jump = () => { stick.current = true; setNewN(0); setAway(false); if (box.current) box.current.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' }); };
+  useEffect(() => { // naya message: neeche ho to scroll, upar padh rahe ho to "N new messages" button
+    if (!msgs) return;
+    if (msgs.length !== count.current) {
+      const grew = msgs.length - count.current;
+      if (count.current === 0 || stick.current) { toBottom(); stick.current = true; }
+      else if (grew > 0 && msgs[msgs.length - 1].sender !== me) setNewN(n => n + grew);
+      count.current = msgs.length;
+    }
+  }, [msgs, me]);
 
   // Chat band hote hi recording / mic band
   useEffect(() => () => {
@@ -161,8 +183,8 @@ export default function Chat({ load, send, me, height = 340, placeholder = 'Type
     setBusy(true);
     try {
       await send(body, a ? { attach: a.data, attach_type: a.type, attach_name: a.name } : {});
-      if (bodyText === undefined) setText('');
-      setPend(null); setMenu(false);
+      if (bodyText === undefined) { setText(''); if (ta.current) ta.current.style.height = 'auto'; }
+      setPend(null); setMenu(false); setEmoji(false); stick.current = true;
       await refresh();
     } catch (e) { ui.toast(e.message, 'err'); }
     setBusy(false);
@@ -217,7 +239,7 @@ export default function Chat({ load, send, me, height = 340, placeholder = 'Type
   };
   const stopRec = ok => { const r = rec.current; if (!r) return; r.cancel = !ok; if (r.mr.state !== 'inactive') r.mr.stop(); };
 
-  const typing = text.trim().length > 0;
+  const typing = text.trim().length > 0, touch = typeof window !== 'undefined' && 'ontouchstart' in window;
   let lastDay = '';
   // Ek jaise lagatar system messages (jaise "marked as completed") ek hi baar dikhao, count ke saath
   const shown = [];
@@ -226,25 +248,32 @@ export default function Chat({ load, send, me, height = 340, placeholder = 'Type
     if (m.sender === 'system' && prev && prev.sender === 'system' && prev.body === m.body && dayLabel(prev.created_at) === dayLabel(m.created_at)) { prev.n += 1; prev.created_at = m.created_at; return; }
     shown.push({ ...m, n: 1 });
   });
+  // Ek hi bande ke lagatar messages (5 min ke andar) ek group: naam / tail sirf pehle par
+  const grouped = (a, b) => a && b && a.sender !== 'system' && b.sender !== 'system' && a.sender === b.sender && dayLabel(a.created_at) === dayLabel(b.created_at) && ms(b.created_at) - ms(a.created_at) < 5 * 60000;
   return (
-    <div className={'chat' + (fill ? ' fill' : '')}>
-      <div className="chat-box" ref={box} onScroll={onScroll} style={fill ? undefined : { height }}>
-        {msgs === null ? <p className="muted c">Loading…</p> : msgs.length === 0 ? <p className="muted c" style={{ margin: 'auto' }}>{empty}</p> : shown.map(m => {
+    <div className={'chat cx' + (fill ? ' fill' : '')}>
+      <div className="chat-box cx-box" ref={box} onScroll={onScroll} style={fill ? undefined : { height }} role="log" aria-live="polite" aria-label="Messages">
+        {msgs === null ? <div className="cx-load"><i /><i /><i /></div> : msgs.length === 0 ? <div className="cx-empty"><span><Icon name="chat" /></span><b>No messages yet</b><p>{empty}</p></div> : shown.map((m, i) => {
           const day = dayLabel(m.created_at), head = day !== lastDay ? day : ''; lastDay = day;
           const mine = m.sender === me, read = me === 'admin' ? m.read_employee : m.read_admin;
+          const first = !grouped(shown[i - 1], m), last = !grouped(m, shown[i + 1]), c = m.sender === 'system' ? callInfo(m.body) : null;
           return (
             <div key={m.id} style={{ display: 'contents' }}>
-              {head && <div className="chat-day"><span>{head}</span></div>}
-              {m.sender === 'system' ? <div className="chat-sys"><span>{m.body}{m.n > 1 && <b className="sysn"> ×{m.n}</b>}<small className="syst">{fmtTime(m.created_at)}</small></span></div> : (
-                <div className={'bub ' + (mine ? 'me' : 'them') + (m.attach_type ? ' has-att' : '')}>
-                  {!mine && <b className="who">{m.sender_name}</b>}
+              {head && <div className="cx-day"><span>{head}</span></div>}
+              {m.sender === 'system' ? (c ? (
+                <div className="cx-sys"><span className={'cx-call' + (c.miss ? ' miss' : '')}><i><Icon name={c.video ? 'video' : 'phone'} /></i><b>{c.clean}</b><small>{fmtTime(m.created_at)}</small></span></div>
+              ) : <div className="cx-sys"><span className="cx-note">{m.body}{m.n > 1 && <b> ×{m.n}</b>}<small>{fmtTime(m.created_at)}</small></span></div>) : (
+                <div className={'bub ' + (mine ? 'me' : 'them') + (m.attach_type ? ' has-att' : '') + (first ? ' first' : ' cont') + (last ? ' last' : '')}>
+                  {!mine && first && showNames && <b className="who">{m.sender_name}</b>}
                   {m.attach_type && <Att m={m} me={me} onOpen={setBig} onMedia={onMedia} />}
-                  {m.body && <p>{m.body}</p>}
+                  {m.body && <p><Linkify text={m.body} /></p>}
                   <span className="meta">{fmtTime(m.created_at)}{mine && <i className={'tick ' + (read ? 'seen' : '')} title={read ? 'Seen' : 'Sent'}>{read ? '✓✓' : '✓'}</i>}</span>
                 </div>)}
             </div>);
         })}
       </div>
+
+      {away && <button type="button" className="cx-down" onClick={jump} aria-label={newN ? `${newN} new messages, scroll down` : 'Scroll to latest message'}>{newN > 0 && <b>{newN} new</b>}<Icon name="down" /></button>}
 
       {menu && <div className="wa-scrim" onClick={() => setMenu(false)} />}
       {menu && (
@@ -260,26 +289,32 @@ export default function Chat({ load, send, me, height = 340, placeholder = 'Type
         <div className="wa-pend">
           {pend.type === 'image' ? <img src={pend.data} alt="Selected" />
             : <div className="wa-pdoc"><Icon name={pend.type === 'audio' ? 'mic' : 'file'} /><span>{pend.type === 'audio' ? 'Audio file' : pend.name}</span></div>}
-          <button type="button" className="btn icon" aria-label="Remove attachment" onClick={() => setPend(null)}><Icon name="x" /></button>
+          <button type="button" className="cx-ib" aria-label="Remove attachment" onClick={() => setPend(null)}><Icon name="x" /></button>
         </div>
       )}
 
+      {emoji && <div className="cx-emoji" role="listbox" aria-label="Emoji">{EMOJIS.map(e => <button type="button" key={e} onClick={() => { setText(t => t + e); if (ta.current) ta.current.focus(); }}>{e}</button>)}</div>}
+
       {recSecs !== null ? (
-        <div className="chat-in wa-rec">
-          <button type="button" className="btn icon del" aria-label="Cancel recording" onClick={() => stopRec(false)}><Icon name="trash" /></button>
+        <div className="cx-in cx-rec">
+          <button type="button" className="cx-ib del" aria-label="Cancel recording" onClick={() => stopRec(false)}><Icon name="trash" /></button>
           <span className="rdot" /><b>{mmss(recSecs)}</b><small>Recording… tap send when done</small>
-          <button type="button" className="btn primary icon send" aria-label="Send voice message" onClick={() => stopRec(true)}><Icon name="send" /></button>
+          <button type="button" className="cx-send" aria-label="Send voice message" onClick={() => stopRec(true)}><Icon name="send" /></button>
         </div>
       ) : (
-        <div className="chat-in">
-          {attach && <button type="button" className="btn icon wa-clip" aria-label="Attach" aria-expanded={menu} onClick={() => setMenu(m => !m)}><Icon name="clip" /></button>}
-          <textarea rows={1} value={text} placeholder={pend ? 'Add a caption…' : placeholder} aria-label="Message" maxLength={2000}
-            onChange={e => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 110) + 'px'; }}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }} />
-          {attach && !typing && !pend && <button type="button" className="btn icon wa-clip" aria-label="Camera" onClick={openCamera}><Icon name="camera" /></button>}
+        <div className="cx-in">
+          <div className="cx-field">
+            <button type="button" className="cx-ib" aria-label="Emoji" aria-expanded={emoji} onClick={() => { setEmoji(v => !v); setMenu(false); }}><Icon name="smile" /></button>
+            <textarea ref={ta} rows={1} value={text} placeholder={pend ? 'Add a caption…' : placeholder} aria-label="Message" maxLength={2000}
+              onChange={e => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 110) + 'px'; }}
+              onFocus={() => setEmoji(false)}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !touch) { e.preventDefault(); submit(); } }} />
+            {attach && <button type="button" className="cx-ib" aria-label="Attach" aria-expanded={menu} onClick={() => { setMenu(m => !m); setEmoji(false); }}><Icon name="clip" /></button>}
+            {attach && !typing && !pend && <button type="button" className="cx-ib" aria-label="Camera" onClick={openCamera}><Icon name="camera" /></button>}
+          </div>
           {attach && !typing && !pend
-            ? <button type="button" className="btn primary icon send" aria-label="Record voice message" disabled={busy} onClick={startRec}><Icon name="mic" /></button>
-            : <button type="button" className="btn primary icon send" aria-label="Send message" disabled={busy || (!typing && !pend)} onClick={() => submit()}><Icon name="send" /></button>}
+            ? <button type="button" className="cx-send" aria-label="Record voice message" title="Record voice message" disabled={busy} onClick={startRec}><Icon name="mic" /></button>
+            : <button type="button" className="cx-send" aria-label="Send message" title="Send" disabled={busy || (!typing && !pend)} onClick={() => submit()}><Icon name="send" /></button>}
         </div>
       )}
 
