@@ -2,7 +2,27 @@ import { useState } from 'react';
 import { api } from '../../api';
 import { dmy } from './util';
 
-export default function Profile({ user, prof, att, course }) {
+// Photo ko 256x256 center-crop JPEG me badal do, taaki chhota rahe
+const shrink = file => new Promise((ok, no) => {
+  if (!/^image\//.test(file.type)) return no(new Error('Please choose an image file.'));
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'), s = Math.min(img.width, img.height); c.width = c.height = 256;
+    c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
+    URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85));
+  };
+  img.onerror = () => no(new Error('This image cannot be opened. Try another photo.'));
+  img.src = url;
+});
+
+export default function Profile({ user, prof, att, course, loadProf }) {
+  const [ph, setPh] = useState(null);
+  const pick = async e => {
+    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    setPh(['wait', 'Uploading…']);
+    try { await api('POST', 'student/photo', { photo: await shrink(file) }); await loadProf(); setPh(['ok', 'Photo updated']); } catch (x) { setPh(['bad', x.message]); }
+  };
+  const drop = async () => { try { await api('DELETE', 'student/photo'); await loadProf(); setPh(['ok', 'Photo removed']); } catch (x) { setPh(['bad', x.message]); } };
   const [p, setP] = useState({ current: '', password: '' }), [m, setM] = useState(null), [busy, setBusy] = useState(false);
   const f = (prof && prof.form) || {};
   const groups = prof ? [
@@ -14,7 +34,11 @@ export default function Profile({ user, prof, att, course }) {
   const save = async e => { e.preventDefault(); setM(null); setBusy(true); try { await api('POST', 'student/password', p); setP({ current: '', password: '' }); setM(['ok', 'Password changed']); } catch (x) { setM(['bad', x.message]); } finally { setBusy(false); } };
   return (
     <>
-      <section className="stp-prof"><i>{user.name.charAt(0).toUpperCase()}</i><h1>{user.name}</h1><p>{course}</p><span>{att && att.institute && att.institute.name}</span></section>
+      <section className="stp-prof">
+        <div className="stp-avatar">{prof && prof.photo ? <img src={prof.photo} alt="Your profile" /> : <i>{user.name.charAt(0).toUpperCase()}</i>}
+          <label className="stp-cam" title="Change photo"><input type="file" accept="image/*" onChange={pick} aria-label="Change profile photo" />📷</label></div>
+        {prof && prof.photo && <button className="stp-rm" onClick={drop}>Remove photo</button>}
+        {ph && <small className={'stp-phmsg ' + ph[0]} role="status">{ph[1]}</small>}<h1>{user.name}</h1><p>{course}</p><span>{att && att.institute && att.institute.name}</span></section>
       {!prof && <p className="stp-empty">Loading…</p>}
       {groups.map(([t, rows]) => <section className="stp-card" key={t}><h2>{t}</h2>{rows.map(([k, v]) => <div className="stp-line" key={k}><small>{k}</small><b>{v}</b></div>)}</section>)}
       {prof && !prof.form.fullName && <p className="stp-note">Your admission form details will show here once the office links them to your login.</p>}

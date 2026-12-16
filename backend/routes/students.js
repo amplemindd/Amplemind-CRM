@@ -14,6 +14,7 @@ const setup = () => ready || (ready = (async () => {
     marked_at DATETIME NOT NULL, UNIQUE KEY one_a_day (student_id, att_date), KEY(tenant_id, att_date))`);
   await db.raw.query(`CREATE TABLE IF NOT EXISTS student_results (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL, student_id INT NOT NULL, title VARCHAR(160) NOT NULL,
     marks DECIMAL(8,2) NOT NULL, total DECIMAL(8,2) NOT NULL, grade VARCHAR(12), exam_date DATE NOT NULL, remarks VARCHAR(255), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, KEY(student_id))`);
+  await db.raw.query('ALTER TABLE students ADD COLUMN photo MEDIUMTEXT NULL').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
   await db.raw.query('CREATE TABLE IF NOT EXISTS student_settings (tenant_id INT PRIMARY KEY, require_code TINYINT NOT NULL DEFAULT 1)');
 })().catch(e => { ready = null; throw e; }));
 
@@ -166,8 +167,18 @@ me.get('/profile', wrap(async (req, res) => {
     const hit = rows.map(r => JSON.parse(r.data)).find(d => norm(d.fullName) === norm(s.name) || (tail(s.phone).length === 10 && tail(d.phone) === tail(s.phone)));
     if (hit) form = hit;
   } catch (e) { /* admission table abhi bana nahi */ }
-  res.json({ name: s.name, phone: s.phone, course: s.course, username: s.username, form });
+  const [[ph]] = await db.raw.query('SELECT photo FROM students WHERE id=?', [s.id]);
+  res.json({ name: s.name, phone: s.phone, course: s.course, username: s.username, form, photo: (ph && ph.photo) || '' });
 }));
+// Profile photo: browser 256x256 JPEG bana kar bhejta hai (~20 KB)
+me.post('/photo', wrap(async (req, res) => {
+  await setup();
+  const p = String(req.body.photo || '');
+  if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p) || p.length > 300000) throw wrap.err(400, 'Please choose a smaller photo (JPEG).');
+  await db.raw.query('UPDATE students SET photo=? WHERE id=?', [p, req.user.id]);
+  res.json({ ok: true });
+}));
+me.delete('/photo', wrap(async (req, res) => { await setup(); await db.raw.query('UPDATE students SET photo=NULL WHERE id=?', [req.user.id]); res.json({ ok: true }); }));
 me.post('/password', wrap(async (req, res) => {
   await setup();
   const [[s]] = await db.raw.query('SELECT password_hash FROM students WHERE id=?', [req.user.id]), pw = String(req.body.password || '');

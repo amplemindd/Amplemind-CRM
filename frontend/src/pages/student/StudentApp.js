@@ -25,12 +25,13 @@ export default function StudentApp() {
   const month = ymOf(cur[0], cur[1]);
   const loadAtt = useCallback(() => api('GET', 'student?month=' + month).then(setAtt).catch(e => setErr(e.message)), [month]);
   useEffect(() => { if (ok) loadAtt(); }, [ok, loadAtt]);
+  const loadProf = useCallback(() => api('GET', 'student/profile').then(setProf).catch(() => {}), []);
   useEffect(() => {
     if (!ok) return;
     api('GET', 'student/results').then(setResults).catch(() => setResults([]));
     api('GET', 'student/fees').then(setFees).catch(() => setFees({ plans: [], receipts: [] }));
-    api('GET', 'student/profile').then(setProf).catch(() => {});
-  }, [ok]);
+    loadProf();
+  }, [ok, loadProf]);
   useEffect(() => { const on = () => { setTab(window.location.hash.slice(1)); window.scrollTo(0, 0); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
   if (!user) return <Navigate to="/" replace />;
   if (!ok) return <Navigate to={homeOf(user)} replace />;
@@ -39,7 +40,7 @@ export default function StudentApp() {
   const go = t => { window.location.hash = t === 'home' ? '' : t; };
   const shift = n => setCur(([y, m]) => { const t = new Date(y, m + n, 1); return [t.getFullYear(), t.getMonth()]; });
   const inst = (att && att.institute) || {}, hour = new Date().getHours();
-  const ctx = { user, att, loadAtt, results, fees, prof, err, go, cur, month, shift, greet: hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening', course: (att && att.course) || user.course || 'Student' };
+  const ctx = { loadProf, user, att, loadAtt, results, fees, prof, err, go, cur, month, shift, greet: hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening', course: (att && att.course) || user.course || 'Student' };
   return (
     <div className="stp">
       <header className="stp-top">
