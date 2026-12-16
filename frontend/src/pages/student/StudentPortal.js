@@ -79,7 +79,7 @@ function Register({ info, token, state, goLogin }) {
         <p className="hint">Your fees and admission details are linked to this number.</p></div>
       {info.courses.length > 0 && <div className="field"><label htmlFor="sr_course">Course</label>
         <select id="sr_course" value={f.course} onChange={set('course')}><option value="">Choose your course…</option>{info.courses.map(c => <option key={c}>{c}</option>)}</select></div>}
-      <div className="field"><label htmlFor="sr_user">Choose a username</label><input id="sr_user" autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="e.g. gaurav.gupta" value={f.username} onChange={set('username')} /></div>
+      <div className="field"><label htmlFor="sr_user">Choose a username</label><input id="sr_user" autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="e.g. riya.patil" value={f.username} onChange={set('username')} /></div>
       <PasswordField id="sr_pass" label="Password" auto="new-password" placeholder="At least 6 characters" value={f.password} onChange={set('password')} />
       <PasswordField id="sr_again" label="Confirm password" auto="new-password" value={f.again} onChange={set('again')} />
       <button className="btn primary lg" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>

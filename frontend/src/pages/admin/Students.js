@@ -57,7 +57,7 @@ function AddStudent({ courses, close, done }) {
           <label>Student name *<input required {...k('name')} /></label>
           <label>Phone<input type="tel" {...k('phone')} /></label>
           <label>Course<select {...k('course')}><option value="">Choose…</option>{courses.map(c => <option key={c}>{c}</option>)}</select></label>
-          <label>Username *<input required autoComplete="off" placeholder="e.g. gaurav.gupta" {...k('username')} /></label>
+          <label>Username *<input required autoComplete="off" placeholder="e.g. riya.patil" {...k('username')} /></label>
           <label>Password *<input required minLength="6" autoComplete="off" {...k('password')} /></label>
           {err && <p className="stu-err" role="alert">{err}</p>}
           <button className="btn primary" disabled={busy}>{busy ? 'Creating…' : 'Create login'}</button>
