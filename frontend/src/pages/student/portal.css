@@ -13,9 +13,6 @@
 .sp-seg button{font:inherit;font-weight:700;border:0;background:none;border-radius:10px;min-height:42px;color:var(--mut);cursor:pointer}
 .sp-seg button.on{background:#fff;color:var(--dk);box-shadow:0 1px 4px rgba(16,36,29,.16)}
 .sp-form{display:grid;gap:16px}
-.sp-form fieldset{border:0;margin:0;padding:0;display:grid;gap:14px;min-width:0}
-.sp-form legend{padding:0;margin-bottom:12px;font-weight:800;font-size:15px;color:var(--g)}
-.sp-form fieldset+fieldset{border-top:1px solid var(--line);padding-top:18px}
 .sp-field{display:grid;gap:6px}
 .sp-field label{font-weight:700;font-size:14px}
 .sp-field small{color:var(--mut);font-size:12.5px;line-height:1.4}
@@ -45,3 +42,13 @@
   .sp-card{margin:0 0 40px;padding:30px 30px 20px}
 }
 @media (prefers-reduced-motion:no-preference){.sp-card{animation:spin .25s ease-out}@keyframes spin{from{opacity:0;transform:translateY(8px)}}}
+
+.sp-tag{text-wrap:balance}
+.sp-reg{display:grid;gap:14px}
+.sp-steps{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sp-steps i{height:5px;border-radius:99px;background:#dfe8e2}.sp-steps i.on{background:var(--g)}
+.sp-stepname{margin:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;color:var(--mut);font-size:14px}.sp-stepname b{color:var(--g)}
+.sp-field.bad input,.sp-field.bad select{border-color:#d9534f;background:#fffafa}
+.sp-field.bad input:focus,.sp-field.bad select:focus{box-shadow:0 0 0 4px rgba(217,83,79,.16)}
+.sp-field small.sp-err{color:#b3261e;font-weight:600}
+.sp-back{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;background:none;font:inherit;font-weight:700;color:var(--mut);cursor:pointer;border-radius:12px}
+.sp-back:hover{color:var(--dk)}.sp-back .ico{width:16px;height:16px}.sp-back:focus-visible{outline:3px solid #8cc63f;outline-offset:2px}
