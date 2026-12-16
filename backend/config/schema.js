@@ -16,7 +16,8 @@ module.exports = {
   payment_history: { payment_id: 'n', receipt_no: 's', client: 's', phone: 's', for_what: 's', method: 's', reference: 's', amount: 'n', paid_on: 'd' },
   employees: { name: 's', role: 's', phone: 's', email: 's', joined: 'd', address: 't', referred_by: 's', photo: 'l',
                aadhaar: 's', aadhaar_photo: 'l', passbook_photo: 'l', address_proof: 'l', resume: 'l', offer_letter: 'l', degree: 'l', other_doc: 'l', other_doc_name: 's', bank: 's', bank_holder: 's', bank_name: 's', bank_account: 's', ifsc: 's', branch: 's', upi: 's', notes: 't',
-               status: 's', username: 's', password_hash: 's', login_enabled: 'i', last_login: 'dt', department: 's', signature: 'l' },
+               status: 's', username: 's', password_hash: 's', login_enabled: 'i', last_login: 'dt', department: 's', signature: 'l',
+               is_mentor: 'i', lead_id: 'i' }, // is_mentor = 1: Team leader (Mentor). lead_id = is employee ka mentor (employee id)
   tasks: { title: 's', description: 't', employee: 's', employee_id: 'i', priority: 's', deadline: 'd', deadline_time: 's', related: 's',
            status: 's', remark: 't', completed_at: 'dt' },
   // Chat: task_id khali = employee aur admin ki seedhi baat-cheet, task_id bhara = us task ki chat
@@ -28,7 +29,7 @@ module.exports = {
   alerts: { to_role: 's', to_id: 'i', kind: 's', title: 's', body: 't', link: 's' },
   // Voice calls (admin <-> employee). offer / answer = WebRTC description, ping = call zinda hai ya nahi
   calls: { employee_id: 'i', caller_role: 's', caller_name: 's', callee_name: 's', status: 's', offer: 'l', answer: 'l',
-           answered_at: 'dt', ended_at: 'dt', ping: 'dt', end_reason: 's' },
+           answered_at: 'dt', ended_at: 'dt', ping: 'dt', end_reason: 's', peer_id: 'i' }, // peer_id bhara = employee se employee call (employee_id = call karne wala, peer_id = jise call gayi)
   // Phone / browser jo push notification ke liye register hue (app band ho tab bhi notification). app = admin ya department ka slug, khali = normal website
   push_subs: { user_role: 's', user_id: 'i', app: 's', endpoint: 't', p256dh: 't', auth: 's' },
   campaigns: { name: 's', channel: 's', spend: 'n', leads: 'n', start_date: 'd' },
@@ -46,4 +47,10 @@ module.exports = {
   company_profile: { name: 's', tagline: 's', phone: 's', email: 's', website: 's', address: 't', gst_no: 's', logo: 'l', stamp: 'l', signature: 'l',
                      signatory_name: 's', signatory_title: 's', template: 's', color: 's', dark: 's', footer_note: 's', qr_logo: 'l', qr_off: 'i' },
   lead_docs: { customer_id: 'i', link_id: 'i', doc_type: 's', file_name: 's', file_type: 's', file_size: 'i', data: 'l' },
+  // ---------- Team chat (WhatsApp jaisa): employee <-> employee, groups, mentor team group ----------
+  // member = 'employee:5' ya 'admin:1'. kind = dm / group. dm_key = dono members ka sorted pair (dm) ya 'team:<mentor id>' (mentor ka team group)
+  tc_rooms: { kind: 's', name: 's', description: 't', dm_key: 's', created_by: 's', team_of: 'i', only_admins: 'i', last_msg_id: 'i', last_msg_at: 'dt' },
+  tc_members: { room_id: 'i', member: 's', member_name: 's', is_admin: 'i', last_read_id: 'i', muted: 'i' },
+  tc_msgs: { room_id: 'i', sender: 's', sender_name: 's', kind: 's', body: 't', attach: 'l', attach_type: 's', attach_name: 's', reply_to: 'i', deleted: 'i', edited: 'i', reacts: 't', upd: 'dt' },
+  tc_presence: { member: 's', seen_at: 'dt', typing_room: 'i', typing_at: 'dt', open_room: 'i', open_at: 'dt' },
 };

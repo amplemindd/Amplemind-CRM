@@ -23,7 +23,7 @@ export default function StudentApp() {
   const ok = user && user.role === 'student';
   const [tab, setTab] = useState(() => window.location.hash.slice(1));
   const [cur, setCur] = useState(() => { const n = new Date(); return [n.getFullYear(), n.getMonth()]; });
-  const [att, setAtt] = useState(null), [results, setResults] = useState(null), [tasks, setTasks] = useState(null), [fees, setFees] = useState(null), [prof, setProf] = useState(null), [err, setErr] = useState('');
+  const [att, setAtt] = useState(null), [results, setResults] = useState(null), [tasks, setTasks] = useState(null), [fees, setFees] = useState(null), [prof, setProf] = useState(null), [notices, setNotices] = useState(null), [err, setErr] = useState('');
   const month = ymOf(cur[0], cur[1]);
   const loadAtt = useCallback(() => api('GET', 'student?month=' + month).then(setAtt).catch(e => setErr(e.message)), [month]);
   useEffect(() => { if (ok) loadAtt(); }, [ok, loadAtt]);
@@ -33,6 +33,7 @@ export default function StudentApp() {
     if (!ok) return;
     api('GET', 'student/results').then(setResults).catch(() => setResults([]));
     api('GET', 'student/fees').then(setFees).catch(() => setFees({ plans: [], receipts: [] }));
+    api('GET', 'student/notices').then(setNotices).catch(() => setNotices([]));
     loadProf(); loadTasks();
   }, [ok, loadProf, loadTasks]);
   useEffect(() => { const on = () => { setTab(window.location.hash.slice(1)); window.scrollTo(0, 0); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
@@ -43,7 +44,7 @@ export default function StudentApp() {
   const go = t => { window.location.hash = t === 'home' ? '' : t; };
   const shift = n => setCur(([y, m]) => { const t = new Date(y, m + n, 1); return [t.getFullYear(), t.getMonth()]; });
   const inst = (att && att.institute) || {}, hour = new Date().getHours();
-  const ctx = { logout, tasks, loadTasks, loadProf, user, att, loadAtt, results, fees, prof, err, go, cur, month, shift, greet: hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening', course: (att && att.course) || user.course || 'Student' };
+  const ctx = { notices, logout, tasks, loadTasks, loadProf, user, att, loadAtt, results, fees, prof, err, go, cur, month, shift, greet: hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening', course: (att && att.course) || user.course || 'Student' };
   return (
     <div className="stp">
       <header className="stp-top">

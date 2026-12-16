@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api';
 import StudentAssignments from './StudentAssignments';
+import StudentFeesAdmin from './StudentFeesAdmin';
 import './students.css';
 
 const iso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -108,7 +109,7 @@ function CoursesTab({ list, run }) {
 
 export default function Students() {
   const [tab, setTab] = useState('students'), [d, setD] = useState(null), [date, setDate] = useState(iso()), [q, setQ] = useState(''), [flt, setFlt] = useState('all'), [msg, setMsg] = useState('');
-  const [adding, setAdding] = useState(false), [addTask, setAddTask] = useState(false), [resFor, setResFor] = useState(null);
+  const [adding, setAdding] = useState(false), [addTask, setAddTask] = useState(false), [resFor, setResFor] = useState(null), [feesFor, setFeesFor] = useState(null);
   const load = useCallback(() => api('GET', 'students?date=' + date).then(setD).catch(e => setMsg(e.message)), [date]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!msg) return undefined; const t = setTimeout(() => setMsg(''), 3500); return () => clearTimeout(t); }, [msg]);
@@ -151,8 +152,9 @@ export default function Students() {
                 <button className="btn" onClick={() => window.confirm(`Reject ${r.name}? The registration will be deleted.`) && run(api('DELETE', 'students/' + r.id), 'Registration rejected')}>Reject</button>
               </> : <>
               <button className="btn tint" onClick={() => run(api('POST', `students/${r.id}/mark`, { date, present: !r.present }), r.present ? 'Marked absent' : 'Marked present')}>{r.present ? 'Mark absent' : 'Mark present'}</button>
+              <button className="btn" onClick={() => setResFor(r)}>Marks</button>
+              <button className="btn" onClick={() => setFeesFor(r)}>Fees</button>
               <details className="stu-more"><summary className="btn">More ▾</summary><div className="stu-menu">
-                <button onClick={e => { shut(e); setResFor(r); }}>Results</button>
                 <button onClick={e => { shut(e); const p = window.prompt(`New password for ${r.name} (6+ characters)`); if (p) run(api('POST', `students/${r.id}/password`, { password: p }), 'Password changed'); }}>Reset password</button>
                 <button onClick={e => { shut(e); run(api('POST', `students/${r.id}/enabled`, { enabled: !r.enabled }), r.enabled ? 'Login disabled' : 'Login enabled'); }}>{r.enabled ? 'Disable login' : 'Enable login'}</button>
                 <button className="red" onClick={e => { shut(e); window.confirm(`Delete ${r.name} and all attendance? This cannot be undone.`) && run(api('DELETE', 'students/' + r.id), 'Student deleted'); }}>Delete student</button>
@@ -160,6 +162,7 @@ export default function Students() {
         </table></div>}
       </>}
       {adding && <AddStudent courses={courses} close={() => setAdding(false)} done={load} />}
+      {feesFor && <StudentFeesAdmin s={feesFor} courses={courses} close={() => setFeesFor(null)} notify={setMsg} />}
       {resFor && <Results s={resFor} close={() => setResFor(null)} notify={setMsg} />}
     </div>);
 }

@@ -11,7 +11,7 @@
 // Format: 'Department ka naam' ya 'Department ka naam|cap'.  Har business me pehli department 'hr' wali hoti hai.
 // (industry keys backend/config/industries.js me hain)
 
-const RESERVED = ['admin', 'api', 'register', 'login', 'form', 'icons', 'app', 'static', 'employee', 'messages', 'tasks', 'my'];
+const RESERVED = ['admin', 'api', 'register', 'login', 'form', 'icons', 'app', 'static', 'employee', 'messages', 'tasks', 'my', 'student', 'student-login', 'chat', 'mentor'];
 
 // Purane (original) 5 departments: naam + link badle nahi, taaki purana data aur purane login chalte rahein
 const LEGACY = [

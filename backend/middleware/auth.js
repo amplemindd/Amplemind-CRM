@@ -22,9 +22,9 @@ const authenticate = async (req, res, next) => {
         if (!a) return false;
         req.user = { role: 'admin', id: a.id, name: a.name || a.username, username: a.username };
       } else if (p.role === 'employee') {
-        const [[e]] = await db.pool.query('SELECT id,name,username,role,phone,status,login_enabled,department FROM employees WHERE id=?', [p.id]);
+        const [[e]] = await db.pool.query('SELECT id,name,username,role,phone,status,login_enabled,department,is_mentor,lead_id FROM employees WHERE id=?', [p.id]);
         if (!e || !e.login_enabled || e.status === 'Inactive') return 'disabled';
-        req.user = { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department };
+        req.user = { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department, is_mentor: !!e.is_mentor, lead_id: e.lead_id || null };
       } else if (p.role === 'student') {
         const s = await require('../routes/students').get(p.id);
         if (!s || !s.enabled || s.tenant_id !== (tenant.id || 0)) return 'disabled';
@@ -51,4 +51,12 @@ const requireDept = (...depts) => (req, res, next) =>
 const requireCap = cap => (req, res, next) =>
   req.user && req.user.role === 'employee' && DEPTS.capOf(req.user.department) === cap ? next() : res.status(403).send('This section is not for your department');
 
-module.exports = { authenticate, requireRole, requireDept, requireCap };
+// Mentor (Team leader) ke routes: sirf wahi employee jise admin ne Mentor banaya hai
+const requireMentor = (req, res, next) =>
+  req.user && req.user.role === 'employee' && req.user.is_mentor ? next() : res.status(403).send('This section is only for mentors (team leaders)');
+
+// Admin aur employee dono (team chat)
+const requireStaff = (req, res, next) =>
+  req.user && (req.user.role === 'admin' || req.user.role === 'employee') ? next() : res.status(403).send('You are not allowed to do this');
+
+module.exports = { authenticate, requireRole, requireDept, requireCap, requireMentor, requireStaff };

@@ -11,7 +11,7 @@ const makeNav = (crm) => {
   return [
     ['Menu', [['/admin/dashboard', 'Dashboard', 'grid'], ['/admin/customers', g ? 'Customers & leads' : `${t.leads} & enquiries`, 'users'], ['/admin/lead-links', g ? 'Lead form links' : 'Enquiry form links', 'send'], ['/admin/products', t.items, 'box'], ...(crm.industry === 'it-training' ? [['/admin/admissions', 'Admissions', 'id'], ['/admin/students', 'Student logins', 'users']] : []),
       ['/admin/quotations', qs, 'file'], ['/admin/payments', pay.title, 'wallet', 'paymentReminders'], ['/admin/payment-history', pay.history, 'clock'],
-      ['/admin/employees', 'Employees', 'id'], ['/admin/followups', 'Follow-ups', 'bell', 'followups'], ['/admin/pipeline', 'Pipeline', 'columns'],
+      ['/admin/employees', 'Employees', 'id'], ['/admin/mentors', 'Mentors & teams', 'team'], ['/admin/chat', 'Team chat', 'chat', 'teamChat'], ['/admin/followups', 'Follow-ups', 'bell', 'followups'], ['/admin/pipeline', 'Pipeline', 'columns'],
       ['/admin/tasks', 'Tasks', 'tasks', 'tasksDone'], ['/admin/analytics', 'Analytics', 'chart'],
       ['/admin/salary-slips', 'Salary slips', 'rupee'], ['/admin/offer-letters', 'Offer letter', 'mail']]],
     ['Employee Login', [['/admin/employee-logins', 'Employee logins', 'key']]],
@@ -33,8 +33,9 @@ export default function AdminLayout() {
       if (document.hidden) return;
       try {
         const s = await api('GET', 'messages/summary');
+        const c = await api('GET', 'tc/summary').catch(() => ({ unread: 0 }));
         if (stop) return;
-        setBadges(b => ({ ...b, messages: s.messages, tasksDone: s.tasksDone, paymentReminders: s.paymentReminders }));
+        setBadges(b => ({ ...b, messages: s.messages, tasksDone: s.tasksDone, paymentReminders: s.paymentReminders, teamChat: c.unread }));
         // Toast + sound ab LiveProvider (Shell) dikhata hai, yahan sirf badges update hote hain
       } catch (e) { /* network issue, agli baar */ }
     };

@@ -26,7 +26,8 @@ export default function EmployeeLayout() {
   const { user } = useAuth();
   const dept = (user && user.department) || '';
   const base = '/' + slug;
-  const navs = navFor(base);
+  // Team chat sab ko, "My team" sirf Mentor ko: har department ke pehle group me jodo
+  const navs = Object.fromEntries(Object.entries(navFor(base)).map(([k, groups]) => [k, groups.map((g, i) => (i ? g : [g[0], [...g[1], [`${base}/chat`, 'Team chat', 'chat', 'teamChat'], ...(user && user.is_mentor ? [[`${base}/mentor`, 'My team', 'team']] : [])]]))]));
 
   useEffect(() => { api('GET', 'my/dashboard').then(d => setBadges(b => ({ ...b, openTasks: d.openTasks, followups: d.followups }))).catch(() => {}); }, [pathname]);
 
@@ -37,8 +38,9 @@ export default function EmployeeLayout() {
       if (document.hidden) return;
       try {
         const s = await api('GET', 'my/messages/summary');
+        const c = await api('GET', 'tc/summary').catch(() => ({ unread: 0 }));
         if (stop) return;
-        setBadges(b => ({ ...b, unread: s.unread, openTasks: s.openTasks }));
+        setBadges(b => ({ ...b, unread: s.unread, openTasks: s.openTasks, teamChat: c.unread }));
         // Toast + sound ab LiveProvider (Shell) dikhata hai, yahan sirf badges update hote hain
       } catch (e) { /* agli baar */ }
     };

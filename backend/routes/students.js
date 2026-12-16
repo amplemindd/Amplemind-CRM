@@ -149,6 +149,17 @@ admin.delete('/:id', wrap(async (req, res) => {
 // ---- Assignments: admin deta hai, course wale students ko dikhta hai ----
 const url = v => { const t = String(v || '').trim().slice(0, 500); if (t && !/^https?:\/\/\S+$/i.test(t)) throw wrap.err(400, 'Link must start with http:// or https://'); return t; };
 const eligible = (a, s) => !a.course || norm(a.course) === norm(s.course);
+// Admin: ek student ki fees ek jagah (plan + receipts) taaki yahin se payment aur receipt ho sake
+admin.get('/:id(\\d+)/fees', wrap(async (req, res) => {
+  const s = await own(req, req.params.id);
+  await require('../utils/feeSync')().catch(() => {});
+  const [plans] = await db.pool.query(`SELECT id,client,phone,for_what,total,paid,status,plan,installments,DATE_FORMAT(next_due,'%Y-%m-%d') next_due,next_amount FROM payments ORDER BY id DESC`);
+  const mineP = plans.filter(p => mine(s, p));
+  let rc = [];
+  if (mineP.length) [rc] = await db.pool.query(`SELECT id,payment_id,receipt_no,method,reference,amount,DATE_FORMAT(paid_on,'%Y-%m-%d') paid_on FROM payment_history WHERE payment_id IN (?) ORDER BY paid_on DESC, id DESC`, [mineP.map(p => p.id)]);
+  res.json({ student: { name: s.name, phone: s.phone || '', course: s.course || '' },
+    plans: mineP.map(p => ({ ...p, total: Number(p.total), paid: Number(p.paid), next_amount: Number(p.next_amount) || 0, receipts: rc.filter(r => r.payment_id === p.id).map(r => ({ ...r, amount: Number(r.amount) })) })) });
+}));
 admin.get('/assignments/list', wrap(async (req, res) => {
   await setup();
   const [rows] = await db.raw.query(`SELECT a.id, a.title, a.details, a.course, a.link, DATE_FORMAT(a.due_date,'%Y-%m-%d') due, DATE_FORMAT(a.created_at,'%d %b %Y') created,
@@ -232,6 +243,11 @@ me.post('/assignments/:id/submit', wrap(async (req, res) => {
     ON DUPLICATE KEY UPDATE note=VALUES(note), link=VALUES(link), submitted_at=NOW()`, [s.tenant_id, a.id, s.id, note, link]);
   res.json({ ok: true });
 }));
+// Institute ke notices (admin ke Announcements page se)
+me.get('/notices', wrap(async (req, res) => {
+  const [rows] = await db.pool.query("SELECT id, title, message, DATE_FORMAT(posted_on,'%d %b %Y') posted_on FROM announcements ORDER BY posted_on DESC, id DESC LIMIT 20");
+  res.json(rows);
+}));
 me.get('/results', wrap(async (req, res) => {
   await setup();
   const [rows] = await db.raw.query(`SELECT id,title,marks,total,grade,DATE_FORMAT(exam_date,'%d %b %Y') date,remarks FROM student_results WHERE student_id=? ORDER BY exam_date DESC, id DESC`, [req.user.id]);
@@ -241,7 +257,7 @@ me.get('/fees', wrap(async (req, res) => {
   const s = await student(req.user.id);
   await require('../utils/feeSync')().catch(() => {});
   const [plans] = await db.pool.query(`SELECT client,phone,for_what,total,paid,status,DATE_FORMAT(next_due,'%d %b %Y') next_due,next_amount FROM payments`);
-  const [rc] = await db.pool.query(`SELECT receipt_no,client,phone,for_what,method,reference,amount,DATE_FORMAT(paid_on,'%d %b %Y') paid_on FROM payment_history ORDER BY paid_on DESC, id DESC`);
+  const [rc] = await db.pool.query(`SELECT receipt_no,client,phone,for_what,method,reference,amount,DATE_FORMAT(paid_on,'%d %b %Y') paid_on,DATE_FORMAT(paid_on,'%Y-%m-%d') paid_iso FROM payment_history ORDER BY paid_on DESC, id DESC`);
   res.json({
     plans: plans.filter(p => mine(s, p)).map(p => ({ ...p, total: Number(p.total), paid: Number(p.paid), next_amount: Number(p.next_amount) || 0 })),
     receipts: rc.filter(p => mine(s, p)).map(p => ({ ...p, amount: Number(p.amount) })),

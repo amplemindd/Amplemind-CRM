@@ -9,7 +9,7 @@ import './portal.css';
 
 const KEY = 'amplemind_student_link';
 const remember = t => { try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch (e) { /* ignore */ } };
-export const portalPath = () => { try { const t = localStorage.getItem(KEY); return t ? '/student-portal/' + t : '/student-portal'; } catch (e) { return '/student-portal'; } };
+export const portalPath = () => { try { const t = localStorage.getItem(KEY); return t ? '/student-login/' + t : '/student-login'; } catch (e) { return '/student-login'; } };
 const net = m => (/failed to fetch|networkerror/i.test(m) ? 'Cannot reach the server. Please check your internet and try again.' : m);
 
 const PATHS = {
@@ -46,7 +46,7 @@ function SignIn({ canRegister }) {
     e.preventDefault();
     if (!u.trim() || !p) return setErr('Enter your username and password');
     setBusy(true); setErr('');
-    try { await login('any', u, p); } catch (x) { setErr(net(x.message)); setBusy(false); }
+    try { await login('student', u.trim(), p); } catch (x) { setErr(net(x.message)); setBusy(false); }
   };
   return (
     <form className="sp-form" onSubmit={submit} noValidate>
@@ -104,7 +104,7 @@ function Register({ info, token, goLogin }) {
     setBusy(true); setErr('');
     try {
       const r = await api('POST', `public/student/${token}/register`, { name: f.name, phone: f.phone, course: f.course, username: f.username, password: f.password });
-      if (r.pending) { setDone(true); setBusy(false); } else await login('any', f.username, f.password);
+      if (r.pending) { setDone(true); setBusy(false); } else await login('student', f.username.trim(), f.password);
     } catch (x) { setErr(net(x.message)); setBusy(false); }
   };
 
@@ -137,7 +137,7 @@ function Register({ info, token, goLogin }) {
     </div>);
 }
 
-// /student-portal = sirf sign in.  /student-portal/<institute link> = sign in + register
+// /student-login = sirf sign in.  /student-login/<institute link> = sign in + register  (/student-portal purana naam, wo bhi chalta hai)
 export default function StudentPortal() {
   const { token } = useParams();
   const { user } = useAuth();

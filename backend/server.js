@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const DEPTS = require('./config/departments');
 const db = require('./config/db');
-const { authenticate, requireRole, requireCap } = require('./middleware/auth');
+const { authenticate, requireRole, requireCap, requireMentor, requireStaff } = require('./middleware/auth');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -34,6 +34,10 @@ app.use('/api/push', authenticate, require('./routes/push'));
 app.use('/api/student', authenticate, requireRole('student'), require('./routes/students').me);
 app.use('/api/my', authenticate, requireRole('employee'), require('./routes/my'));
 
+// Team chat (admin + employee) aur Mentor ka panel (sirf mentor employee)
+app.use('/api/tc', authenticate, requireStaff, require('./routes/teamchat'));
+app.use('/api/team', authenticate, requireRole('employee'), requireMentor, require('./routes/team'));
+
 // Department ke routes: staff manage karne wali department (hr) aur campaigns wali (marketing). Baaki department ko sirf /api/my milta hai.
 const emp = [authenticate, requireRole('employee')];
 app.use('/api/hr', ...emp, requireCap('hr'), require('./routes/hr'));
@@ -46,6 +50,7 @@ const company = require('./routes/company');
 app.get('/api/company', authenticate, company.read);
 app.put('/api/company', ...admin, company.write);
 app.use('/api/students', ...admin, require('./routes/students').admin);
+app.use('/api/mentors', ...admin, require('./routes/mentors'));
 app.use('/api/admissions', ...admin, require('./routes/admissions').admin);
 app.use('/api/employee-form', ...admin, require('./routes/employeeForm').admin);
 app.use('/api/dashboard', ...admin, require('./routes/dashboard'));

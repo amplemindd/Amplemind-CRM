@@ -1,5 +1,15 @@
 import { useState } from 'react';
+import { printReceipt } from '../../printA4';
 import { inr } from './util';
+
+// Print / PDF: institute ka logo, amount in words aur us receipt tak ka balance ke saath
+const printOne = (r, fees) => {
+  const plans = fees.plans.filter(p => p.for_what === r.for_what), p = plans[0];
+  const same = fees.receipts.filter(x => x.for_what === r.for_what).sort((a, b) => (a.paid_iso + a.receipt_no).localeCompare(b.paid_iso + b.receipt_no));
+  const upto = same.slice(0, same.findIndex(x => x.receipt_no === r.receipt_no) + 1);
+  printReceipt({ receipt_no: r.receipt_no, client: r.client, phone: r.phone, for_what: r.for_what, method: r.method, reference: r.reference, amount: r.amount, paid_on: r.paid_iso },
+    { labels: { from: 'Received from', forWhat: 'Course' }, title: 'FEE RECEIPT', sumTitle: 'Fee summary', plan: p ? { total: p.total, paidSoFar: upto.reduce((a, x) => a + x.amount, 0), latest: upto.length === same.length } : null });
+};
 
 export default function Payments({ fees, user, att }) {
   const [view, setView] = useState(null);
@@ -23,6 +33,6 @@ export default function Payments({ fees, user, att }) {
         <h2>{inst}</h2><p className="stp-rt">FEE RECEIPT</p>
         {[['Receipt no', view.receipt_no], ['Date', view.paid_on], ['Received from', user.name], ['Course', view.for_what], ['Payment mode', view.method], ['Reference', view.reference]].filter(r => r[1]).map(([k, v]) => <div className="stp-line" key={k}><span>{k}</span><b>{v}</b></div>)}
         <div className="stp-amt"><span>Amount received</span><b>{inr(view.amount)}</b></div>
-        <div className="stp-act"><button className="stp-go small" onClick={() => window.print()}>Print / Save PDF</button><button className="stp-go small ghost" onClick={() => setView(null)}>Close</button></div></div></div>}
+        <div className="stp-act"><button className="stp-go small" onClick={() => printOne(view, fees)}>Print / Save PDF</button><button className="stp-go small ghost" onClick={() => setView(null)}>Close</button></div></div></div>}
     </>);
 }

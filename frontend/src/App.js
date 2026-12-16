@@ -25,6 +25,9 @@ import Admissions from './pages/admission/Admissions';
 import Students from './pages/admin/Students';
 import StudentApp from './pages/student/StudentApp';
 import StudentPortal from './pages/student/StudentPortal';
+import Mentors from './pages/admin/Mentors';
+import TeamChat from './pages/chat/TeamChat';
+import MyTeam from './pages/employee/MyTeam';
 import Campaigns from './pages/admin/Campaigns';
 import Analytics from './pages/admin/Analytics';
 import Settings from './pages/admin/Settings';
@@ -51,6 +54,12 @@ function OnlyCap({ cap, children }) {
   const { user } = useAuth();
   const { slug } = useParams();
   return user && capOf(user.department) === cap ? children : <Navigate to={'/' + slug} replace />;
+}
+// Sirf Mentor (Team leader) ko dikhao
+function OnlyMentor({ children }) {
+  const { user } = useAuth();
+  const { slug } = useParams();
+  return user && user.is_mentor ? children : <Navigate to={'/' + slug} replace />;
 }
 // Employee panel ke andar galat page -> apna dashboard
 function ToHome() { const { slug } = useParams(); return <Navigate to={'/' + slug} replace />; }
@@ -87,6 +96,8 @@ export default function App() {
         <Route path="quotations/new" element={<QuotationForm />} />
         <Route path="quotations/:id" element={<QuotationForm />} />
         <Route path="messages" element={<Messages />} />
+        <Route path="chat" element={<TeamChat />} />
+        <Route path="mentors" element={<Mentors />} />
         <Route path="payments" element={<Payments />} />
         <Route path="payment-history" element={<PaymentHistory />} />
         <Route path="employees" element={<Employees />} />
@@ -104,6 +115,8 @@ export default function App() {
 
       {/* Employee panel */}
       <Route path="/student/*" element={<StudentApp />} />
+      <Route path="/student-login" element={<StudentPortal />} />
+      <Route path="/student-login/:token" element={<StudentPortal />} />
       <Route path="/student-portal" element={<StudentPortal />} />
       <Route path="/student-portal/:token" element={<StudentPortal />} />
       <Route path="/:slug" element={<RequireRole role="employee"><EmployeeLayout /></RequireRole>}>
@@ -115,6 +128,8 @@ export default function App() {
         <Route path="profile" element={<MyProfile />} />
         <Route path="salary" element={<MySalary />} />
         <Route path="messages" element={<MyMessages />} />
+        <Route path="chat" element={<TeamChat />} />
+        <Route path="mentor" element={<OnlyMentor><MyTeam /></OnlyMentor>} />
         <Route path="team" element={<OnlyCap cap="hr"><Employees base="hr/employees" /></OnlyCap>} />
         <Route path="team-attendance" element={<OnlyCap cap="hr"><Attendance base="hr/attendance" /></OnlyCap>} />
         <Route path="salary-slips" element={<OnlyCap cap="hr"><SalarySlips base="hr/salary_slips" /></OnlyCap>} />

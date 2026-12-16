@@ -12,6 +12,7 @@ import './call.css';
 //   const { startCall } = useLive();
 //   startCall({ employee_id, name })               -> voice call
 //   startCall({ employee_id, name, video: true })  -> video call
+//   startCall({ employee_id: meId, peer_id: otherEmployeeId, name })  -> employee se employee call (team chat)
 
 const RING_SECONDS = 30;       // call itne second ring hogi, phir apne aap cut
 const ALERT_EVERY = 3000;      // kitne ms me naye alert / incoming call dekhna hai
@@ -205,7 +206,7 @@ export function LiveProvider({ children }) {
       const pc = await makePc(video);
       await pc.setLocalDescription(await pc.createOffer());
       await gathered(pc);
-      const r = await api('POST', 'live/calls', { employee_id: target.employee_id, offer: JSON.stringify(pc.localDescription) });
+      const r = await api('POST', 'live/calls', { employee_id: target.employee_id, peer_id: target.peer_id || undefined, offer: JSON.stringify(pc.localDescription) });
       R.callId = r.id;
       setCall(x => x && { ...x, phase: 'ringing' });
       R.stopRing = startRing('back');

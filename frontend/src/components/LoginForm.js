@@ -69,7 +69,7 @@ export default function LoginForm({ role, dept }) {
             </div>
           </div>
           <button className="btn primary lg" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-          {main && <p className="hint center">Student? <Link to="/student-portal" style={{ fontWeight: 700 }}>Sign in or register here</Link></p>}
+          {main && <p className="hint center">Student? <Link to="/student-login" style={{ fontWeight: 700 }}>Sign in or register here</Link></p>}
           {c.hint && <p className="hint center">{c.hint}</p>}
           <InstallButton />
         </form>

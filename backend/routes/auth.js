@@ -42,7 +42,7 @@ const employeeReply = async (f, dept, req) => {
   if (!e.login_enabled || e.status === 'Inactive') throw wrap.err(403, 'Your login is disabled. Please contact your admin.');
   await db.runAs(f.tenant, () => db.pool.query('UPDATE employees SET last_login=NOW() WHERE id=?', [e.id]));
   plog.login(req, f.tenant, 'employee', e);
-  return { token: sign('employee', e.id, f.tenant.id), user: { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department } };
+  return { token: sign('employee', e.id, f.tenant.id), user: { role: 'employee', id: e.id, name: e.name, username: e.username, title: e.role, phone: e.phone, department: e.department, is_mentor: !!e.is_mentor, lead_id: e.lead_id || null } };
 };
 const bad = async (req, username, password) => { await bcrypt.compare(password, DUMMY); limiter.fail(req, username); throw wrap.err(401, BAD); };
 
@@ -64,6 +64,17 @@ router.post('/employee-login', wrap(async (req, res) => {
   res.json(await employeeReply(f, String(req.body.department || ''), req));
 }));
 
+// Student ka alag login page (/student-login): sirf students. Kaun se CRM / institute ka hai wo password se pata chalta hai.
+const studentReply = s => ({ token: sign('student', s.id, s.tenant_id), user: { role: 'student', id: s.id, name: s.name, username: s.username, course: s.course, tenant: s.tenant_id } });
+router.post('/student-login', wrap(async (req, res) => {
+  const [username, password] = creds(req);
+  limiter.check(req, username);
+  const s = await STUDENTS.find(username, password);
+  if (!s) await bad(req, username, password);
+  limiter.clear(req, username);
+  res.json(studentReply(s));
+}));
+
 // Ek hi login page (/): pehle admin, nahi mila to employee. Kaun kis CRM ka hai wo password se pata chalta hai.
 router.post('/login', wrap(async (req, res) => {
   const [username, password] = creds(req);
@@ -75,7 +86,7 @@ router.post('/login', wrap(async (req, res) => {
   const s = await STUDENTS.find(username, password); // institute ke students
   if (!s) await bad(req, username, password);
   limiter.clear(req, username);
-  res.json({ token: sign('student', s.id, s.tenant_id), user: { role: 'student', id: s.id, name: s.name, username: s.username, course: s.course, tenant: s.tenant_id } });
+  res.json(studentReply(s));
 }));
 
 // Public registration band: naya CRM sirf owner /platform se banata hai
