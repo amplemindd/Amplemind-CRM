@@ -15,7 +15,7 @@ const shrink = file => new Promise((ok, no) => {
   img.src = url;
 });
 
-export default function Profile({ user, prof, att, course, loadProf }) {
+export default function Profile({ user, prof, att, course, loadProf, logout }) {
   const [ph, setPh] = useState(null);
   const pick = async e => {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
@@ -47,5 +47,7 @@ export default function Profile({ user, prof, att, course, loadProf }) {
         <input type="password" placeholder="New password (6+ characters)" required minLength="6" autoComplete="new-password" value={p.password} onChange={e => setP({ ...p, password: e.target.value })} />
         <button className="stp-go small" disabled={busy}>{busy ? 'Saving…' : 'Update password'}</button>
         {m && <p className={m[0] === 'ok' ? 'stp-okmsg' : 'stp-err'} role="status">{m[1]}</p>}</form>
+      <button type="button" className="stp-logout" onClick={() => window.confirm('Log out of your student account?') && logout()}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11" /></svg>Log out</button>
     </>);
 }

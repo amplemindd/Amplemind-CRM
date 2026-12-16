@@ -43,12 +43,11 @@ export default function StudentApp() {
   const go = t => { window.location.hash = t === 'home' ? '' : t; };
   const shift = n => setCur(([y, m]) => { const t = new Date(y, m + n, 1); return [t.getFullYear(), t.getMonth()]; });
   const inst = (att && att.institute) || {}, hour = new Date().getHours();
-  const ctx = { tasks, loadTasks, loadProf, user, att, loadAtt, results, fees, prof, err, go, cur, month, shift, greet: hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening', course: (att && att.course) || user.course || 'Student' };
+  const ctx = { logout, tasks, loadTasks, loadProf, user, att, loadAtt, results, fees, prof, err, go, cur, month, shift, greet: hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening', course: (att && att.course) || user.course || 'Student' };
   return (
     <div className="stp">
       <header className="stp-top">
         <div className="stp-brand">{inst.logo ? <img src={inst.logo} alt="" /> : <i>{(inst.name || user.name).charAt(0).toUpperCase()}</i>}<div><b>{inst.name || 'Student portal'}</b><small>{user.name}</small></div></div>
-        <button onClick={logout} aria-label="Log out" title="Log out"><Icon d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11" /></button>
       </header>
       <nav className="stp-tabs" aria-label="Student sections">{TABS.map(([k, n, d]) => <button key={k} className={key === k ? 'on' : ''} onClick={() => go(k)} aria-current={key === k ? 'page' : undefined}><Icon d={d} /><span>{n}</span></button>)}</nav>
       <main className="stp-main" key={key}><Page {...ctx} /></main>
