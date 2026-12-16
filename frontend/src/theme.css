@@ -41,7 +41,7 @@ table.rt .acts .btn.icon.del{background:var(--ico-bg);color:var(--ico-grey)}
 .bn.on::before{background:var(--ico-black)}
 
 /* ---------- Chat attach menu (Gallery / Camera / Audio / Document) ---------- */
-.wa-menu button span{background:#4a5262!important;color:#fff}
+.wa-menu button span{background:none!important}
 
 /* ---------- Present today (dashboard) ---------- */
 .ptrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line2)}
