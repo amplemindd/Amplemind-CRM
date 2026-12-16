@@ -9,6 +9,7 @@ import Home from './Home';
 import Payments from './Payments';
 import Profile from './Profile';
 import Results from './Results';
+import { portalPath } from './StudentPortal';
 import './student.css';
 
 const TABS = [['home', 'Home', 'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z'], ['attendance', 'Attendance', 'M7 2v3M17 2v3M3 8h18M5 5h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 15l3 3 5-6'],
@@ -35,7 +36,7 @@ export default function StudentApp() {
     loadProf(); loadTasks();
   }, [ok, loadProf, loadTasks]);
   useEffect(() => { const on = () => { setTab(window.location.hash.slice(1)); window.scrollTo(0, 0); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
-  if (!user) return <Navigate to="/" replace />;
+  if (!user) return <Navigate to={portalPath()} replace />;
   if (!ok) return <Navigate to={homeOf(user)} replace />;
 
   const key = PAGES[tab] ? tab : 'home', Page = PAGES[key];

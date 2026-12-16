@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const db = require('../config/db');
 const SECRET = require('../config/secret');
 const wrap = require('../utils/wrap');
+const notify = require('../utils/notify');
 
 let ready;
 const setup = () => ready || (ready = (async () => {
@@ -20,6 +21,10 @@ const setup = () => ready || (ready = (async () => {
     link VARCHAR(500) NOT NULL DEFAULT '', submitted_at DATETIME NOT NULL, remarks VARCHAR(255) NOT NULL DEFAULT '', UNIQUE KEY one_each (assignment_id, student_id))`);
   await db.raw.query('ALTER TABLE students ADD COLUMN photo MEDIUMTEXT NULL').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
   await db.raw.query('CREATE TABLE IF NOT EXISTS student_settings (tenant_id INT PRIMARY KEY, require_code TINYINT NOT NULL DEFAULT 1)');
+  // Self registration: naya student pending rehta hai jab tak admin approve na kare (ya auto-approve on ho)
+  await db.raw.query('ALTER TABLE students ADD COLUMN pending TINYINT NOT NULL DEFAULT 0').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
+  await db.raw.query('ALTER TABLE student_settings ADD COLUMN auto_approve TINYINT NOT NULL DEFAULT 0').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
+  await db.raw.query('CREATE TABLE IF NOT EXISTS admission_links (tenant_id INT PRIMARY KEY, token CHAR(32) NOT NULL UNIQUE)'); // admission wala hi link: ek institute ka ek link
 })().catch(e => { ready = null; throw e; }));
 
 // Roz ka class code: board par likho. Har CRM ka aur har din ka alag (SECRET se banta hai, store nahi hota)
@@ -29,10 +34,11 @@ const codeFor = async tenant => {
   return String(h.readUInt32BE(0) % 10000).padStart(4, '0');
 };
 const needsCode = async tenant => { const [[s]] = await db.raw.query('SELECT require_code FROM student_settings WHERE tenant_id=?', [tenant]); return !s || !!s.require_code; };
+const autoApproves = async tenant => { const [[s]] = await db.raw.query('SELECT auto_approve FROM student_settings WHERE tenant_id=?', [tenant]); return !!(s && s.auto_approve); };
 const tries = new Map(); // galat code: ek student din me 5 baar
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/, MON = /^\d{4}-\d{2}$/;
-const admin = express.Router(), me = express.Router();
+const admin = express.Router(), me = express.Router(), open = express.Router();
 const tid = req => req.tenant.id || 0;
 const own = async (req, id) => {
   await setup();
@@ -46,14 +52,16 @@ admin.get('/', wrap(async (req, res) => {
   await setup();
   const date = DAY.test(req.query.date || '') ? req.query.date : null;
   const [rows] = await db.raw.query(
-    `SELECT s.id, s.name, s.phone, s.course, s.username, s.enabled, DATE_FORMAT(s.last_login,'%d-%m-%Y %h:%i %p') last_login,
+    `SELECT s.id, s.name, s.phone, s.course, s.username, s.enabled, s.pending, DATE_FORMAT(s.last_login,'%d-%m-%Y %h:%i %p') last_login,
        DATE_FORMAT(a.marked_at,'%h:%i %p') marked_at, a.id IS NOT NULL present,
        (SELECT COUNT(*) FROM student_attendance x WHERE x.student_id=s.id AND x.att_date BETWEEN DATE_FORMAT(COALESCE(?,CURDATE()),'%Y-%m-01') AND LAST_DAY(COALESCE(?,CURDATE()))) days
      FROM students s LEFT JOIN student_attendance a ON a.student_id=s.id AND a.att_date=COALESCE(?,CURDATE())
      WHERE s.tenant_id=? ORDER BY s.name`, [date, date, date, tid(req)]);
   const [[c]] = await db.raw.query(
     `SELECT COUNT(DISTINCT att_date) n FROM student_attendance WHERE tenant_id=? AND att_date BETWEEN DATE_FORMAT(COALESCE(?,CURDATE()),'%Y-%m-01') AND LAST_DAY(COALESCE(?,CURDATE()))`, [tid(req), date, date]);
-  res.json({ rows: rows.map(r => ({ ...r, present: !!r.present, enabled: !!r.enabled })), classDays: c.n, code: await codeFor(tid(req)), requireCode: await needsCode(tid(req)) });
+  await db.raw.query('INSERT IGNORE INTO admission_links (tenant_id,token) VALUES (?,?)', [tid(req), crypto.randomBytes(16).toString('hex')]);
+  const [[l]] = await db.raw.query('SELECT token FROM admission_links WHERE tenant_id=?', [tid(req)]);
+  res.json({ rows: rows.map(r => ({ ...r, present: !!r.present, enabled: !!r.enabled, pending: !!r.pending })), classDays: c.n, code: await codeFor(tid(req)), requireCode: await needsCode(tid(req)), token: l.token, autoApprove: await autoApproves(tid(req)) });
 }));
 
 // Results: admin har student ke exam / test ke marks daalta hai
@@ -78,7 +86,8 @@ admin.delete('/results/:rid', wrap(async (req, res) => {
 }));
 admin.post('/settings', wrap(async (req, res) => {
   await setup();
-  await db.raw.query('INSERT INTO student_settings (tenant_id,require_code) VALUES (?,?) ON DUPLICATE KEY UPDATE require_code=VALUES(require_code)', [tid(req), req.body.requireCode ? 1 : 0]);
+  if ('autoApprove' in req.body) await db.raw.query('INSERT INTO student_settings (tenant_id,auto_approve) VALUES (?,?) ON DUPLICATE KEY UPDATE auto_approve=VALUES(auto_approve)', [tid(req), req.body.autoApprove ? 1 : 0]);
+  if ('requireCode' in req.body) await db.raw.query('INSERT INTO student_settings (tenant_id,require_code) VALUES (?,?) ON DUPLICATE KEY UPDATE require_code=VALUES(require_code)', [tid(req), req.body.requireCode ? 1 : 0]);
   res.json({ ok: true });
 }));
 admin.post('/', wrap(async (req, res) => {
@@ -102,7 +111,13 @@ admin.post('/:id/password', wrap(async (req, res) => {
 }));
 admin.post('/:id/enabled', wrap(async (req, res) => {
   const s = await own(req, req.params.id);
-  await db.raw.query('UPDATE students SET enabled=? WHERE id=?', [req.body.enabled ? 1 : 0, s.id]);
+  await db.raw.query('UPDATE students SET enabled=?, pending=0 WHERE id=?', [req.body.enabled ? 1 : 0, s.id]);
+  res.json({ ok: true });
+}));
+// Self-registered student ko approve karo (login chalu). Reject = delete route.
+admin.post('/:id/approve', wrap(async (req, res) => {
+  const s = await own(req, req.params.id);
+  await db.raw.query('UPDATE students SET enabled=1, pending=0 WHERE id=?', [s.id]);
   res.json({ ok: true });
 }));
 // Admin ek din ki hazri khud laga / hata sakta hai (student ne login nahi kiya ya galti se laga di)
@@ -250,6 +265,43 @@ me.post('/password', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// ---- Public: student khud register kare (institute ke link se, bina login) ----
+const hits = new Map(); // ek IP se ghante me max 20 registration (institute ka ek hi WiFi hota hai)
+const byToken = async token => {
+  await setup();
+  const [[l]] = await db.raw.query('SELECT tenant_id FROM admission_links WHERE token=?', [String(token || '')]);
+  const t = l && await db.tenantById(l.tenant_id);
+  if (!t) throw wrap.err(404, 'This registration link is not valid. Please ask your institute for the correct link.');
+  return t;
+};
+const coursesOf = t => db.runAs(t, async () => { const [p] = await db.pool.query(`SELECT name FROM products WHERE COALESCE(status,'Active') <> 'Inactive' ORDER BY id`); return [...new Set(p.map(x => x.name).filter(Boolean))]; });
+open.get('/:token', wrap(async (req, res) => {
+  const t = await byToken(req.params.token);
+  const [[c]] = await db.runAs(t, () => db.pool.query('SELECT name, logo FROM company_profile ORDER BY id LIMIT 1')).catch(() => [[]]);
+  res.json({ institute: { name: (c && c.name) || (t.id ? t.name : ''), logo: (c && c.logo) || '' }, courses: await coursesOf(t), autoApprove: await autoApproves(t.id || 0) });
+}));
+open.post('/:token/register', wrap(async (req, res) => {
+  const t = await byToken(req.params.token), b = req.body || {}, tenant = t.id || 0;
+  let h = hits.get(req.ip);
+  if (!h || Date.now() - h.at > 3600000) hits.set(req.ip, h = { n: 0, at: Date.now() });
+  if (++h.n > 20) throw wrap.err(429, 'Too many attempts. Please try again later.');
+  const name = String(b.name || '').trim().slice(0, 120), phone = String(b.phone || '').trim(), course = String(b.course || '').trim().slice(0, 160);
+  const username = String(b.username || '').trim().toLowerCase(), password = String(b.password || '');
+  if (!name) throw wrap.err(400, 'Enter your full name');
+  if (!/^\+?[\d ]{10,15}$/.test(phone)) throw wrap.err(400, 'Enter a valid mobile number');
+  const courses = await coursesOf(t);
+  if (courses.length && !courses.includes(course)) throw wrap.err(400, 'Choose your course');
+  if (!/^[a-z0-9._@-]{3,60}$/.test(username)) throw wrap.err(400, 'Username: 3 to 60 letters, numbers or . _ - @');
+  if (password.length < 6) throw wrap.err(400, 'Password must be at least 6 characters');
+  const auto = await autoApproves(tenant);
+  try {
+    await db.raw.query('INSERT INTO students (tenant_id,name,phone,course,username,password_hash,enabled,pending) VALUES (?,?,?,?,?,?,?,?)',
+      [tenant, name, phone.slice(0, 20), course, username, await bcrypt.hash(password, 10), auto ? 1 : 0, auto ? 0 : 1]);
+  } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw wrap.err(409, 'This username is already taken. Try another.'); throw e; }
+  await db.runAs(t, () => notify({ to_role: 'admin', kind: 'student', title: auto ? `New student joined: ${name}` : `New student registration: ${name}`, body: auto ? course : 'Waiting for your approval', link: '/admin/students' }));
+  res.json({ ok: true, pending: !auto });
+}));
+
 // ---- Login (auth.js yahin se check karta hai) ----
 const find = async (username, password) => {
   await setup();
@@ -257,10 +309,11 @@ const find = async (username, password) => {
   if (!s || !(await bcrypt.compare(password, s.password_hash))) return null;
   const tenant = await db.tenantById(s.tenant_id);
   if (!tenant) throw wrap.err(403, 'This CRM is not active. Please contact support.');
+  if (s.pending) throw wrap.err(403, 'Your registration is waiting for approval. The institute will activate your login soon.');
   if (!s.enabled) throw wrap.err(403, 'Your login is disabled. Please contact the institute.');
   await db.raw.query('UPDATE students SET last_login=NOW() WHERE id=?', [s.id]);
   return s;
 };
 const get = async id => { await setup(); const [[s]] = await db.raw.query('SELECT id,tenant_id,name,username,course,enabled FROM students WHERE id=?', [id]); return s; };
 
-module.exports = { admin, me, find, get };
+module.exports = { admin, me, open, find, get };

@@ -20,6 +20,7 @@ app.use('/api/platform', require('./routes/platform'));
 
 // Public: client ka lead form (bina login, random link se)
 app.use('/api/public/admission', require('./routes/admissions').open);
+app.use('/api/public/student', require('./routes/students').open);
 app.use('/api/public/employee-form', require('./routes/employeeForm').open);
 app.use('/api/public/form', require('./routes/publicForm'));
 

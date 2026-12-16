@@ -24,6 +24,7 @@ import EmployeeForm from './pages/employee-form/EmployeeForm';
 import Admissions from './pages/admission/Admissions';
 import Students from './pages/admin/Students';
 import StudentApp from './pages/student/StudentApp';
+import StudentPortal from './pages/student/StudentPortal';
 import Campaigns from './pages/admin/Campaigns';
 import Analytics from './pages/admin/Analytics';
 import Settings from './pages/admin/Settings';
@@ -103,6 +104,8 @@ export default function App() {
 
       {/* Employee panel */}
       <Route path="/student/*" element={<StudentApp />} />
+      <Route path="/student-portal" element={<StudentPortal />} />
+      <Route path="/student-portal/:token" element={<StudentPortal />} />
       <Route path="/:slug" element={<RequireRole role="employee"><EmployeeLayout /></RequireRole>}>
         <Route index element={<EmployeeDashboard />} />
         <Route path="tasks" element={<MyTasks />} />
