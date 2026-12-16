@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
 import { homeOf } from '../../appMode';
 import { COMPANY } from '../../config';
@@ -12,19 +12,30 @@ const remember = t => { try { t ? localStorage.setItem(KEY, t) : localStorage.re
 export const portalPath = () => { try { const t = localStorage.getItem(KEY); return t ? '/student-portal/' + t : '/student-portal'; } catch (e) { return '/student-portal'; } };
 const net = m => (/failed to fetch|networkerror/i.test(m) ? 'Cannot reach the server. Please check your internet and try again.' : m);
 
-function Field({ id, label, hint, err, children }) {
-  return <div className={'sp-field' + (err ? ' bad' : '')}><label htmlFor={id}>{label}</label>{children}
-    {err ? <small className="sp-err" role="alert">{err}</small> : hint && <small>{hint}</small>}</div>;
+const PATHS = {
+  phone: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z',
+  book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',
+  at: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8',
+};
+const Ico = ({ name }) => PATHS[name]
+  ? <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>
+  : <Icon name={name} />;
+
+function Field({ id, label, hint, err, icon, children }) {
+  return (
+    <div className={'sp-field' + (err ? ' bad' : '')}>
+      <label htmlFor={id}>{label}</label>
+      <div className="sp-in">{icon && <span className="sp-lead"><Ico name={icon} /></span>}{children}</div>
+      {err ? <small className="sp-err" role="alert">{err}</small> : hint && <small>{hint}</small>}
+    </div>);
 }
 
 function Password({ id, label, value, onChange, auto, placeholder, hint, err }) {
   const [show, setShow] = useState(false);
   return (
-    <Field id={id} label={label} hint={hint} err={err}>
-      <div className="sp-pw">
-        <input id={id} type={show ? 'text' : 'password'} autoComplete={auto} placeholder={placeholder} value={value} onChange={onChange} />
-        <button type="button" className="sp-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(s => !s)}><Icon name={show ? 'eyeoff' : 'eye'} /></button>
-      </div>
+    <Field id={id} label={label} hint={hint} err={err} icon="lock">
+      <input id={id} className="sp-pad-r" type={show ? 'text' : 'password'} autoComplete={auto} placeholder={placeholder} value={value} onChange={onChange} />
+      <button type="button" className="sp-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(s => !s)}><Icon name={show ? 'eyeoff' : 'eye'} /></button>
     </Field>);
 }
 
@@ -40,7 +51,7 @@ function SignIn({ canRegister }) {
   return (
     <form className="sp-form" onSubmit={submit} noValidate>
       {err && <div className="sp-alert" role="alert">{err}</div>}
-      <Field id="sp_user" label="Username">
+      <Field id="sp_user" label="Username" icon="user">
         <input id="sp_user" autoComplete="username" autoCapitalize="none" spellCheck="false" value={u} onChange={e => { setU(e.target.value); setErr(''); }} />
       </Field>
       <Password id="sp_pass" label="Password" auto="current-password" value={p} onChange={e => { setP(e.target.value); setErr(''); }} />
@@ -105,16 +116,16 @@ function Register({ info, token, goLogin }) {
 
       {step === 1 ? (
         <form className="sp-form" onSubmit={next} noValidate>
-          <Field id="sr_name" label="Full name" err={errs.name}><input id="sr_name" autoComplete="name" value={f.name} onChange={set('name')} /></Field>
-          <Field id="sr_phone" label="Mobile number" err={errs.phone} hint="Your fees and admission details are linked to this number.">
+          <Field id="sr_name" label="Full name" err={errs.name} icon="user"><input id="sr_name" autoComplete="name" value={f.name} onChange={set('name')} /></Field>
+          <Field id="sr_phone" label="Mobile number" err={errs.phone} icon="phone" hint="Your fees and admission details are linked to this number.">
             <input id="sr_phone" type="tel" inputMode="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} /></Field>
-          {hasCourses && <Field id="sr_course" label="Course" err={errs.course}>
+          {hasCourses && <Field id="sr_course" label="Course" err={errs.course} icon="book">
             <select id="sr_course" value={f.course} onChange={set('course')}><option value="">Choose your course</option>{info.courses.map(c => <option key={c}>{c}</option>)}</select></Field>}
           <button className="sp-btn">Continue</button>
         </form>
       ) : (
         <form className="sp-form" onSubmit={submit} noValidate>
-          <Field id="sr_user" label="Username" err={errs.user} hint="You will use this to sign in. Letters, numbers, dot or underscore.">
+          <Field id="sr_user" label="Username" err={errs.user} icon="at" hint="You will use this to sign in. Letters, numbers, dot or underscore.">
             <input id="sr_user" autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="e.g. riya.patil" value={f.username} onChange={set('username')} /></Field>
           <Password id="sr_pass" label="Password" auto="new-password" placeholder="At least 6 characters" err={errs.pass} value={f.password} onChange={set('password')} />
           <Password id="sr_again" label="Confirm password" auto="new-password" err={errs.again} value={f.again} onChange={set('again')}
@@ -138,28 +149,37 @@ export default function StudentPortal() {
   }, [token]);
 
   if (user && homeOf(user) !== '/') return <Navigate to={homeOf(user)} replace />;
-  const inst = (info && info.institute) || {}, canRegister = !!info, name = inst.name || 'Student portal';
+  const inst = (info && info.institute) || {}, canRegister = !!info, name = inst.name || 'Student portal', registering = tab === 'register' && canRegister;
   return (
     <div className="sp">
-      <header className="sp-hero">
+      <aside className="sp-side">
         <div className="sp-brand">
           {inst.logo ? <img src={inst.logo} alt="" /> : <i aria-hidden="true">{name.charAt(0).toUpperCase()}</i>}
-          <div><b>{name}</b><span>{inst.name ? 'Student portal' : COMPANY}</span></div>
+          <b title={name}>{name}</b>
+          <span>{inst.name ? 'Student portal' : COMPANY}</span>
         </div>
-        <p className="sp-tag">Attendance, results, fees and assignments in one place.</p>
-      </header>
+        <div className="sp-pitch">
+          <h2>Everything about your course, in one place.</h2>
+          <ul>{['Mark your attendance every day', 'See your results and fee receipts', 'Submit assignments from your phone'].map(x => <li key={x}><span><Icon name="check" /></span>{x}</li>)}</ul>
+        </div>
+        <small>© {new Date().getFullYear()} {inst.name || COMPANY}</small>
+      </aside>
 
-      <main className="sp-card">
-        {token && !info && !bad ? <p className="sp-load" role="status">Loading your institute…</p> : <>
-          <h1>{tab === 'register' && canRegister ? 'Create your account' : 'Sign in'}</h1>
-          {canRegister && (
-            <div className="sp-seg" role="tablist" aria-label="Sign in or register">
-              {[['register', 'Register'], ['login', 'Sign in']].map(([k, n]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>)}
-            </div>)}
-          {bad && <div className="sp-alert" role="alert">This registration link is not valid. Ask your institute to send it again. You can still sign in below.</div>}
-          {tab === 'register' && canRegister ? <Register info={info} token={token} goLogin={() => setTab('login')} /> : <SignIn canRegister={canRegister} />}
-        </>}
-        <p className="sp-foot"><Link to="/">Staff or admin? Sign in here</Link></p>
+      <main className="sp-main">
+        <div className="sp-card">
+          {token && !info && !bad ? <p className="sp-load" role="status">Loading your institute…</p> : <>
+            <div className="sp-head">
+              <h1>{registering ? 'Create your account' : 'Welcome back'}</h1>
+              <p>{registering ? 'Register once. You can sign in any time after the institute approves you.' : 'Sign in to see your attendance, results and fees.'}</p>
+            </div>
+            {canRegister && (
+              <div className="sp-seg" role="tablist" aria-label="Sign in or register">
+                {[['login', 'Sign in'], ['register', 'Register']].map(([k, n]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>)}
+              </div>)}
+            {bad && <div className="sp-alert" role="alert">This registration link is not valid. Ask your institute to send it again. You can still sign in below.</div>}
+            {registering ? <Register info={info} token={token} goLogin={() => setTab('login')} /> : <SignIn canRegister={canRegister} />}
+          </>}
+        </div>
       </main>
     </div>);
 }
