@@ -223,7 +223,7 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
               {head && <div className="tc-day"><span>{head}</span></div>}
               {m.kind === 'system' ? <div className="tc-sys"><span>{m.body}</span></div> : (
                 <div className={'tc-row ' + (mine ? 'me' : 'them')}>
-                  <div className={'tc-bub' + (m.deleted ? ' del' : '') + (m.attach_type === 'image' ? ' img' : '')}>
+                  <div className={'tc-bub' + (m.deleted ? ' del' : '') + (m.attach_type === 'image' ? ' img' : '')} onContextMenu={e => { if (!m.deleted) { e.preventDefault(); e.stopPropagation(); setMenu(m.id); } }}>
                     {!mine && info && info.is_group && <b className="tc-sn" style={{ color: colorOf(m.sender_name) }}>{m.sender_name}</b>}
                     {m.reply && <div className="tc-quote"><b>{m.reply.sender_name || 'Message'}</b><span>{previewOf(m.reply) || 'Message'}</span></div>}
                     {m.deleted ? <p className="tc-deleted"><Icon name="x" /> This message was deleted</p> : <>

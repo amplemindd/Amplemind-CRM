@@ -121,3 +121,22 @@
 .tc-send{background:none;color:var(--primary)}.tc-send .ico{width:24px;height:24px}.tc-send:disabled{opacity:.35}
 .tc-voice button{background:none;color:var(--primary)}.tc-voice button .ico{width:22px;height:22px}
 .tc-att span{background:none;width:auto;height:auto}.tc-att span .ico{width:26px;height:26px}
+
+/* ===== Mobile Team chat: poora screen (top bar aur bottom nav ke beech), WhatsApp jaisa ===== */
+@media(max-width:960px){
+  .tc{position:fixed;left:0;right:0;top:calc(var(--top) + var(--sat));bottom:calc(var(--bn) + var(--sab));width:auto;height:auto;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none;z-index:5}
+  .tc-head{padding:6px 4px;gap:0}
+  .tc-ib{width:44px;height:44px}.tc-ib .ico{width:22px;height:22px}
+  .tc-who b{font-size:16px}
+  .tc-msgs{padding:10px 10px 6px}
+  .tc-bub{max-width:86%}.tc-bub p{font-size:15px}
+  .tc-day{position:sticky;top:6px;z-index:2}
+  .tc-in{align-items:center;padding:8px 6px calc(8px + var(--sab,0px));gap:2px}
+  .tc-in textarea{min-height:44px}
+  .tc-room{padding:12px 14px}
+}
+/* touch: message par har waqt wala arrow hata diya. Message ko dabake rakho (long-press) to menu khulta hai */
+@media(hover:none){
+  .tc-dd{display:none!important}
+  .tc-bub{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+}
