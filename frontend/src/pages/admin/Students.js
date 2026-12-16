@@ -69,7 +69,7 @@ function AddStudent({ courses, close, done }) {
 function JoinCard({ d, run }) {
   const url = `${window.location.origin}/student-portal/${d.token}`;
   const text = `Register for the student portal and log in here:\n${url}`;
-  const [copied, setCopied] = useState(false), [list, setList] = useState((d.regCourses || []).join('\n'));
+  const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }).catch(() => window.prompt('Copy this link', url));
   return (
     <div className="stu-card stu-join">
@@ -77,23 +77,44 @@ function JoinCard({ d, run }) {
       <div className="stu-linkrow"><input readOnly value={url} aria-label="Student registration link" onFocus={e => e.target.select()} />
         <button className="btn primary" onClick={copy}>{copied ? 'Copied ✔' : 'Copy link'}</button>
         <button className="btn tint" onClick={() => window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener')}>WhatsApp</button></div>
-      <div className="stu-regc"><label htmlFor="reg_courses"><b>Courses shown on the registration form</b><small>One course per line.</small></label>
-        <textarea id="reg_courses" rows="6" value={list} onChange={e => setList(e.target.value)} />
-        <div><button className="btn tint" onClick={() => run(api('POST', 'students/settings', { regCourses: list.split('\n') }), 'Registration courses saved')}>Save courses</button></div></div>
       <label className="stu-auto"><input type="checkbox" checked={d.autoApprove} onChange={e => run(api('POST', 'students/settings', { autoApprove: e.target.checked }), e.target.checked ? 'New students are approved automatically' : 'New students now wait for your approval')} />
         <span>Approve new registrations automatically <small>Off is safer: anyone with the link could otherwise see fees linked to a name or phone number.</small></span></label>
     </div>);
 }
 
+// Courses: sirf yahi courses registration, Add student aur Assignments me dikhte hain
+function CoursesTab({ list, run }) {
+  const [v, setV] = useState('');
+  const save = (next, ok) => run(api('POST', 'students/settings', { regCourses: next }), ok);
+  const add = e => {
+    e.preventDefault();
+    const n = v.trim().replace(/\s+/g, ' ');
+    if (!n) return;
+    if (list.some(c => c.toLowerCase() === n.toLowerCase())) return run(Promise.reject(new Error('This course is already in the list')));
+    save([...list, n], 'Course added'); setV('');
+  };
+  return (
+    <div className="stu-card stu-courses">
+      <div><b>Courses</b><small>Students choose from these courses when they register. The same list is used for Add student login and Assignments.</small></div>
+      <form className="stu-linkrow" onSubmit={add}>
+        <input value={v} onChange={e => setV(e.target.value)} maxLength={160} placeholder="Add a course, e.g. Full Stack Developer" aria-label="New course name" />
+        <button className="btn primary" disabled={!v.trim()}>Add course</button>
+      </form>
+      {list.length ? <ul className="stu-clist">{list.map(c => <li key={c}><span>{c}</span>
+        <button className="btn" aria-label={`Remove ${c}`} onClick={() => window.confirm(`Remove “${c}” from the list? Students already in this course are not changed.`) && save(list.filter(x => x !== c), 'Course removed')}>Remove</button></li>)}</ul>
+        : <p className="stu-empty">No courses yet. Registration will not ask for a course until you add one.</p>}
+    </div>);
+}
+
 export default function Students() {
   const [tab, setTab] = useState('students'), [d, setD] = useState(null), [date, setDate] = useState(iso()), [q, setQ] = useState(''), [flt, setFlt] = useState('all'), [msg, setMsg] = useState('');
-  const [adding, setAdding] = useState(false), [addTask, setAddTask] = useState(false), [courses, setCourses] = useState([]), [resFor, setResFor] = useState(null);
+  const [adding, setAdding] = useState(false), [addTask, setAddTask] = useState(false), [resFor, setResFor] = useState(null);
   const load = useCallback(() => api('GET', 'students?date=' + date).then(setD).catch(e => setMsg(e.message)), [date]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { api('GET', 'products').then(p => setCourses([...new Set(p.filter(x => x.status !== 'Inactive').map(x => x.name))])).catch(() => {}); }, []);
   useEffect(() => { if (!msg) return undefined; const t = setTimeout(() => setMsg(''), 3500); return () => clearTimeout(t); }, [msg]);
   const run = (p, ok) => p.then(() => { setMsg(ok || ''); return load(); }).catch(e => setMsg(e.message));
   if (!d) return <p>{msg || 'Loading…'}</p>;
+  const courses = d.regCourses || [];
   const approved = d.rows.filter(r => !r.pending), pend = d.rows.length - approved.length, present = d.rows.filter(r => r.present).length, off = d.rows.filter(r => !r.enabled && !r.pending).length;
   const test = { all: () => true, pending: r => r.pending, present: r => r.present, absent: r => !r.present && r.enabled, off: r => !r.enabled && !r.pending }[flt];
   const list = d.rows.filter(test).filter(r => `${r.name} ${r.phone} ${r.username} ${r.course}`.toLowerCase().includes(q.trim().toLowerCase()));
@@ -101,10 +122,10 @@ export default function Students() {
   return (
     <div className="stu">
       <div className="phead"><div><h1>Students</h1><p>Logins, daily attendance, results and assignments in one place.</p></div>
-        {tab === 'students' ? <button className="btn primary" onClick={() => setAdding(true)}>+ Add student login</button> : <button className="btn primary" onClick={() => setAddTask(true)}>+ New assignment</button>}</div>
-      <div className="stu-seg" role="tablist">{[['students', 'Students'], ['tasks', 'Assignments']].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>)}</div>
+        {tab === 'students' ? <button className="btn primary" onClick={() => setAdding(true)}>+ Add student login</button> : tab === 'tasks' ? <button className="btn primary" onClick={() => setAddTask(true)}>+ New assignment</button> : null}</div>
+      <div className="stu-seg" role="tablist">{[['students', 'Students'], ['tasks', 'Assignments'], ['courses', 'Courses']].map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{n}</button>)}</div>
       {msg && <div className="stu-toast" role="status">{msg}</div>}
-      {tab === 'tasks' ? <StudentAssignments courses={courses} adding={addTask} setAdding={setAddTask} notify={setMsg} /> : <>
+      {tab === 'courses' ? <CoursesTab list={courses} run={run} /> : tab === 'tasks' ? <StudentAssignments courses={courses} adding={addTask} setAdding={setAddTask} notify={setMsg} /> : <>
         <JoinCard d={d} run={run} />
         <div className="stu-top">
           <div className="stu-stats">{[['Students', approved.length, 'blue'], ['Present', present, 'green'], ['Absent', approved.length - present - off, 'amber']].map(([l, n, c]) => <div className="stu-card stu-stat" key={l}><i className={c} /><span>{l}</span><b>{n}</b></div>)}</div>

@@ -40,7 +40,7 @@ const autoApproves = async tenant => { const [[s]] = await db.raw.query('SELECT 
 const DEFAULT_COURSES = ['Full Stack Developer', 'Data Scientist', 'DevOps Engineer', 'SAP Engineer', 'Software Tester', 'IOS Developer'];
 const regCourses = async tenant => {
   const [[x]] = await db.raw.query('SELECT reg_courses FROM student_settings WHERE tenant_id=?', [tenant]);
-  try { const a = JSON.parse((x && x.reg_courses) || 'null'); if (Array.isArray(a) && a.length) return a; } catch (e) { /* default */ }
+  if (x && x.reg_courses != null) { try { const a = JSON.parse(x.reg_courses); if (Array.isArray(a)) return a; } catch (e) { /* default */ } } // admin ne ek baar save kiya to wahi list (khali bhi)
   return DEFAULT_COURSES;
 };
 const tries = new Map(); // galat code: ek student din me 5 baar
