@@ -1,21 +1,47 @@
-/* Student portal: login + registration (/student-portal). auth shell index.css se aata hai */
-.sp .auth-art{background:linear-gradient(155deg,#10241d 0%,#2f7d36 125%)}
-.sp .auth-art .brand{display:flex;align-items:center;gap:12px}
-.sp .auth-art .brand>i,.sp-logo{width:46px;height:46px;border-radius:50%;flex:none;object-fit:cover;background:#8cc63f;color:#10241d;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:20px}
-.sp .auth-art .brand b{display:block;font-size:18px}
-.sp .auth-art .brand span{color:#b9d3c4}
-.sp-card{gap:14px}
-.sp-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#eef3ef;border-radius:12px;padding:4px}
-.sp-seg button{font:inherit;font-weight:700;border:0;background:none;border-radius:9px;padding:9px 6px;color:#5d7467;cursor:pointer}
-.sp-seg button.on{background:#fff;color:#10241d;box-shadow:0 1px 4px rgba(16,36,29,.14)}
-.sp-seg button:focus-visible,.sp-link:focus-visible{outline:2px solid #2f7d36;outline-offset:2px}
-.sp-form{display:grid;gap:14px}
-.sp-form select{width:100%;min-height:46px;font-size:15px}
-.sp-link{font:inherit;font-weight:700;border:0;background:none;padding:0;color:#2f7d36;cursor:pointer;text-decoration:underline}
-.sp-note{background:#f3f7f4;border-radius:14px;padding:16px;display:grid;gap:8px;justify-items:start}
-.sp-note p{margin:0;color:#5d7467}.sp-note.bad{background:#fdecea}.sp-note.bad b{color:#b3261e}
-.sp-load{text-align:center;color:#5d7467;margin:18px 0}
-.sp-done{display:grid;gap:10px;justify-items:center;text-align:center;padding:6px 0}
-.sp-done h2{margin:0;font-size:21px}.sp-done p{margin:0;color:#5d7467}
-.sp-tick{width:54px;height:54px;border-radius:50%;background:#e3f6ea;color:#1c7a3d;display:grid;place-items:center}.sp-tick .ico{width:26px;height:26px}
-.sp-done .btn{width:100%;margin-top:6px}
+/* Student portal: sign in + register (/student-portal). Mobile pehle, bade screen par card beech me */
+.sp{--g:#2f7d36;--gd:#256a2c;--dk:#10241d;--mut:#5d7467;--line:#d8e2db;min-height:100vh;min-height:100dvh;background:#edf3ef;color:var(--dk);display:flex;flex-direction:column;align-items:center}
+.sp *{box-sizing:border-box}
+.sp-hero{width:100%;background:linear-gradient(155deg,#10241d 0%,#1d4a34 100%);color:#fff;padding:26px 20px 74px;display:grid;justify-items:center;gap:14px;text-align:center}
+.sp-brand{display:flex;align-items:center;gap:12px;text-align:left;max-width:520px}
+.sp-brand>i,.sp-brand>img{width:52px;height:52px;border-radius:50%;flex:none;object-fit:cover;background:#8cc63f;color:#10241d;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:22px;border:2px solid rgba(255,255,255,.35)}
+.sp-brand b{display:block;font-size:19px;line-height:1.25}
+.sp-brand span{color:#b9d3c4;font-size:13px}
+.sp-tag{margin:0;color:#cfe3d6;font-size:14.5px;max-width:380px;line-height:1.5}
+.sp-card{width:min(460px,calc(100% - 28px));margin:-50px 0 32px;background:#fff;border-radius:20px;padding:24px 22px 18px;box-shadow:0 16px 44px rgba(16,36,29,.16);display:grid;gap:16px;position:relative}
+.sp-card h1{margin:0;font-size:24px;line-height:1.25;letter-spacing:-.3px}
+.sp-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#eef3ef;border-radius:13px;padding:4px}
+.sp-seg button{font:inherit;font-weight:700;border:0;background:none;border-radius:10px;min-height:42px;color:var(--mut);cursor:pointer}
+.sp-seg button.on{background:#fff;color:var(--dk);box-shadow:0 1px 4px rgba(16,36,29,.16)}
+.sp-form{display:grid;gap:16px}
+.sp-form fieldset{border:0;margin:0;padding:0;display:grid;gap:14px;min-width:0}
+.sp-form legend{padding:0;margin-bottom:12px;font-weight:800;font-size:15px;color:var(--g)}
+.sp-form fieldset+fieldset{border-top:1px solid var(--line);padding-top:18px}
+.sp-field{display:grid;gap:6px}
+.sp-field label{font-weight:700;font-size:14px}
+.sp-field small{color:var(--mut);font-size:12.5px;line-height:1.4}
+.sp-field input,.sp-field select{width:100%;min-height:50px;padding:0 14px;font:inherit;font-size:16px;color:var(--dk);background:#fff;border:1.5px solid var(--line);border-radius:13px;appearance:none;-webkit-appearance:none}
+.sp-field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235d7467' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+.sp-field input::placeholder{color:#9aaaa0}
+.sp-field input:focus,.sp-field select:focus{outline:0;border-color:var(--g);box-shadow:0 0 0 4px rgba(47,125,54,.16)}
+.sp-pw{position:relative}.sp-pw input{padding-right:52px}
+.sp-eye{position:absolute;right:4px;top:4px;bottom:4px;width:44px;border:0;background:none;color:var(--mut);display:grid;place-items:center;border-radius:10px;cursor:pointer}
+.sp-eye:hover{color:var(--dk)}.sp-eye .ico{width:20px;height:20px}
+.sp-eye:focus-visible,.sp-seg button:focus-visible,.sp-btn:focus-visible,.sp-foot a:focus-visible{outline:3px solid #8cc63f;outline-offset:2px}
+.sp-btn{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--g);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.sp-btn:hover:not(:disabled){background:var(--gd)}.sp-btn:disabled{opacity:.6;cursor:default}
+.sp-alert{background:#fdecea;color:#b3261e;border-radius:12px;padding:11px 14px;font-weight:600;font-size:14px;line-height:1.4}
+.sp-help{margin:0;color:var(--mut);font-size:13.5px;line-height:1.5;text-align:center}
+.sp-load{text-align:center;color:var(--mut);margin:26px 0}
+.sp-foot{margin:2px 0 0;text-align:center;padding-top:14px;border-top:1px solid var(--line);font-size:13.5px}
+.sp-foot a{color:var(--mut);font-weight:600}
+.sp-done{display:grid;gap:10px;justify-items:center;text-align:center}
+.sp-done h2{margin:0;font-size:22px}.sp-done p{margin:0;color:var(--mut);line-height:1.5}.sp-done b{color:var(--dk)}
+.sp-done .sp-btn{margin-top:8px}
+.sp-tick{width:60px;height:60px;border-radius:50%;background:#e3f6ea;color:#1c7a3d;display:grid;place-items:center}.sp-tick .ico{width:28px;height:28px}
+@media (min-width:760px){
+  .sp{justify-content:center;background:linear-gradient(155deg,#10241d 0%,#1d4a34 100%)}
+  .sp-hero{background:none;padding:0 20px 26px}
+  .sp-tag{color:#b9d3c4}
+  .sp-card{margin:0 0 40px;padding:30px 30px 20px}
+}
+@media (prefers-reduced-motion:no-preference){.sp-card{animation:spin .25s ease-out}@keyframes spin{from{opacity:0;transform:translateY(8px)}}}
