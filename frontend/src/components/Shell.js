@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { api } from '../api';
+import { brand } from '../company';
 import { useAuth } from './AuthContext';
 import Icon from './Icon';
 import { LiveProvider } from './LiveProvider';
@@ -14,6 +15,9 @@ const QUICK = ['Dashboard', 'Customers & leads', 'My leads', 'Employees', 'Tasks
 export default function Shell({ portal, root, nav, badges = {}, theme = '', children }) {
   const [open, setOpen] = useState(false);
   const { user, logout } = useAuth();
+  const [, bumpBrand] = useState(0);
+  useEffect(() => { const f = () => bumpBrand(n => n + 1); window.addEventListener('crm-brand', f); return () => window.removeEventListener('crm-brand', f); }, []);
+  const logo = brand().logo;
   const { pathname } = useLocation();
 
   const items = useMemo(() => nav.flatMap(([, list]) => list), [nav]);
@@ -68,7 +72,7 @@ export default function Shell({ portal, root, nav, badges = {}, theme = '', chil
       </header>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className={'side ' + (open ? 'open' : '')} aria-label="Main menu">
-        <div className="brand"><i>A</i><div><b>Amplemind</b><span>{portal}</span></div>
+        <div className="brand">{logo ? <img className="brand-logo" src={logo} alt="" /> : <i>A</i>}<div><b>Amplemind</b><span>{portal}</span></div>
           <button type="button" className="btn icon side-x" aria-label="Close menu" onClick={() => setOpen(false)}><Icon name="x" /></button></div>
         {nav.map(([g, list]) => (
           <div key={g}>

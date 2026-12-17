@@ -139,3 +139,7 @@
   .sx-acts{flex:1 1 100%;flex-wrap:wrap;justify-content:flex-start}
   .sx-acts>.btn,.sx-acts>.sx-pres{flex:1 1 auto;justify-content:center}.sx-acts>.stu-more{flex:none}
 }
+
+/* ===== Icons ke peeche ka background nahi (sirf rang wale icons) ===== */
+.sx-ti,.sx-ic,.sx-pend .sx-ic,.sx-empty>span,.sx-tile.green .sx-ti,.sx-tile.amber .sx-ti{background:none;width:auto;height:auto;border-radius:0}
+.sx-ti .ico{width:30px;height:30px}.sx-ic .ico{width:24px;height:24px}.sx-empty>span .ico{width:40px;height:40px}

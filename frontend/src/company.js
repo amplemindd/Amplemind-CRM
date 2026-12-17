@@ -31,6 +31,7 @@ export const loadBrand = async () => {
     if (!s || !s.token) { PROFILE = {}; return; }
     PROFILE = (await api('GET', 'company')) || {};
   } catch (e) { /* default branding */ }
+  try { window.dispatchEvent(new Event('crm-brand')); } catch (e) { /* ignore */ } // sidebar logo wagairah dobara draw ho
 };
 
 // ---------- rang ----------
