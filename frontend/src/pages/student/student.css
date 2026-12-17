@@ -163,3 +163,6 @@ form.stp-card input:focus,.stp-task form textarea:focus,.stp-task form input:foc
 .stp-install .stp-go{width:auto;white-space:nowrap}
 .stp-x{position:absolute;top:6px;right:8px;width:32px;height:32px;border:0;background:none;color:var(--mut);font-size:24px;line-height:1}.stp-x:hover{color:var(--dk)}
 @media(max-width:520px){.stp-install{grid-template-columns:auto 1fr}.stp-install .stp-go{grid-column:1/-1;width:100%}}
+
+.stp-chip{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.4);background:none;color:#fff;border-radius:var(--rs);padding:8px 12px;font-size:14px;font-weight:700;white-space:nowrap}
+.stp-chip:hover{background:rgba(255,255,255,.12)}

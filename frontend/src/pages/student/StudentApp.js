@@ -9,6 +9,7 @@ import Home from './Home';
 import Payments from './Payments';
 import Profile from './Profile';
 import Results from './Results';
+import { InstallChip } from './InstallApp';
 import StudentPortal from './StudentPortal';
 import './student.css';
 
@@ -37,6 +38,12 @@ export default function StudentApp() {
     loadProf(); loadTasks();
   }, [ok, loadProf, loadTasks]);
   useEffect(() => { const on = () => { setTab(window.location.hash.slice(1)); window.scrollTo(0, 0); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
+  useEffect(() => {
+    // Login /student-portal ya / se hua to page ne student ka manifest nahi liya: ek baar /student ko poora reload karo (install option ke liye)
+    if (!ok || window.__APP__ === 'student') return;
+    try { if (sessionStorage.getItem('stu_reload')) return; sessionStorage.setItem('stu_reload', '1'); } catch (e) { return; }
+    window.location.replace('/student' + window.location.hash);
+  }, [ok]);
   if (!user) return <StudentPortal embedded />; // login yahin dikhta hai, taaki installed app bahar na jaye
   if (!ok) return <Navigate to={homeOf(user)} replace />;
 
@@ -49,6 +56,7 @@ export default function StudentApp() {
     <div className="stp">
       <header className="stp-top">
         <div className="stp-brand">{inst.logo ? <img src={inst.logo} alt="" /> : <i>{(inst.name || user.name).charAt(0).toUpperCase()}</i>}<div><b>{inst.name || 'Student portal'}</b><small>{user.name}</small></div></div>
+        <InstallChip />
       </header>
       <nav className="stp-tabs" aria-label="Student sections">{TABS.map(([k, n, d]) => <button key={k} className={key === k ? 'on' : ''} onClick={() => go(k)} aria-current={key === k ? 'page' : undefined}><Icon d={d} /><span>{n}</span></button>)}</nav>
       <main className="stp-main" key={key}><Page {...ctx} /></main>

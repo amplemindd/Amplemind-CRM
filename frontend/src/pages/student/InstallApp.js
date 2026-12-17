@@ -28,3 +28,15 @@ export default function InstallApp({ compact }) {
       {compact && <button type="button" className="stp-x" aria-label="Hide for now" onClick={close}>×</button>}
     </section>);
 }
+
+// Header me chhota "Install" button: sirf tab dikhta hai jab browser install kar sakta hai (Android Chrome / laptop)
+export function InstallChip() {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const f = () => tick(n => n + 1);
+    window.addEventListener('crm-installable', f);
+    return () => window.removeEventListener('crm-installable', f);
+  }, []);
+  if (isStandalone() || !canInstall()) return null;
+  return <button type="button" className="stp-chip" onClick={promptInstall}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 21h14" /></svg>Install</button>;
+}
