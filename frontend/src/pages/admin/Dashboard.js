@@ -18,7 +18,7 @@ class Safe extends Component {
   componentDidCatch(e) { console.error('Dashboard section failed:', this.props.label, e); }
   render() {
     if (!this.state.bad) return this.props.children;
-    return <section className="ad-card"><div className="ad-head"><h3>{this.props.label}</h3></div><p className="ad-empty">This section could not be shown. Please refresh the page.</p></section>;
+    return <section className="dsh-card"><div className="dsh-head"><h3>{this.props.label}</h3></div><p className="dsh-empty">This section could not be shown. Please refresh the page.</p></section>;
   }
 }
 const pct = (v, max) => Math.min(100, (v / Math.max(1, max)) * 100) + '%';
@@ -79,15 +79,15 @@ const CSS = `
 @media(max-width:640px){.dc-grid{grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:16px}.dc-grid .wide{grid-column:auto}.dc-body{padding:0 14px 16px}}
 `;
 
-const Empty = () => <p className="ad-empty dc-empty">No data yet.</p>;
+const Empty = () => <p className="dsh-empty dc-empty">No data yet.</p>;
 
 // Chart card (andar koi dikkat aaye to sirf wahi card "could not be shown" dikhata hai)
 function ChartCard({ title, sub, wide, to, children }) {
   return (
     <Safe label={title}>
-      <section className={'ad-card' + (wide ? ' wide' : '')} aria-label={title}>
-        <div className="ad-head"><h3>{title}</h3>{sub && <span className="dc-sub">{sub}</span>}
-          {to && <Link className="ad-link" style={sub ? { marginLeft: 10 } : undefined} to={to}>Open<Icon name="arrow" /></Link>}</div>
+      <section className={'dsh-card' + (wide ? ' wide' : '')} aria-label={title}>
+        <div className="dsh-head"><h3>{title}</h3>{sub && <span className="dc-sub">{sub}</span>}
+          {to && <Link className="dsh-link" style={sub ? { marginLeft: 10 } : undefined} to={to}>Open<Icon name="arrow" /></Link>}</div>
         <div className="dc-body">{children}</div>
       </section>
     </Safe>
@@ -253,8 +253,8 @@ export default function Dashboard() {
   if (!d) {
     return (
       <div aria-busy="true">
-        <div className="ad-kpis">{[1, 2, 3, 4, 5, 6].map(i => <div className="sk" style={{ height: 112, borderRadius: 16 }} key={i} />)}</div>
-        <div className="ad-grid"><div className="sk" style={{ height: 320, borderRadius: 16 }} /><div className="sk" style={{ height: 320, borderRadius: 16 }} /></div>
+        <div className="dsh-kpis">{[1, 2, 3, 4, 5, 6].map(i => <div className="sk" style={{ height: 112, borderRadius: 16 }} key={i} />)}</div>
+        <div className="dsh-grid"><div className="sk" style={{ height: 320, borderRadius: 16 }} /><div className="sk" style={{ height: 320, borderRadius: 16 }} /></div>
       </div>
     );
   }
@@ -322,10 +322,10 @@ export default function Dashboard() {
         </div>
       </PageHead>
 
-      <div className="ad-kpis">
+      <div className="dsh-kpis">
         {kpis.map(([label, value, sub, warn, icon, to]) => (
-          <Link className="ad-kpi" to={'/admin/' + to} key={label}>
-            <div className="ad-kpi-top"><span>{label}</span><i className="ad-kpi-ico"><Icon name={icon} /></i></div>
+          <Link className="dsh-kpi" to={'/admin/' + to} key={label}>
+            <div className="dsh-kpi-top"><span>{label}</span><i className="dsh-kpi-ico"><Icon name={icon} /></i></div>
             <b>{value}</b>
             <small className={warn ? 'warn' : ''}>{sub}</small>
           </Link>))}
@@ -346,39 +346,39 @@ export default function Dashboard() {
         <ChartCard title="Ad spend by channel" sub="Last 90 days" to="/admin/campaigns"><HBars data={adData} fmt={inr} /></ChartCard>
       </div>
 
-      <div className="ad-grid">
-        <div className="ad-col">
-          <Safe label="Needs your attention"><section className="ad-card" aria-label="Needs your attention">
-            <div className="ad-head"><h3>Needs your attention</h3>{attn.length > 0 && <span className="ad-count red">{attn.length}</span>}</div>
+      <div className="dsh-grid">
+        <div className="dsh-col">
+          <Safe label="Needs your attention"><section className="dsh-card" aria-label="Needs your attention">
+            <div className="dsh-head"><h3>Needs your attention</h3>{attn.length > 0 && <span className="dsh-count red">{attn.length}</span>}</div>
             {attn.length === 0 ? (
-              <div className="ad-clear"><i className="ad-attn-ico"><Icon name="check" /></i><div><b>All clear</b><small>No follow-ups, overdue payments or late tasks right now.</small></div></div>
+              <div className="dsh-clear"><i className="dsh-attn-ico"><Icon name="check" /></i><div><b>All clear</b><small>No follow-ups, overdue payments or late tasks right now.</small></div></div>
             ) : (
               <div>{attn.map(([label, v, to, icon, tone, sub, money]) => (
-                <Link className={'ad-attn ' + tone} to={'/admin/' + to} key={label}>
-                  <i className="ad-attn-ico"><Icon name={icon} /></i>
-                  <div className="ad-attn-txt"><b>{label}</b><small>{sub}</small></div>
-                  <span className="ad-attn-val">{money ? inr(v) : v}</span>
+                <Link className={'dsh-attn ' + tone} to={'/admin/' + to} key={label}>
+                  <i className="dsh-attn-ico"><Icon name={icon} /></i>
+                  <div className="dsh-attn-txt"><b>{label}</b><small>{sub}</small></div>
+                  <span className="dsh-attn-val">{money ? inr(v) : v}</span>
                   <Icon name="arrow" />
                 </Link>))}</div>)}
           </section></Safe>
 
-          <Safe label="Attendance today"><section className="ad-card" aria-label="Attendance today">
-            <div className="ad-head"><h3>Attendance today</h3><span className="ad-count">{present.length}/{team.length}</span><Link className="ad-link" to="/admin/attendance">Open attendance<Icon name="arrow" /></Link></div>
-            <div className="ad-body">
+          <Safe label="Attendance today"><section className="dsh-card" aria-label="Attendance today">
+            <div className="dsh-head"><h3>Attendance today</h3><span className="dsh-count">{present.length}/{team.length}</span><Link className="dsh-link" to="/admin/attendance">Open attendance<Icon name="arrow" /></Link></div>
+            <div className="dsh-body">
               {team.length === 0 ? <p className="muted">No active employees yet.</p> : (
                 <>
-                  <div className="ad-prog"><div className="bar"><i style={{ width: attPct + '%' }} /></div><span><b>{present.length}</b> present · <b>{absent.length}</b> not checked in</span></div>
-                  <div className="ad-team">
+                  <div className="dsh-prog"><div className="bar"><i style={{ width: attPct + '%' }} /></div><span><b>{present.length}</b> present · <b>{absent.length}</b> not checked in</span></div>
+                  <div className="dsh-team">
                     {present.map(m => (
-                      <div className="ad-person" key={m.id}>
+                      <div className="dsh-person" key={m.id}>
                         <span className="av sm">{String(m.name || '?')[0].toUpperCase()}</span>
-                        <div className="ad-person-main"><b>{m.name}</b><small>{m.role || 'Employee'}</small></div>
-                        <div className="ad-person-st"><b>In {fmtTime(m.check_in)}</b>{m.check_out ? `Out ${fmtTime(m.check_out)}` : 'Working'}</div>
+                        <div className="dsh-person-main"><b>{m.name}</b><small>{m.role || 'Employee'}</small></div>
+                        <div className="dsh-person-st"><b>In {fmtTime(m.check_in)}</b>{m.check_out ? `Out ${fmtTime(m.check_out)}` : 'Working'}</div>
                       </div>))}
                     {absent.map(m => (
-                      <div className="ad-person off" key={m.id}>
+                      <div className="dsh-person off" key={m.id}>
                         <span className="av sm">{String(m.name || '?')[0].toUpperCase()}</span>
-                        <div className="ad-person-main"><b>{m.name}</b><small>{m.role || 'Employee'}</small></div>
+                        <div className="dsh-person-main"><b>{m.name}</b><small>{m.role || 'Employee'}</small></div>
                         <span className="pill gray">Absent</span>
                       </div>))}
                   </div>
@@ -386,58 +386,58 @@ export default function Dashboard() {
             </div>
           </section></Safe>
 
-          <Safe label={crm.terms.items}><section className="ad-card" aria-label={crm.terms.items}>
-            <div className="ad-head"><h3>{crm.terms.items}</h3>{products.length > 0 && <span className="ad-count">{products.length}</span>}<Link className="ad-link" to="/admin/products">Manage<Icon name="arrow" /></Link></div>
-            {products.length === 0 ? <p className="ad-empty">{`Add ${crm.terms.items.toLowerCase()} to see them here.`}</p> : (
+          <Safe label={crm.terms.items}><section className="dsh-card" aria-label={crm.terms.items}>
+            <div className="dsh-head"><h3>{crm.terms.items}</h3>{products.length > 0 && <span className="dsh-count">{products.length}</span>}<Link className="dsh-link" to="/admin/products">Manage<Icon name="arrow" /></Link></div>
+            {products.length === 0 ? <p className="dsh-empty">{`Add ${crm.terms.items.toLowerCase()} to see them here.`}</p> : (
               <>
                 {shownProducts.map(p => {
                   const total = n(p.customers) + n(p.leads);
                   return (
-                    <div className={'ad-prod' + (total ? '' : ' zero')} key={p.name}>
-                      <div className="ad-prod-top"><b>{p.name}</b><small>{n(p.customers)} customers · {n(p.leads)} leads</small></div>
+                    <div className={'dsh-prod' + (total ? '' : ' zero')} key={p.name}>
+                      <div className="dsh-prod-top"><b>{p.name}</b><small>{n(p.customers)} customers · {n(p.leads)} leads</small></div>
                       <div className="hbar"><i style={{ width: pct(total, maxProd) }} /></div>
                     </div>);
                 })}
                 {products.length > PRODUCTS_SHOWN && (
-                  <div className="ad-more"><button className="btn sm" onClick={() => setAllProducts(v => !v)}>{allProducts ? 'Show less' : `Show all ${products.length} products`}</button></div>)}
+                  <div className="dsh-more"><button className="btn sm" onClick={() => setAllProducts(v => !v)}>{allProducts ? 'Show less' : `Show all ${products.length} products`}</button></div>)}
               </>)}
           </section></Safe>
         </div>
 
-        <div className="ad-col">
-          <Safe label="Money"><section className="ad-card" aria-label="Money">
-            <div className="ad-head"><h3>Money</h3><Link className="ad-link" to="/admin/payments">Payments<Icon name="arrow" /></Link></div>
-            <div className="ad-big"><small>Collected this month</small><b>{inr(d.collectedMonth)}</b></div>
-            <div className="ad-rows">
-              <div className="ad-row"><span>Total collected</span><b>{inr(d.collected)}</b></div>
-              <div className="ad-row"><span>Pending</span><b>{inr(d.pending)}</b></div>
-              <div className="ad-row"><span>Overdue</span><b className={n(d.overduePayments) ? 'late' : ''}>{inr(d.overduePayments)}</b></div>
+        <div className="dsh-col">
+          <Safe label="Money"><section className="dsh-card" aria-label="Money">
+            <div className="dsh-head"><h3>Money</h3><Link className="dsh-link" to="/admin/payments">Payments<Icon name="arrow" /></Link></div>
+            <div className="dsh-big"><small>Collected this month</small><b>{inr(d.collectedMonth)}</b></div>
+            <div className="dsh-rows">
+              <div className="dsh-row"><span>Total collected</span><b>{inr(d.collected)}</b></div>
+              <div className="dsh-row"><span>Pending</span><b>{inr(d.pending)}</b></div>
+              <div className="dsh-row"><span>Overdue</span><b className={n(d.overduePayments) ? 'late' : ''}>{inr(d.overduePayments)}</b></div>
             </div>
           </section></Safe>
 
-          <Safe label="Tasks"><section className="ad-card" aria-label="Tasks">
-            <div className="ad-head"><h3>Tasks</h3><Link className="ad-link" to="/admin/tasks">See all<Icon name="arrow" /></Link></div>
-            <div className="ad-stats">
-              <div className="ad-stat"><b>{tasksDone}</b><small>Completed</small></div>
-              <div className="ad-stat"><b>{tasksOpen}</b><small>Open</small></div>
-              <div className={'ad-stat' + (tasksLate ? ' red' : '')}><b>{tasksLate}</b><small>Overdue</small></div>
+          <Safe label="Tasks"><section className="dsh-card" aria-label="Tasks">
+            <div className="dsh-head"><h3>Tasks</h3><Link className="dsh-link" to="/admin/tasks">See all<Icon name="arrow" /></Link></div>
+            <div className="dsh-stats">
+              <div className="dsh-stat"><b>{tasksDone}</b><small>Completed</small></div>
+              <div className="dsh-stat"><b>{tasksOpen}</b><small>Open</small></div>
+              <div className={'dsh-stat' + (tasksLate ? ' red' : '')}><b>{tasksLate}</b><small>Overdue</small></div>
             </div>
             {tasksAll > 0 && (
               <>
-                <div className="ad-seg" role="img" aria-label={`${tasksDone} completed, ${tasksOpen} open, ${tasksLate} overdue`}>
+                <div className="dsh-seg" role="img" aria-label={`${tasksDone} completed, ${tasksOpen} open, ${tasksLate} overdue`}>
                   <i className="done" style={{ width: pct(tasksDone, tasksAll) }} /><i className="open" style={{ width: pct(tasksOpen, tasksAll) }} /><i className="late" style={{ width: pct(tasksLate, tasksAll) }} />
                 </div>
-                <div className="ad-legend"><span><s style={{ background: 'var(--green)' }} />Completed</span><span><s style={{ background: '#4a8fe0' }} />Open</span><span><s style={{ background: 'var(--red)' }} />Overdue</span></div>
+                <div className="dsh-legend"><span><s style={{ background: 'var(--green)' }} />Completed</span><span><s style={{ background: '#4a8fe0' }} />Open</span><span><s style={{ background: 'var(--red)' }} />Overdue</span></div>
               </>)}
-            {tasksAll === 0 && <p className="ad-empty">No tasks yet.</p>}
+            {tasksAll === 0 && <p className="dsh-empty">No tasks yet.</p>}
           </section></Safe>
 
-          <Safe label="Ads"><section className="ad-card" aria-label="Ads">
-            <div className="ad-head"><h3>Ads</h3><span className="muted" style={{ fontSize: 12.5 }}>Last 30 days</span></div>
-            <div className="ad-stats" style={{ paddingBottom: 18 }}>
-              <div className="ad-stat"><b>{inr(d.adSpend)}</b><small>Spend</small></div>
-              <div className="ad-stat"><b>{n(d.adLeads)}</b><small>Leads</small></div>
-              <div className="ad-stat"><b>{n(d.adLeads) ? inr(cpl) : '—'}</b><small>Cost per lead</small></div>
+          <Safe label="Ads"><section className="dsh-card" aria-label="Ads">
+            <div className="dsh-head"><h3>Ads</h3><span className="muted" style={{ fontSize: 12.5 }}>Last 30 days</span></div>
+            <div className="dsh-stats" style={{ paddingBottom: 18 }}>
+              <div className="dsh-stat"><b>{inr(d.adSpend)}</b><small>Spend</small></div>
+              <div className="dsh-stat"><b>{n(d.adLeads)}</b><small>Leads</small></div>
+              <div className="dsh-stat"><b>{n(d.adLeads) ? inr(cpl) : '—'}</b><small>Cost per lead</small></div>
             </div>
           </section></Safe>
         </div>
