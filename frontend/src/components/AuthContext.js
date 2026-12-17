@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, setUnauthorizedHandler } from '../api';
 import { fitsMode } from '../appMode';
-import { clearSession, getSession, saveSession } from '../auth';
+import { clearSession, crmKey, getSession, saveSession } from '../auth';
 import { LEGACY_DEPARTMENTS, STAGES } from '../config';
 import { DEFAULT_CRM } from '../industry';
 import { setStageTones } from '../utils';
@@ -19,12 +19,12 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => { const u = (getSession() || {}).user || null; return fitsMode(u) ? u : null; });
 
   // Ye CRM kis business ka hai (terms + form ke sawal). Reload par turant mile isliye yaad rakhte hain.
-  const [crm, setCrm] = useState(() => { try { return JSON.parse(localStorage.getItem('amplemind_crm') || 'null'); } catch (e) { return null; } });
+  const [crm, setCrm] = useState(() => { try { return JSON.parse(localStorage.getItem(crmKey()) || 'null'); } catch (e) { return null; } });
   const uid = user ? `${user.role}${user.id}` : '';
   useEffect(() => {
-    if (!uid) { setCrm(null); try { localStorage.removeItem('amplemind_crm'); } catch (e) { /* ignore */ } return; }
+    if (!uid) { setCrm(null); try { localStorage.removeItem(crmKey()); } catch (e) { /* ignore */ } return; }
     loadBrand(); // company ka logo / stamp / template (PDF ke liye)
-    api('GET', 'auth/crm').then(c => { setCrm(c); try { localStorage.setItem('amplemind_crm', JSON.stringify(c)); } catch (e) { /* ignore */ } }).catch(() => {});
+    api('GET', 'auth/crm').then(c => { setCrm(c); try { localStorage.setItem(crmKey(), JSON.stringify(c)); } catch (e) { /* ignore */ } }).catch(() => {});
   }, [uid]);
 
   const login = useCallback(async (role, username, password, department) => {

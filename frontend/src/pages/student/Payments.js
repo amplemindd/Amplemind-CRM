@@ -25,9 +25,9 @@ export default function Payments({ fees, user, att }) {
       <h2 className="stp-sub">Fee plans</h2>
       {fees.plans.map((p, i) => <section className="stp-card" key={i}><div className="stp-head"><div><b>{p.for_what || 'Fees'}</b><small>Total {inr(p.total)}</small></div><span className={'stp-pill ' + (p.paid >= p.total ? 'ok' : 'warn')}>{p.paid >= p.total ? 'Fully paid' : 'Balance ' + inr(p.total - p.paid)}</span></div>
         <div className="stp-bar"><i style={{ width: Math.min(100, p.total ? Math.round(p.paid * 100 / p.total) : 0) + '%' }} /></div><small>Paid {inr(p.paid)}{p.next_due && p.paid < p.total ? ` · next due ${p.next_due}` : ''}</small></section>)}
-      {!fees.plans.length && <section className="stp-card stp-wide"><p className="stp-empty">No fee plan is linked to your name yet. Please ask the office.</p></section>}
+      {!fees.plans.length && <section className="stp-card"><p className="stp-empty">No fee plan is linked to your name yet. Please ask the office.</p></section>}
       <h2 className="stp-sub">Receipts</h2>
-      <section className="stp-card stp-wide">{fees.receipts.map(r => <div className="stp-line" key={r.receipt_no}><div><b>{r.receipt_no}</b><small>{r.paid_on} · {r.method || 'Payment'}</small></div><div className="stp-end"><b>{inr(r.amount)}</b><button className="stp-link" onClick={() => setView(r)}>View</button></div></div>)}
+      <section className="stp-card">{fees.receipts.map(r => <div className="stp-line" key={r.receipt_no}><div><b>{r.receipt_no}</b><small>{r.paid_on} · {r.method || 'Payment'}</small></div><div className="stp-end"><b>{inr(r.amount)}</b><button className="stp-link" onClick={() => setView(r)}>View</button></div></div>)}
         {!fees.receipts.length && <p className="stp-empty">No payments received yet.</p>}</section>
       {view && <div className="stp-modal" onClick={() => setView(null)}><div className="stp-rc" onClick={e => e.stopPropagation()} role="dialog" aria-label="Receipt">
         <h2>{inst}</h2><p className="stp-rt">FEE RECEIPT</p>
