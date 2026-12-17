@@ -68,7 +68,7 @@ function AddStudent({ courses, close, done }) {
 
 // Registration link: institute ye link students ko bhejta hai (WhatsApp / board par). Student isi se register karta hai.
 function JoinCard({ d, run }) {
-  const url = `${window.location.origin}/student-portal/${d.token}`;
+  const url = `${window.location.origin}/student-login/${d.token}`;
   const text = `Register for the student portal and log in here:\n${url}`;
   const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }).catch(() => window.prompt('Copy this link', url));
