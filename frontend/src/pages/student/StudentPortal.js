@@ -138,15 +138,17 @@ function Register({ info, token, goLogin }) {
 }
 
 // /student-login = sirf sign in.  /student-login/<institute link> = sign in + register  (/student-portal purana naam, wo bhi chalta hai)
-export default function StudentPortal() {
-  const { token } = useParams();
+export default function StudentPortal({ embedded }) {
+  const { token: urlToken } = useParams();
+  const token = urlToken || (embedded ? (() => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } })() : '');
   const { user } = useAuth();
   const [tab, setTab] = useState('login'), [info, setInfo] = useState(null), [bad, setBad] = useState(false);
   useEffect(() => {
     setInfo(null); setBad(false);
     if (!token) return;
-    api('GET', 'public/student/' + token).then(r => { setInfo(r); remember(token); setTab('register'); }).catch(() => { setBad(true); remember(''); });
-  }, [token]);
+    api('GET', 'public/student/' + token).then(r => { setInfo(r); remember(token); if (urlToken) setTab('register'); }).catch(() => { setBad(true); remember(''); });
+  }, [token, urlToken]);
+  useEffect(() => { if (embedded && window.location.hash) window.history.replaceState(null, '', window.location.pathname); }, [embedded]);
 
   if (user && homeOf(user) !== '/') return <Navigate to={homeOf(user)} replace />;
   const inst = (info && info.institute) || {}, canRegister = !!info, name = inst.name || 'Student portal', registering = tab === 'register' && canRegister;

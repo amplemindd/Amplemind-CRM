@@ -155,3 +155,11 @@ form.stp-card input:focus,.stp-task form textarea:focus,.stp-task form input:foc
 @media (min-width:1200px){.stp{grid-template-columns:256px minmax(0,1fr)}.stp-main{padding-left:40px}}
 @media (prefers-reduced-motion:reduce){.stp-main{animation:none}}
 @media print{body *{visibility:hidden}.stp-rc,.stp-rc *{visibility:visible}.stp-modal{position:static;background:none}.stp-rc{position:absolute;left:0;top:0;width:100%;max-width:none}.stp-act{display:none}.stp-amt{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* Download app card */
+.stp-install{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;position:relative;padding-right:40px}
+.stp-install .stp-ii{color:var(--g);flex:none}
+.stp-install b{display:block;margin-bottom:2px}.stp-install small{color:var(--mut);font-size:13.5px;line-height:1.45}
+.stp-install .stp-go{width:auto;white-space:nowrap}
+.stp-x{position:absolute;top:6px;right:8px;width:32px;height:32px;border:0;background:none;color:var(--mut);font-size:24px;line-height:1}.stp-x:hover{color:var(--dk)}
+@media(max-width:520px){.stp-install{grid-template-columns:auto 1fr}.stp-install .stp-go{grid-column:1/-1;width:100%}}

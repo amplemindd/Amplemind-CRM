@@ -115,3 +115,9 @@
   .tc-back{display:grid}.tc-msgs{padding:12px 10px 6px}.tc-bub{max-width:88%}.tc-img{max-width:220px}
 }
 .tc-none-a{display:flex;gap:8px;margin-top:4px}
+
+/* Desktop Team chat: composer ek line ka, list ke icons ek row me, time message ke saath */
+.tc-in{align-items:center}
+.tc-in textarea{min-height:44px!important;height:44px}
+.tc-list>header>div{display:flex;align-items:center;gap:2px}
+.tc-bub p{display:inline}.tc-bub.img p{display:block}

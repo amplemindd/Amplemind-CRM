@@ -77,6 +77,7 @@ const BUILD = path.join(__dirname, '..', 'frontend', 'build');
 // Har role ka apna installable app (PWA) aur saaf link: /admin, /hr, /developer, /trainer, /digital-marketing, /sales
 // Us link par sirf usi role ka login dikhta hai, aur wahin se "Install app" hota hai.
 const APPS = { admin: { name: 'Amplemind Admin', short: 'Admin' } };
+APPS.student = { name: 'Amplemind Student', short: 'Student', color: '#10241d' }; // students ka app: /student
 DEPTS.ALL.forEach(d => { APPS[d.slug] = { name: `Amplemind ${d.label}`, short: d.label }; });
 const isApp = s => Object.prototype.hasOwnProperty.call(APPS, s);
 
@@ -94,7 +95,7 @@ app.get('/:slug/manifest.webmanifest', (req, res, next) => {
   res.type('application/manifest+json').set('Cache-Control', 'no-cache').json({
     id: `/${s}/`, name: a.name, short_name: a.short, description: `${a.name} - Amplemind Technologies`,
     start_url: `/${s}/`, scope: `/${s}/`, display: 'standalone', orientation: 'portrait',
-    background_color: '#101a2e', theme_color: '#101a2e',
+    background_color: a.color || '#101a2e', theme_color: a.color || '#101a2e',
     icons: [{ src: icon(192), sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: icon(512), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
   });
 });
