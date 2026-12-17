@@ -195,24 +195,24 @@ export default function Students() {
         )) : <div className="sx-tw"><table>
           <thead><tr><th>Student</th><th>Course</th><th>{isToday ? 'Today' : niceDay(date)}</th><th>This month</th><th>Login</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{list.map(r => { const mp = d.classDays ? Math.min(100, Math.round(r.days * 100 / d.classDays)) : 0, tone = mp >= 75 ? 'g' : mp >= 50 ? 'a' : 'r'; return <tr key={r.id} className={r.enabled || r.pending ? '' : 'dim'}>
-            <td data-l="Student"><div className="stu-who"><i style={{ background: colorOf(r.name) }}>{r.name.charAt(0).toUpperCase()}</i><div><b>{r.name}</b><small>{r.username}{r.phone ? ' · ' + r.phone : ''}</small></div></div></td>
+            <td data-l="Student"><div className="stu-who">{r.photo ? <img src={r.photo} alt="" /> : <i style={{ background: colorOf(r.name) }}>{r.name.charAt(0).toUpperCase()}</i>}<div><b>{r.name}</b><small title={r.username + (r.phone ? ' · ' + r.phone : '')}>{r.username}{r.phone ? ' · ' + r.phone : ''}</small></div></div></td>
             <td data-l="Course">{r.course ? <span className="stu-chip" title={r.course}>{r.course}</span> : <span className="sx-dash">–</span>}</td>
             <td data-l="Attendance">{r.pending ? <span className="stu-pill mut">Not started</span> : r.present ? <span className="stu-pill on">Present · {r.marked_at}</span> : <span className="stu-pill mut">Absent</span>}</td>
             <td data-l="This month">{r.pending ? <span className="sx-dash">–</span> : <div className="sx-mo"><div className={'sx-meter ' + tone}><i style={{ width: mp + '%' }} /></div><small><b>{mp}%</b> · {r.days}/{d.classDays} days</small></div>}</td>
             <td data-l="Login">{r.pending ? <span className="stu-pill wait">Pending</span> : r.enabled ? <span className="stu-pill on">Active</span> : <span className="stu-pill off">Disabled</span>}</td>
-            <td className="stu-act">
+            <td className="stu-act"><div className="sx-acts">
               {r.pending ? <>
                 <button className="btn primary sm" onClick={() => run(api('POST', `students/${r.id}/approve`), `${r.name} approved`)}><Icon name="check" />Approve</button>
                 <button className="btn sm" onClick={() => del(r, true)}>Reject</button>
               </> : <>
               <button className={'sx-pres' + (r.present ? ' on' : '')} title={r.present ? 'Marked present. Click to mark absent' : 'Mark present'} aria-pressed={r.present} onClick={() => run(api('POST', `students/${r.id}/mark`, { date, present: !r.present }), r.present ? 'Marked absent' : 'Marked present')}><Icon name="check" />{r.present ? 'Present' : 'Mark present'}</button>
-              <button className="btn sm" onClick={() => setResFor(r)}><Icon name="chart" />Marks</button>
-              <button className="btn sm" onClick={() => setFeesFor(r)}><Icon name="rupee" />Fees</button>
+              <button className="btn sm" title="Marks" aria-label={`Marks for ${r.name}`} onClick={() => setResFor(r)}><Icon name="chart" /><span className="lbl">Marks</span></button>
+              <button className="btn sm" title="Fees" aria-label={`Fees for ${r.name}`} onClick={() => setFeesFor(r)}><Icon name="rupee" /><span className="lbl">Fees</span></button>
               <details className="stu-more"><summary className="btn sm" aria-label={`More actions for ${r.name}`}><Icon name="dots" /></summary><div className="stu-menu">
                 <button onClick={e => { shut(e); resetPw(r); }}><Icon name="key" />Reset password</button>
                 <button onClick={e => { shut(e); run(api('POST', `students/${r.id}/enabled`, { enabled: !r.enabled }), r.enabled ? 'Login disabled' : 'Login enabled'); }}><Icon name="lock" />{r.enabled ? 'Disable login' : 'Enable login'}</button>
                 <button className="red" onClick={e => { shut(e); del(r, false); }}><Icon name="trash" />Delete student</button>
-              </div></details></>}</td></tr>; })}</tbody>
+              </div></details></>}</div></td></tr>; })}</tbody>
         </table><p className="sx-foot">Showing {list.length} of {d.rows.length} student{d.rows.length === 1 ? '' : 's'}</p></div>}
       </>}
       {adding && <AddStudent courses={courses} close={() => setAdding(false)} done={load} />}

@@ -125,3 +125,17 @@
   .sx-foot{text-align:center}
   .stu-toast{bottom:84px}
 }
+
+/* ===== Table fix: actions cell ab table-cell hai (flex hone se columns bigad rahe the) + profile photo ===== */
+.stu-who img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:#e4ecff}
+.sx-tw .stu-who>div{min-width:0}.sx-tw .stu-who small{display:block;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx-acts{display:flex;gap:6px;justify-content:flex-end;align-items:center;white-space:nowrap}
+@media(min-width:701px){
+  .sx-tw .stu-act{display:table-cell;vertical-align:middle;text-align:right;width:1%}
+  .sx-tw td,.sx-tw th{vertical-align:middle}
+}
+@media(min-width:701px) and (max-width:1500px){.sx-acts .lbl{display:none}}
+@media(max-width:700px){
+  .sx-acts{flex:1 1 100%;flex-wrap:wrap;justify-content:flex-start}
+  .sx-acts>.btn,.sx-acts>.sx-pres{flex:1 1 auto;justify-content:center}.sx-acts>.stu-more{flex:none}
+}

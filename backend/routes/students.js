@@ -60,7 +60,7 @@ admin.get('/', wrap(async (req, res) => {
   await setup();
   const date = DAY.test(req.query.date || '') ? req.query.date : null;
   const [rows] = await db.raw.query(
-    `SELECT s.id, s.name, s.phone, s.course, s.username, s.enabled, s.pending, DATE_FORMAT(s.last_login,'%d-%m-%Y %h:%i %p') last_login,
+    `SELECT s.id, s.name, s.phone, s.course, s.username, s.photo, s.enabled, s.pending, DATE_FORMAT(s.last_login,'%d-%m-%Y %h:%i %p') last_login,
        DATE_FORMAT(a.marked_at,'%h:%i %p') marked_at, a.id IS NOT NULL present,
        (SELECT COUNT(*) FROM student_attendance x WHERE x.student_id=s.id AND x.att_date BETWEEN DATE_FORMAT(COALESCE(?,CURDATE()),'%Y-%m-01') AND LAST_DAY(COALESCE(?,CURDATE()))) days
      FROM students s LEFT JOIN student_attendance a ON a.student_id=s.id AND a.att_date=COALESCE(?,CURDATE())
