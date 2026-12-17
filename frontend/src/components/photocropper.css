@@ -1,0 +1,15 @@
+.pc-bg{position:fixed;inset:0;z-index:300;background:rgba(10,18,14,.65);display:grid;place-items:center;padding:12px;overflow:auto}
+.pc{background:#fff;border-radius:20px;padding:20px 18px 16px;width:100%;max-width:420px;display:grid;justify-items:center;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.4);font-family:inherit;color:#10241d}
+.pc h3{margin:0;font-size:19px;justify-self:start}.pc-hint{margin:-6px 0 0;color:#5d7467;font-size:13.5px;justify-self:start}
+.pc-view{position:relative;overflow:hidden;border-radius:16px;background:#111;touch-action:none;cursor:grab;user-select:none;outline-offset:3px}.pc-view:active{cursor:grabbing}
+.pc-view>img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:center;pointer-events:none;will-change:transform}
+.pc-mask{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.58);pointer-events:none;border:2px solid #fff}
+.pc-grid{position:absolute;inset:0;pointer-events:none;border-radius:50%;background:linear-gradient(#fff3 1px,transparent 1px) 0 33.3%/100% 33.4% repeat-y,linear-gradient(90deg,#fff3 1px,transparent 1px) 33.3% 0/33.4% 100% repeat-x;opacity:.55;mask:radial-gradient(circle,#000 0 70.5%,transparent 71%)}
+.pc-load{display:grid;place-items:center;background:#f2f5f3;border-radius:16px;color:#5d7467}
+.pc-zoom{display:flex;align-items:center;gap:10px;width:100%;max-width:340px}.pc-zoom input{flex:1;accent-color:#2f7d36;height:28px}
+.pc-zoom button,.pc-tools button{border:1px solid #cfd9d2;background:#fff;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;color:#10241d}
+.pc-zoom button{width:38px;height:38px;font-size:20px;line-height:1}.pc-tools{display:flex;gap:8px}.pc-tools button{padding:8px 16px;font-size:14px}
+.pc-zoom button:hover,.pc-tools button:hover{background:#eef5ef}
+.pc-act{display:flex;gap:10px;width:100%;margin-top:4px}.pc-act button{flex:1;height:46px;border-radius:12px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.pc-cancel{border:1px solid #cfd9d2;background:#fff;color:#10241d}.pc-save{border:0;background:#2f7d36;color:#fff}.pc-save:disabled{opacity:.6;cursor:default}
+.pc-err{color:#b3261e;font-weight:700;margin:8px 0}

@@ -1,26 +1,15 @@
 import { useState } from 'react';
 import { api } from '../../api';
+import PhotoCropper from '../../components/PhotoCropper';
 import { dmy } from './util';
-
-// Photo ko 256x256 center-crop JPEG me badal do, taaki chhota rahe
-const shrink = file => new Promise((ok, no) => {
-  if (!/^image\//.test(file.type)) return no(new Error('Please choose an image file.'));
-  const url = URL.createObjectURL(file), img = new Image();
-  img.onload = () => {
-    const c = document.createElement('canvas'), s = Math.min(img.width, img.height); c.width = c.height = 256;
-    c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
-    URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85));
-  };
-  img.onerror = () => no(new Error('This image cannot be opened. Try another photo.'));
-  img.src = url;
-});
 
 export default function Profile({ user, prof, att, course, loadProf, logout }) {
   const [ph, setPh] = useState(null);
-  const pick = async e => {
-    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-    setPh(['wait', 'Uploading…']);
-    try { await api('POST', 'student/photo', { photo: await shrink(file) }); await loadProf(); setPh(['ok', 'Photo updated']); } catch (x) { setPh(['bad', x.message]); }
+  const [crop, setCrop] = useState(null); // chuni hui photo, crop hone ke liye
+  const pick = e => { const file = e.target.files[0]; e.target.value = ''; if (file) { setPh(null); setCrop(file); } };
+  const upload = async data => {
+    setCrop(null); setPh(['wait', 'Uploading…']);
+    try { await api('POST', 'student/photo', { photo: data }); await loadProf(); setPh(['ok', 'Photo updated']); } catch (x) { setPh(['bad', x.message]); }
   };
   const drop = async () => { try { await api('DELETE', 'student/photo'); await loadProf(); setPh(['ok', 'Photo removed']); } catch (x) { setPh(['bad', x.message]); } };
   const [p, setP] = useState({ current: '', password: '' }), [m, setM] = useState(null), [busy, setBusy] = useState(false);
@@ -49,5 +38,6 @@ export default function Profile({ user, prof, att, course, loadProf, logout }) {
         {m && <p className={m[0] === 'ok' ? 'stp-okmsg' : 'stp-err'} role="status">{m[1]}</p>}</form>
       <button type="button" className="stp-logout" onClick={() => window.confirm('Log out of your student account?') && logout()}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11" /></svg>Log out</button>
+      {crop && <PhotoCropper file={crop} onCancel={() => setCrop(null)} onDone={upload} />}
     </>);
 }
