@@ -23,11 +23,11 @@ export default function Profile({ user, prof, att, course, loadProf, logout }) {
   const save = async e => { e.preventDefault(); setM(null); setBusy(true); try { await api('POST', 'student/password', p); setP({ current: '', password: '' }); setM(['ok', 'Password changed']); } catch (x) { setM(['bad', x.message]); } finally { setBusy(false); } };
   return (
     <>
-      <div className="stp-cols side">
+      <div className="stp-cols lft">
         <div className="stp-colA">
           <section className="stp-prof stp-o1">
             <div className="stp-avatar">{prof && prof.photo ? <img src={prof.photo} alt="Your profile" /> : <i>{user.name.charAt(0).toUpperCase()}</i>}
-              <label className="stp-cam" title="Change photo"><input type="file" accept="image/*" onChange={pick} aria-label="Change profile photo" />📷</label></div>
+              <label className="stp-cam" title="Change photo"><input type="file" accept="image/*" onChange={pick} aria-label="Change profile photo" /><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h1.5l1.3-2h6.4l1.3 2H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="3.6" /></svg></label></div>
             {prof && prof.photo && <button className="stp-rm" onClick={drop}>Remove photo</button>}
             {ph && <small className={'stp-phmsg ' + ph[0]} role="status">{ph[1]}</small>}<h1>{user.name}</h1><p>{course}</p><span>{att && att.institute && att.institute.name}</span></section>
           <form className="stp-card stp-o3" onSubmit={save}><h2>Change password</h2>

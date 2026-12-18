@@ -109,7 +109,7 @@
 .stp-prof h1{font-size:22px}.stp-prof p{margin:2px 0;color:#cfe3d6}.stp-prof span{color:#a9c2b4;font-size:13px}
 .stp-avatar{position:relative;width:92px;height:92px;margin:0 auto 8px}
 .stp-avatar>img,.stp-avatar>i{width:92px;height:92px;border-radius:50%;object-fit:cover;border:4px solid rgba(255,255,255,.85);background:var(--lt);color:var(--dk);display:grid;place-items:center;font-style:normal;font-size:36px;font-weight:800}
-.stp-cam{position:absolute;right:-2px;bottom:-2px;width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:17px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}.stp-cam input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.stp-cam{position:absolute;right:-2px;bottom:-2px;width:36px;height:36px;border-radius:50%;background:none;box-shadow:none;color:#fff;display:grid;place-items:center;font-size:17px;cursor:pointer}.stp-cam svg{width:26px;height:26px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.75))}.stp-cam input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 .stp-rm{background:none;border:0;color:#cfe3d6;text-decoration:underline;display:block;margin:0 auto}.stp-phmsg{display:block;margin-top:6px;color:#cfe3d6}.stp-phmsg.bad{color:#ffb4a9}
 form.stp-card input,.stp-task form textarea,.stp-task form input{font:inherit;width:100%;padding:12px;margin-bottom:10px;border:1.5px solid #cfd9d2;border-radius:var(--rs);background:#fff}
 form.stp-card input:focus,.stp-task form textarea:focus,.stp-task form input:focus{outline:0;border-color:var(--g);box-shadow:0 0 0 3px rgba(47,125,54,.16)}
@@ -179,7 +179,7 @@ form.stp-card input:focus,.stp-task form textarea:focus,.stp-task form input:foc
   /* 2 column rails */
   .stp-cols{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr);gap:20px;align-items:start}
   .stp-cols.even{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .stp-cols.side{grid-template-columns:minmax(320px,390px) minmax(0,1fr)}
+  .stp-cols.lft{grid-template-columns:minmax(320px,390px) minmax(0,1fr)}
   .stp-cols.wideL{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
   .stp-colA,.stp-colB{display:grid;gap:20px;align-content:start;min-width:0}
   .stp-colB.groups{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
