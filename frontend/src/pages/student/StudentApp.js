@@ -9,8 +9,7 @@ import Home from './Home';
 import Payments from './Payments';
 import Profile from './Profile';
 import Results from './Results';
-import { InstallChip } from './InstallApp';
-import StudentPortal from './StudentPortal';
+import { portalPath } from './StudentPortal';
 import './student.css';
 
 const TABS = [['home', 'Home', 'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z'], ['attendance', 'Attendance', 'M7 2v3M17 2v3M3 8h18M5 5h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 15l3 3 5-6'],
@@ -38,13 +37,7 @@ export default function StudentApp() {
     loadProf(); loadTasks();
   }, [ok, loadProf, loadTasks]);
   useEffect(() => { const on = () => { setTab(window.location.hash.slice(1)); window.scrollTo(0, 0); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
-  useEffect(() => {
-    // Login /student-portal ya / se hua to page ne student ka manifest nahi liya: ek baar /student ko poora reload karo (install option ke liye)
-    if (!ok || window.__APP__ === 'student') return;
-    try { if (sessionStorage.getItem('stu_reload')) return; sessionStorage.setItem('stu_reload', '1'); } catch (e) { return; }
-    window.location.replace('/student' + window.location.hash);
-  }, [ok]);
-  if (!user) return <StudentPortal embedded />; // login yahin dikhta hai, taaki installed app bahar na jaye
+  if (!user) return <Navigate to={portalPath()} replace />;
   if (!ok) return <Navigate to={homeOf(user)} replace />;
 
   const key = PAGES[tab] ? tab : 'home', Page = PAGES[key];
@@ -56,7 +49,12 @@ export default function StudentApp() {
     <div className="stp">
       <header className="stp-top">
         <div className="stp-brand">{inst.logo ? <img src={inst.logo} alt="" /> : <i>{(inst.name || user.name).charAt(0).toUpperCase()}</i>}<div><b>{inst.name || 'Student portal'}</b><small>{user.name}</small></div></div>
-        <InstallChip />
+        <div className="stp-hr">
+          <span className="stp-date">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+          <button type="button" className="stp-chip" onClick={() => go('profile')} title="My profile">{prof && prof.photo ? <img src={prof.photo} alt="" /> : <i>{user.name.charAt(0).toUpperCase()}</i>}<span>{user.name}</span></button>
+          <button type="button" className="stp-out" onClick={() => window.confirm('Log out of your student account?') && logout()}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11" /></svg>Log out</button>
+        </div>
       </header>
       <nav className="stp-tabs" aria-label="Student sections">{TABS.map(([k, n, d]) => <button key={k} className={key === k ? 'on' : ''} onClick={() => go(k)} aria-current={key === k ? 'page' : undefined}><Icon d={d} /><span>{n}</span></button>)}</nav>
       <main className="stp-main" key={key}><Page {...ctx} /></main>

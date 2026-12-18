@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../api';
 import PhotoCropper from '../../components/PhotoCropper';
-import InstallApp from './InstallApp';
 import { dmy } from './util';
 
 export default function Profile({ user, prof, att, course, loadProf, logout }) {
@@ -24,22 +23,27 @@ export default function Profile({ user, prof, att, course, loadProf, logout }) {
   const save = async e => { e.preventDefault(); setM(null); setBusy(true); try { await api('POST', 'student/password', p); setP({ current: '', password: '' }); setM(['ok', 'Password changed']); } catch (x) { setM(['bad', x.message]); } finally { setBusy(false); } };
   return (
     <>
-      <section className="stp-prof">
-        <div className="stp-avatar">{prof && prof.photo ? <img src={prof.photo} alt="Your profile" /> : <i>{user.name.charAt(0).toUpperCase()}</i>}
-          <label className="stp-cam" title="Change photo"><input type="file" accept="image/*" onChange={pick} aria-label="Change profile photo" />📷</label></div>
-        {prof && prof.photo && <button className="stp-rm" onClick={drop}>Remove photo</button>}
-        {ph && <small className={'stp-phmsg ' + ph[0]} role="status">{ph[1]}</small>}<h1>{user.name}</h1><p>{course}</p><span>{att && att.institute && att.institute.name}</span></section>
-      {!prof && <p className="stp-empty">Loading…</p>}
-      {groups.map(([t, rows]) => <section className="stp-card" key={t}><h2>{t}</h2>{rows.map(([k, v]) => <div className="stp-line" key={k}><small>{k}</small><b>{v}</b></div>)}</section>)}
-      {prof && !prof.form.fullName && <p className="stp-note">Your admission form details will show here once the office links them to your login.</p>}
-      <form className="stp-card" onSubmit={save}><h2>Change password</h2>
-        <input type="password" placeholder="Current password" required autoComplete="current-password" value={p.current} onChange={e => setP({ ...p, current: e.target.value })} />
-        <input type="password" placeholder="New password (6+ characters)" required minLength="6" autoComplete="new-password" value={p.password} onChange={e => setP({ ...p, password: e.target.value })} />
-        <button className="stp-go small" disabled={busy}>{busy ? 'Saving…' : 'Update password'}</button>
-        {m && <p className={m[0] === 'ok' ? 'stp-okmsg' : 'stp-err'} role="status">{m[1]}</p>}</form>
-      <InstallApp />
-      <button type="button" className="stp-logout" onClick={() => window.confirm('Log out of your student account?') && logout()}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11" /></svg>Log out</button>
+      <div className="stp-cols side">
+        <div className="stp-colA">
+          <section className="stp-prof stp-o1">
+            <div className="stp-avatar">{prof && prof.photo ? <img src={prof.photo} alt="Your profile" /> : <i>{user.name.charAt(0).toUpperCase()}</i>}
+              <label className="stp-cam" title="Change photo"><input type="file" accept="image/*" onChange={pick} aria-label="Change profile photo" />📷</label></div>
+            {prof && prof.photo && <button className="stp-rm" onClick={drop}>Remove photo</button>}
+            {ph && <small className={'stp-phmsg ' + ph[0]} role="status">{ph[1]}</small>}<h1>{user.name}</h1><p>{course}</p><span>{att && att.institute && att.institute.name}</span></section>
+          <form className="stp-card stp-o3" onSubmit={save}><h2>Change password</h2>
+            <input type="password" placeholder="Current password" required autoComplete="current-password" value={p.current} onChange={e => setP({ ...p, current: e.target.value })} />
+            <input type="password" placeholder="New password (6+ characters)" required minLength="6" autoComplete="new-password" value={p.password} onChange={e => setP({ ...p, password: e.target.value })} />
+            <button className="stp-go small" disabled={busy}>{busy ? 'Saving…' : 'Update password'}</button>
+            {m && <p className={m[0] === 'ok' ? 'stp-okmsg' : 'stp-err'} role="status">{m[1]}</p>}</form>
+          <button type="button" className="stp-logout stp-o4" onClick={() => window.confirm('Log out of your student account?') && logout()}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11" /></svg>Log out</button>
+        </div>
+        <div className="stp-colB groups">
+          {!prof && <p className="stp-empty stp-o2">Loading…</p>}
+          {groups.map(([t, rows]) => <section className="stp-card stp-o2" key={t}><h2>{t}</h2>{rows.map(([k, v]) => <div className="stp-line" key={k}><small>{k}</small><b>{v}</b></div>)}</section>)}
+          {prof && !prof.form.fullName && <p className="stp-note stp-o2">Your admission form details will show here once the office links them to your login.</p>}
+        </div>
+      </div>
       {crop && <PhotoCropper file={crop} onCancel={() => setCrop(null)} onDone={upload} />}
     </>);
 }

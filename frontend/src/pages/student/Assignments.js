@@ -34,6 +34,7 @@ export default function Assignments({ tasks, loadTasks }) {
   return (
     <>
       <h1 className="stp-title">Assignments</h1>
+      <p className="stp-lead">Tasks from your trainer. Submit your work before the due date.</p>
       <div className="stp-tiles three"><div><small>Total</small><b>{tasks.length}</b></div><div><small>To do</small><b>{todo.length}</b></div><div><small>Submitted</small><b>{done.length}</b></div></div>
       <div className="stp-chips">{[['todo', 'To do'], ['done', 'Submitted'], ['all', 'All']].map(([k, n]) => <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{n}</button>)}</div>
       {list.map(t => <Task key={t.id} t={t} reload={loadTasks} />)}

@@ -10,6 +10,7 @@ export default function Results({ results }) {
   return (
     <>
       <h1 className="stp-title">Results</h1>
+      <p className="stp-lead">Your test scores, progress and trainer remarks.</p>
       {!results.length ? <section className="stp-card"><p className="stp-empty">Your results will appear here after your trainer adds them.</p></section> : <>
         <div className="stp-tiles three"><div><small>Tests</small><b>{results.length}</b></div><div><small>Average</small><b>{avg}%</b></div><div><small>Best</small><b>{Math.max(...ps)}%</b></div></div>
         <section className="stp-card stp-wide"><h2>Progress</h2>

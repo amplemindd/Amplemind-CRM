@@ -1,5 +1,5 @@
 /* Student app. Flat + clean: halka radius (8px), border wale cards, mobile pehle.
-   Mobile = neeche tab bar | Tablet = wider single column | Desktop (900px+) = left sidebar + 2-column cards */
+   Mobile = neeche tab bar | Tablet = wider single column | Laptop (1024px+) = left sidebar + wide 2-column dashboard */
 .stp{--g:#2f7d36;--gd:#256a2c;--dk:#10241d;--lt:#8cc63f;--mut:#5d7467;--line:#dfe7e2;--bg:#f2f5f3;--r:8px;--rs:6px;
   min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--dk);display:flex;flex-direction:column;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .stp *{box-sizing:border-box}
@@ -126,6 +126,14 @@ form.stp-card input:focus,.stp-task form textarea:focus,.stp-task form input:foc
 .stp-fb{background:#fff8e6;border-radius:var(--rs);padding:8px 10px}
 .stp-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
+/* ---------- Layout helpers (Home / Attendance / Payments / Profile) ----------
+   Mobile par ye wrappers gayab (display:contents) aur .stp-oN se order set hota hai. Laptop par 2 columns ban jate hain. */
+.stp-cols,.stp-colA,.stp-colB{display:contents}
+.stp-lead{margin:-6px 0 2px!important;color:var(--mut);font-size:14.5px}
+.stp-hr{display:none}
+.stp-hchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.stp-hchip{background:rgba(255,255,255,.13);border-radius:99px;padding:5px 12px;font-size:13px;color:#e6f2ea}
+@media (max-width:1023.98px){.stp-o1{order:1}.stp-o2{order:2}.stp-o3{order:3}.stp-o4{order:4}.stp-o5{order:5}}
+
 /* ---------- Tablet ---------- */
 @media (min-width:600px){
   .stp-main{padding:20px 20px 24px}
@@ -134,35 +142,93 @@ form.stp-card input:focus,.stp-task form textarea:focus,.stp-task form input:foc
   .stp-logout{width:auto;min-width:200px;justify-self:end}
 }
 
-/* ---------- Desktop: left sidebar + 2 columns ---------- */
-@media (min-width:900px){
-  .stp{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto 1fr;padding-bottom:0}
-  .stp-top{grid-column:1/-1;padding-left:24px}
-  .stp-tabs{position:sticky;top:64px;bottom:auto;align-self:start;grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:2px;height:calc(100vh - 64px);background:#fff;border-top:0;border-right:1px solid var(--line);padding:16px 12px}
-  .stp-tabs button{display:flex;align-items:center;gap:12px;justify-items:start;min-height:46px;padding:0 12px;border-top:0;border-left:3px solid transparent;margin:0;border-radius:var(--rs);color:#4f6558;text-align:left}
+/* ---------- Laptop / desktop (1024px+): sidebar + wide dashboard ---------- */
+@media (min-width:1024px){
+  .stp{display:grid;grid-template-columns:264px minmax(0,1fr);grid-template-rows:64px minmax(0,1fr);padding-bottom:0}
+  .stp-top{grid-column:1/-1;height:64px;padding:0 28px;justify-content:space-between}
+  .stp-hr{display:flex;align-items:center;gap:18px}
+  .stp-date{color:#a9c2b4;font-size:14px}
+  .stp-chip{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.09);border:0;color:#fff;cursor:pointer;font-family:inherit;border-radius:99px;padding:4px 16px 4px 4px;font-size:14.5px}
+  .stp-chip:hover{background:rgba(255,255,255,.16)}
+  .stp-head{align-items:center}
+  .stp-chip>img,.stp-chip>i{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--lt);color:var(--dk);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px}
+  .stp-chip>img{background:#fff}
+  .stp-out{display:flex;align-items:center;gap:8px;background:none;border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:600}
+  .stp-out:hover{background:rgba(255,255,255,.1)}
+
+  /* sidebar */
+  .stp-tabs{position:sticky;top:64px;bottom:auto;align-self:start;grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:4px;height:calc(100vh - 64px);height:calc(100dvh - 64px);background:#fff;border-top:0;border-right:1px solid var(--line);padding:22px 14px}
+  .stp-tabs button{display:flex;align-items:center;gap:14px;justify-items:start;min-height:48px;padding:0 16px;border-top:0;border-left:0;margin:0;border-radius:10px;color:#4f6558;text-align:left}
   .stp-tabs button:hover{background:var(--bg)}
-  .stp-tabs span{font-size:15px}
-  .stp-tabs .on{border-left-color:var(--g);background:none;color:var(--g)}
-  .stp-tabs .on:hover{background:var(--bg)}
-  .stp-main{grid-column:2;grid-row:2;max-width:1040px;margin:0;padding:28px 32px 40px;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-  .stp-title,.stp-sub,.stp-hero,.stp-tiles,.stp-tools,.stp-chips,.stp-note,.stp-empty,.stp-prof,.stp-balance,.stp-wide,.stp-main>p{grid-column:1/-1}
-  .stp-title{font-size:26px}
-  .stp-hero{padding:26px 28px}.stp-hero h1{font-size:34px}
-  .stp-chips button{flex:none;min-width:130px}
-  .stp-chips{justify-content:flex-start}
-  .stp-tiles.three{max-width:560px}
+  .stp-tabs span{font-size:15px;max-width:none}
+  .stp-tabs .on{background:#e6f3e8;color:var(--gd);font-weight:700;border-top:0}
+  .stp-tabs .on:hover{background:#e6f3e8}
+
+  /* page */
+  .stp-main{grid-column:2;grid-row:2;width:100%;max-width:1480px;margin:0 auto;padding:34px 44px 64px;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}
+  .stp-main>*{grid-column:1/-1}
+  .stp-title{font-size:30px}
+  .stp-lead{font-size:15.5px}
+  .stp-sub{font-size:17px}
+  .stp-card{padding:22px 24px;border-radius:12px;box-shadow:0 1px 2px rgba(16,36,29,.04)}
+  .stp-card h2{font-size:17px;margin-bottom:14px}
+  .stp-pill{border-radius:99px;padding:4px 12px}
+  .stp-go{width:auto;min-width:200px}.stp-go.small{min-width:0}
+  .stp-logout{display:none}
+
+  /* 2 column rails */
+  .stp-cols{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr);gap:20px;align-items:start}
+  .stp-cols.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stp-cols.side{grid-template-columns:minmax(320px,390px) minmax(0,1fr)}
+  .stp-cols.wideL{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+  .stp-colA,.stp-colB{display:grid;gap:20px;align-content:start;min-width:0}
+  .stp-colB.groups{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .stp-colB.groups>.stp-note{grid-column:1/-1}
+
+  /* Home */
+  .stp-hero{padding:32px 40px;border-radius:14px;background:radial-gradient(760px 240px at 88% -10%,rgba(140,198,63,.30),transparent 62%),linear-gradient(135deg,#10241d,#1d4a34)}
+  .stp-hero h1{font-size:40px}.stp-hero p{font-size:17px}
+  .stp-hero>img,.stp-hero>i{width:104px;height:104px;font-size:42px}
+  .stp-tiles{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:20px}
+  .stp-tiles>button,.stp-tiles>div{padding:20px 22px;border-radius:12px;box-shadow:0 1px 2px rgba(16,36,29,.04);gap:3px}
+  .stp-tiles>button{transition:border-color .12s,box-shadow .12s,transform .12s}.stp-tiles>button:hover{border-color:#9fbfa8;box-shadow:0 6px 18px rgba(16,36,29,.08);transform:translateY(-1px)}
+  .stp-tiles b{font-size:32px}.stp-tiles small{font-size:14px}
+  .stp-tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))!important;max-width:none}.stp-tiles.three>div{text-align:left;padding:20px 22px}.stp-tiles.three b{font-size:30px}
+  .ic{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;font-size:21px;margin-bottom:12px}
+  .ic.g{background:#e3f6ea}.ic.o{background:#fff1d6}.ic.b{background:#e6eefc}.ic.p{background:#efe8fb}
+  .stp-week{gap:12px}.stp-week div{padding:14px 0;border-radius:10px}.stp-week small{font-size:12.5px}.stp-week i{width:38px;height:38px;font-size:14px}
+  .stp-done{padding:20px}
+
+  /* Attendance */
+  .stp-ring{gap:32px}.stp-ring b{font-size:21px}
+  .stp-cal{gap:8px}.stp-cal i{font-size:12.5px;padding-bottom:2px}.stp-cal span{aspect-ratio:auto;height:54px;font-size:15px;border-radius:8px}
+  .stp-nav b{font-size:18px}
+
+  /* Results + Assignments (cards 2 / 3 ek line me) */
+  .stp-chart{height:250px;gap:14px}.stp-chart span{max-width:52px}.stp-chart em{font-size:12px}.stp-chart small{font-size:11px}
+  .stp-main>.stp-test,.stp-main>.stp-task{grid-column:span 6}
+  .stp-chips{justify-content:flex-start}.stp-chips button{flex:none;min-width:140px}
+
+  /* Payments */
+  .stp-balance{padding:28px 34px;border-radius:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:56px;row-gap:4px;align-items:center}
+  .stp-balance>small,.stp-balance>b{grid-column:1}.stp-balance>small{grid-row:1;align-self:end}.stp-balance>b{grid-row:2;font-size:46px;align-self:start}
+  .stp-balance>.stp-bar{grid-column:2;grid-row:1;align-self:end;height:10px;margin:0 0 6px}.stp-balance>span{grid-column:2;grid-row:2;align-self:start}.stp-balance>p{grid-column:2;grid-row:3;margin-top:8px}
+  .stp-balance:not(:has(p))>.stp-bar{grid-row:1}
+
+  /* Profile */
+  .stp-prof{padding:34px 20px;border-radius:14px}
+  .stp-avatar,.stp-avatar>img,.stp-avatar>i{width:112px;height:112px}.stp-avatar>i{font-size:44px}
+  .stp-prof h1{font-size:26px;margin-top:6px}
+  .stp-line{padding:13px 0}
 }
-@media (min-width:1200px){.stp{grid-template-columns:256px minmax(0,1fr)}.stp-main{padding-left:40px}}
+@media (min-width:1440px){
+  .stp{grid-template-columns:276px minmax(0,1fr)}
+  .stp-main>.stp-test,.stp-main>.stp-task{grid-column:span 4}
+}
+@media (min-width:1100px) and (max-width:1279px){
+  .stp-cols{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}
+  .stp-main{padding-left:32px;padding-right:32px}
+}
+
 @media (prefers-reduced-motion:reduce){.stp-main{animation:none}}
 @media print{body *{visibility:hidden}.stp-rc,.stp-rc *{visibility:visible}.stp-modal{position:static;background:none}.stp-rc{position:absolute;left:0;top:0;width:100%;max-width:none}.stp-act{display:none}.stp-amt{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-
-/* Download app card */
-.stp-install{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;position:relative;padding-right:40px}
-.stp-install .stp-ii{color:var(--g);flex:none}
-.stp-install b{display:block;margin-bottom:2px}.stp-install small{color:var(--mut);font-size:13.5px;line-height:1.45}
-.stp-install .stp-go{width:auto;white-space:nowrap}
-.stp-x{position:absolute;top:6px;right:8px;width:32px;height:32px;border:0;background:none;color:var(--mut);font-size:24px;line-height:1}.stp-x:hover{color:var(--dk)}
-@media(max-width:520px){.stp-install{grid-template-columns:auto 1fr}.stp-install .stp-go{grid-column:1/-1;width:100%}}
-
-.stp-chip{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.4);background:none;color:#fff;border-radius:var(--rs);padding:8px 12px;font-size:14px;font-weight:700;white-space:nowrap}
-.stp-chip:hover{background:rgba(255,255,255,.12)}
