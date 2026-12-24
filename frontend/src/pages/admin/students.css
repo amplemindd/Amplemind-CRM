@@ -149,7 +149,7 @@
   .sx,.sx-tw{min-width:0;max-width:100%}
   .stu-seg{display:flex;width:100%}.stu-seg button{flex:1;min-width:0;padding:9px 6px}.stu-seg button em{margin-left:5px;padding:1px 6px}
   .sx-tw table{min-width:0!important} /* ui.css ka table{min-width:560px} mobile par table ko screen se chaudha kar deta tha */
-  .sx-tw tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 14px;padding:14px;overflow:hidden}
+  .sx-tw tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 14px;padding:14px}
   .sx-tw td{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;padding:0;margin:0;text-align:left;min-width:0}
   .sx-tw td::before{font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:#8592a8}
   /* order: Student | Course, Login | Attendance, This month | Actions */
@@ -185,4 +185,19 @@
 }
 @media(min-width:701px) and (max-width:860px){
   .sx-tw th:nth-child(2),.sx-tw td[data-l="Course"]{display:none}
+}
+
+/* "More" button: dots hamesha dikhe; mobile par menu bottom-sheet */
+.sx-dots{fill:#3a475c;flex:none}.sx-mlbl{display:none}
+.stu-more summary{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:700px){
+  .sx-acts{grid-template-columns:1fr 1fr 1fr}
+  .sx-acts>.stu-more{width:auto}.sx-acts>.stu-more summary{width:100%;justify-content:center;min-width:0}
+  .sx-mlbl{display:inline;font-weight:600}
+  .stu-more[open]>summary{background:#eef3ff;border-color:#9db4ee}
+  .stu-more[open]::before{content:"";position:fixed;inset:0;background:rgba(15,27,51,.45);z-index:90}
+  .sx-tw .stu-menu{position:fixed;left:0;right:0;bottom:0;top:auto;max-width:none;width:auto;border-radius:18px 18px 0 0;padding:10px 12px 22px;z-index:91;box-shadow:0 -12px 40px rgba(15,27,51,.25);animation:sxSheet .18s ease-out}
+  .sx-tw .stu-menu::before{content:"";display:block;width:40px;height:4px;border-radius:9px;background:#d4dbe8;margin:0 auto 8px}
+  .sx-tw .stu-menu button{padding:14px 10px;font-size:15px;border-radius:10px}
+  @keyframes sxSheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 }

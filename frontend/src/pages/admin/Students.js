@@ -128,7 +128,7 @@ export default function Students() {
   useEffect(() => { if (!msg) return undefined; const t = setTimeout(() => setMsg(''), 3500); return () => clearTimeout(t); }, [msg]);
   // "More" menu: bahar click karne par band
   useEffect(() => {
-    const off = e => document.querySelectorAll('details.stu-more[open]').forEach(el => { if (!el.contains(e.target)) el.open = false; });
+    const off = e => document.querySelectorAll('details.stu-more[open]').forEach(el => { if (!el.contains(e.target) || e.target === el) el.open = false; });
     document.addEventListener('mousedown', off); document.addEventListener('touchstart', off);
     return () => { document.removeEventListener('mousedown', off); document.removeEventListener('touchstart', off); };
   }, []);
@@ -208,7 +208,7 @@ export default function Students() {
               <button className={'sx-pres' + (r.present ? ' on' : '')} title={r.present ? 'Marked present. Click to mark absent' : 'Mark present'} aria-pressed={r.present} onClick={() => run(api('POST', `students/${r.id}/mark`, { date, present: !r.present }), r.present ? 'Marked absent' : 'Marked present')}><Icon name="check" />{r.present ? 'Present' : 'Mark present'}</button>
               <button className="btn sm" title="Marks" aria-label={`Marks for ${r.name}`} onClick={() => setResFor(r)}><Icon name="chart" /><span className="lbl">Marks</span></button>
               <button className="btn sm" title="Fees" aria-label={`Fees for ${r.name}`} onClick={() => setFeesFor(r)}><Icon name="rupee" /><span className="lbl">Fees</span></button>
-              <details className="stu-more"><summary className="btn sm" aria-label={`More actions for ${r.name}`}><Icon name="dots" /></summary><div className="stu-menu">
+              <details className="stu-more"><summary className="btn sm" aria-label={`More actions for ${r.name}`}><svg className="sx-dots" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg><span className="sx-mlbl">More</span></summary><div className="stu-menu">
                 <button onClick={e => { shut(e); resetPw(r); }}><Icon name="key" />Reset password</button>
                 <button onClick={e => { shut(e); run(api('POST', `students/${r.id}/enabled`, { enabled: !r.enabled }), r.enabled ? 'Login disabled' : 'Login enabled'); }}><Icon name="lock" />{r.enabled ? 'Disable login' : 'Enable login'}</button>
                 <button className="red" onClick={e => { shut(e); del(r, false); }}><Icon name="trash" />Delete student</button>
