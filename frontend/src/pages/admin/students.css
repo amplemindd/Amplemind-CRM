@@ -143,3 +143,46 @@
 /* ===== Icons ke peeche ka background nahi (sirf rang wale icons) ===== */
 .sx-ti,.sx-ic,.sx-pend .sx-ic,.sx-empty>span,.sx-tile.green .sx-ti,.sx-tile.amber .sx-ti{background:none;width:auto;height:auto;border-radius:0}
 .sx-ti .ico{width:30px;height:30px}.sx-ic .ico{width:24px;height:24px}.sx-empty>span .ico{width:40px;height:40px}
+
+/* ===== Mobile student cards (700px aur chhote): ab screen se bahar nahi jaate, sab kuch card ke andar aata hai ===== */
+@media(max-width:700px){
+  .sx,.sx-tw{min-width:0;max-width:100%}
+  .stu-seg{display:flex;width:100%}.stu-seg button{flex:1;min-width:0;padding:9px 6px}.stu-seg button em{margin-left:5px;padding:1px 6px}
+  .sx-tw table{min-width:0!important} /* ui.css ka table{min-width:560px} mobile par table ko screen se chaudha kar deta tha */
+  .sx-tw tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 14px;padding:14px;overflow:hidden}
+  .sx-tw td{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;padding:0;margin:0;text-align:left;min-width:0}
+  .sx-tw td::before{font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:#8592a8}
+  /* order: Student | Course, Login | Attendance, This month | Actions */
+  .sx-tw td[data-l="Student"]{order:0;grid-column:1/-1;flex-direction:row;align-items:center;padding:0 0 12px;margin:0;border-bottom:1px solid #eef1f6}
+  .sx-tw td[data-l="Course"]{order:1}.sx-tw td[data-l="Login"]{order:2}.sx-tw td[data-l="Attendance"]{order:3}.sx-tw td[data-l="This month"]{order:4}
+  .sx-tw td.stu-act{order:5;grid-column:1/-1;display:block;padding:2px 0 0!important;border:0}
+  .sx-tw .stu-who{flex:1;min-width:0;width:100%}.sx-tw .stu-who>div{flex:1;min-width:0}
+  .sx-tw .stu-who b{font-size:15.5px;overflow-wrap:anywhere}
+  .sx-tw .stu-who small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sx-tw .stu-chip{max-width:100%;white-space:normal;line-height:1.3}
+  .sx-tw .stu-pill{white-space:normal;line-height:1.3}
+  .sx-mo{width:100%;min-width:0}.sx-mo small{white-space:normal}
+  .sx-acts{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;width:100%;white-space:normal;justify-content:stretch}
+  .sx-acts>.btn,.sx-acts>.sx-pres{width:100%;min-width:0;justify-content:center;min-height:42px;padding-top:8px;padding-bottom:8px}
+  .sx-acts>.sx-pres{grid-column:1/-1;font-size:14.5px}
+  .sx-acts>.stu-more{flex:none;width:auto}.sx-acts>.stu-more summary{min-width:46px;min-height:42px;justify-content:center}
+  .sx-tw .stu-menu{right:0;left:auto;max-width:calc(100vw - 48px)}
+  .sx-acts .lbl{display:inline}
+  .sx-bar{gap:8px}.sx-chips{margin-right:-12px;padding-right:12px}
+  .sx-foot{padding:10px 0 0;border:0}
+}
+@media(max-width:360px){
+  .sx-tw tr{padding:12px;gap:10px}.sx-tile b{font-size:21px}.sx-digits b{width:36px;height:44px;font-size:24px}
+}
+
+/* tablet: table screen me fit ho, Actions bahar na jaye */
+@media(min-width:701px) and (max-width:1100px){
+  .sx-tw table{table-layout:auto}
+  .sx-tw th:nth-child(4),.sx-tw td[data-l="This month"]{display:none}
+  .sx-tw td,.sx-tw th{padding-left:10px;padding-right:10px}
+  .sx-tw .stu-who small{max-width:150px}
+  .sx-tw .stu-chip{max-width:130px}
+}
+@media(min-width:701px) and (max-width:860px){
+  .sx-tw th:nth-child(2),.sx-tw td[data-l="Course"]{display:none}
+}
