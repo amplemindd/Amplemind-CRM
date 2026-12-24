@@ -7,3 +7,6 @@
 .ip-add span{font-size:26px;line-height:1;text-align:center}.ip-add small{font-size:12px;font-weight:600}
 .ip-hint{display:block;margin-top:6px;color:#7a869b;font-size:12px}
 .ip-grid.ro{margin:8px 0}
+.ip-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ip-btns button{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border:1px solid #cdd6e6;border-radius:12px;background:#f7f9fc;color:#243350;font:inherit;font-weight:600;cursor:pointer}
+.ip-btns button:disabled{opacity:.6}
