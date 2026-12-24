@@ -47,7 +47,7 @@ export default function StudentAssignments({ courses, adding, setAdding, notify 
         const late = a.due && a.due < todayIso(), pct = a.total ? Math.round(a.submitted * 100 / a.total) : 0;
         return <button className="stu-card stu-asg" key={a.id} onClick={() => setOpen(a)}>
           <div className="stu-head"><b>{a.title}</b><span className={'stu-pill ' + (late ? 'off' : 'mut')}>{a.due ? (late ? 'Closed ' : 'Due ') + dmy(a.due) : 'No due date'}</span></div>
-          <small>{a.course || 'All courses'} · Given {a.created}</small>
+          <small>{a.own ? 'Direct submission by ' + (a.by_name || 'student') : (a.course || 'All courses') + ' · Given ' + a.created}</small>
           <div className="stu-meter"><i style={{ width: pct + '%' }} /></div><small>{a.submitted} of {a.total} students submitted</small></button>;
       })}</div>
       {open && <Detail a={open} close={() => setOpen(null)} reload={load} />}
