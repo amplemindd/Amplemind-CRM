@@ -4,6 +4,7 @@ const express = require('express');
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
 const notify = require('../utils/notify');
+const wa = require('../utils/whatsapp');
 const { parseFields, readAnswers } = require('../utils/formFields');
 
 const r = express.Router();
@@ -136,6 +137,7 @@ r.post('/:token', wrap(async (req, res) => {
       const body = `${l.title || l.label}${lead.city ? ' - ' + lead.city : ''}${docs.length ? ` (${docs.length} file${docs.length > 1 ? 's' : ''})` : ''}`;
       await notify({ to_role: 'admin', kind: 'task_done', title: `New lead: ${name}`, body, link: '/admin/customers' });
       if (l.assigned_id) await notify({ to_role: 'employee', to_id: l.assigned_id, kind: 'task', title: `New lead assigned: ${name}`, body, link: '' });
+      wa.enquiryThanks({ name: got.contact || got.business, phone: got.whatsapp || got.phone }); // WhatsApp thank-you (ON ho tabhi)
       return res.json({ ok: true });
     } catch (e) {
       await db.pool.query('UPDATE lead_forms SET responses=GREATEST(COALESCE(responses,1)-1,0) WHERE id=?', [l.id]).catch(() => {});
@@ -184,6 +186,7 @@ r.post('/:token', wrap(async (req, res) => {
     const body = `${contact}${city ? ' - ' + city : ''}${docs.length ? ` (${docs.length} file${docs.length > 1 ? 's' : ''})` : ''}`;
     await notify({ to_role: 'admin', kind: 'task_done', title: `New lead: ${business}`, body, link: '/admin/customers' });
     if (l.assigned_id) await notify({ to_role: 'employee', to_id: l.assigned_id, kind: 'task', title: `New lead assigned: ${business}`, body, link: '' });
+    wa.enquiryThanks({ name: contact || business, phone: whatsapp || phone }); // WhatsApp thank-you (ON ho tabhi)
     res.json({ ok: true });
   } catch (e) {
     await db.pool.query(`UPDATE lead_forms SET status='Active' WHERE id=? AND status='Submitting'`, [l.id]).catch(() => {});

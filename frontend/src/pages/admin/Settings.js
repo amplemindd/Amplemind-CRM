@@ -6,6 +6,7 @@ import ChangePassword from '../../components/ChangePassword';
 import Icon from '../../components/Icon';
 import ImagePick from '../../components/ImagePick';
 import PageHead from '../../components/PageHead';
+import WhatsAppSettings from '../../components/WhatsAppSettings';
 import { useUI } from '../../components/UI';
 import { copyText, deptUrl } from '../../utils';
 
@@ -89,6 +90,7 @@ export default function Settings() {
         </div>
       </div>
       <BrandSettings />
+      <WhatsAppSettings />
     </>
   );
 }

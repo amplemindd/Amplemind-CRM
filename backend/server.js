@@ -49,6 +49,7 @@ const admin = [authenticate, requireRole('admin')];
 const company = require('./routes/company');
 app.get('/api/company', authenticate, company.read);
 app.put('/api/company', ...admin, company.write);
+app.use('/api/whatsapp', ...admin, require('./routes/whatsapp'));
 app.use('/api/students', ...admin, require('./routes/students').admin);
 app.use('/api/mentors', ...admin, require('./routes/mentors'));
 app.use('/api/admissions', ...admin, require('./routes/admissions').admin);
@@ -124,5 +125,5 @@ app.get('*', (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-db.init().then(() => app.listen(PORT, () => console.log(`CRM chal raha hai: http://localhost:${PORT} (API)`)))
+db.init().then(() => { app.listen(PORT, () => console.log(`CRM chal raha hai: http://localhost:${PORT} (API)`)); require('./utils/whatsappJobs').start(); })
   .catch(e => { console.error('DB error - .env check karo:', e.message); process.exit(1); });

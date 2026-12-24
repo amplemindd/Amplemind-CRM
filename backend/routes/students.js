@@ -7,6 +7,7 @@ const SECRET = require('../config/secret');
 const fileCheck = require('../utils/fileCheck');
 const wrap = require('../utils/wrap');
 const notify = require('../utils/notify');
+const wa = require('../utils/whatsapp');
 
 let ready;
 const setup = () => ready || (ready = (async () => {
@@ -195,6 +196,7 @@ admin.post('/assignments', wrap(async (req, res) => {
   if (b.due && !DAY.test(b.due)) throw wrap.err(400, 'Choose a valid due date');
   await db.raw.query('INSERT INTO assignments (tenant_id,title,details,course,due_date,link) VALUES (?,?,?,?,?,?)',
     [tid(req), title, String(b.details || '').slice(0, 5000), String(b.course || '').trim().slice(0, 160), b.due || null, url(b.link)]);
+  wa.assignmentNotice(tid(req), { title, due: b.due, course: String(b.course || '').trim() }); // WhatsApp (ON ho tabhi)
   res.json({ ok: true });
 }));
 admin.get('/assignments/:id', wrap(async (req, res) => {
