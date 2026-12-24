@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api';
+import { Thumbs } from '../../components/ImgPicker';
 
 const dmy = s => (s ? s.split('-').reverse().join('-') : '');
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -22,7 +23,7 @@ function Detail({ a, close, reload }) {
       {rows && rows.map(s => <div className="stu-sub-row" key={s.id}>
         <div className="stu-sub-top"><b>{s.name}</b><span className={'stu-pill ' + (s.submitted ? 'on' : 'mut')}>{s.submitted ? 'Submitted' : 'Not submitted'}</span></div>
         {s.submitted && <>
-          <small>{s.at}</small>{s.note && <p className="stu-txt">{s.note}</p>}{s.link && <a href={s.link} target="_blank" rel="noreferrer noopener">{s.link}</a>}
+          <small>{s.at}</small>{s.note && <p className="stu-txt">{s.note}</p>}{s.link && <a href={s.link} target="_blank" rel="noreferrer noopener">{s.link}</a>}<Thumbs files={s.files} />
           <div className="stu-rev"><input placeholder="Remarks for the student" maxLength="255" value={rem[s.id] || ''} onChange={e => setRem({ ...rem, [s.id]: e.target.value })} /><button className="btn" onClick={() => saveRem(s)}>Save</button></div></>}
       </div>)}
       {rows && !rows.length && <p className="stu-empty">No students in this course yet.</p>}

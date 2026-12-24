@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { api } from '../../api';
+import { ImgPicker, Thumbs } from '../../components/ImgPicker';
 
 const left = due => { if (!due) return null; const d = Math.round((new Date(due + 'T23:59:59') - new Date()) / 86400000); return d < 0 ? ['bad', 'Overdue'] : d === 0 ? ['warn', 'Due today'] : d === 1 ? ['warn', 'Due tomorrow'] : ['', `Due in ${d} days`]; };
 const dmy = s => s.split('-').reverse().join('-');
 
 function Task({ t, reload }) {
-  const [open, setOpen] = useState(false), [f, setF] = useState({ note: t.mynote || '', link: t.mylink || '' }), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const [open, setOpen] = useState(false), [f, setF] = useState({ note: t.mynote || '', link: t.mylink || '' }), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [old, setOld] = useState(t.myfiles || []), [fresh, setFresh] = useState([]);
   const st = left(t.due), late = !t.submitted && st && st[0] === 'bad';
-  const send = async e => { e.preventDefault(); setBusy(true); setErr(''); try { await api('POST', `student/assignments/${t.id}/submit`, f); setOpen(false); await reload(); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
+  const send = async e => { e.preventDefault(); setBusy(true); setErr(''); try { await api('POST', `student/assignments/${t.id}/submit`, { ...f, keep: old.map(o => o.id), files: fresh }); setFresh([]); setOpen(false); await reload(); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
   const remove = async () => { if (!window.confirm('Remove this submission?')) return; try { await api('DELETE', `student/assignments/${t.id}`); await reload(); } catch (x) { setErr(x.message); } };
   return (
     <section className={'stp-card stp-task ' + (t.submitted ? 'done' : late ? 'late' : '')}>
@@ -16,21 +17,22 @@ function Task({ t, reload }) {
       {t.due && <p className={'stp-due ' + (t.submitted ? '' : st[0])}>{dmy(t.due)}{!t.submitted && st ? ' · ' + st[1] : ''}</p>}
       {t.details && <p className="stp-txt">{t.details}</p>}
       {t.link && <a className="stp-linkbtn" href={t.link} target="_blank" rel="noreferrer noopener">Open attached link ↗</a>}
-      {t.submitted && !open && <div className="stp-mine"><small>Your submission · {t.submitted_at}</small>{t.mynote && <p>{t.mynote}</p>}{t.mylink && <a href={t.mylink} target="_blank" rel="noreferrer noopener">{t.mylink}</a>}
+      {t.submitted && !open && <div className="stp-mine"><small>Your submission · {t.submitted_at}</small>{t.mynote && <p>{t.mynote}</p>}{t.mylink && <a href={t.mylink} target="_blank" rel="noreferrer noopener">{t.mylink}</a>}<Thumbs files={t.myfiles} />
         {t.remarks && <p className="stp-fb"><b>Trainer’s remarks:</b> {t.remarks}</p>}</div>}
       {open ? <form onSubmit={send}>
         <textarea rows="4" placeholder="Write your answer or a short note" value={f.note} onChange={e => setF({ ...f, note: e.target.value })} />
         <input type="url" placeholder="Link to your work (GitHub, Drive…) – optional" value={f.link} onChange={e => setF({ ...f, link: e.target.value })} />
+        <ImgPicker old={old} setOld={setOld} fresh={fresh} setFresh={setFresh} onError={setErr} />
         {err && <p className="stp-err" role="alert">{err}</p>}
         <div className="stp-two"><button className="stp-go small" disabled={busy}>{busy ? 'Sending…' : t.submitted ? 'Update submission' : 'Submit'}</button><button type="button" className="stp-go small ghost" onClick={() => setOpen(false)}>Cancel</button></div></form>
-        : <div className="stp-two"><button className={'stp-go small' + (t.submitted ? ' ghost' : '')} onClick={() => setOpen(true)}>{t.submitted ? 'Edit submission' : 'Submit my work'}</button>
+        : <div className="stp-two"><button className={'stp-go small' + (t.submitted ? ' ghost' : '')} onClick={() => { setOld(t.myfiles || []); setFresh([]); setOpen(true); }}>{t.submitted ? 'Edit submission' : 'Submit my work'}</button>
           {t.own && <button className="stp-go small ghost" onClick={remove}>Remove</button>}</div>}
     </section>);
 }
 
 function Direct({ reload, done }) {
-  const [open, setOpen] = useState(false), [f, setF] = useState({ title: '', note: '', link: '' }), [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  const send = async e => { e.preventDefault(); setBusy(true); setErr(''); try { await api('POST', 'student/assignments/direct', f); setF({ title: '', note: '', link: '' }); setOpen(false); await reload(); done(); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
+  const [open, setOpen] = useState(false), [f, setF] = useState({ title: '', note: '', link: '' }), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [fresh, setFresh] = useState([]);
+  const send = async e => { e.preventDefault(); setBusy(true); setErr(''); try { await api('POST', 'student/assignments/direct', { ...f, files: fresh }); setF({ title: '', note: '', link: '' }); setFresh([]); setOpen(false); await reload(); done(); } catch (x) { setErr(x.message); } finally { setBusy(false); } };
   if (!open) return <button className="stp-go" style={{ marginBottom: 12 }} onClick={() => setOpen(true)}>+ Submit work directly</button>;
   return (
     <section className="stp-card stp-task">
@@ -39,6 +41,7 @@ function Direct({ reload, done }) {
         <input required maxLength="160" placeholder="What did you work on? (title)" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} />
         <textarea rows="4" placeholder="Write your answer or a short note" value={f.note} onChange={e => setF({ ...f, note: e.target.value })} />
         <input type="url" placeholder="Link to your work (GitHub, Drive…) – optional" value={f.link} onChange={e => setF({ ...f, link: e.target.value })} />
+        <ImgPicker old={[]} setOld={() => {}} fresh={fresh} setFresh={setFresh} onError={setErr} />
         {err && <p className="stp-err" role="alert">{err}</p>}
         <div className="stp-two"><button className="stp-go small" disabled={busy}>{busy ? 'Sending…' : 'Submit'}</button><button type="button" className="stp-go small ghost" onClick={() => setOpen(false)}>Cancel</button></div>
       </form>

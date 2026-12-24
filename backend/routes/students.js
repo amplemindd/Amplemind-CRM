@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const db = require('../config/db');
 const SECRET = require('../config/secret');
+const fileCheck = require('../utils/fileCheck');
 const wrap = require('../utils/wrap');
 const notify = require('../utils/notify');
 
@@ -19,6 +20,7 @@ const setup = () => ready || (ready = (async () => {
     due_date DATE NULL, link VARCHAR(500) NOT NULL DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, KEY(tenant_id))`);
   await db.raw.query(`CREATE TABLE IF NOT EXISTS assignment_submissions (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL, assignment_id INT NOT NULL, student_id INT NOT NULL, note TEXT,
     link VARCHAR(500) NOT NULL DEFAULT '', submitted_at DATETIME NOT NULL, remarks VARCHAR(255) NOT NULL DEFAULT '', UNIQUE KEY one_each (assignment_id, student_id))`);
+  await db.raw.query(`CREATE TABLE IF NOT EXISTS assignment_files (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL, assignment_id INT NOT NULL, student_id INT NOT NULL, name VARCHAR(120) NOT NULL DEFAULT '', data MEDIUMTEXT NOT NULL, KEY(assignment_id, student_id))`);
   await db.raw.query('ALTER TABLE assignments ADD COLUMN owner_student INT NOT NULL DEFAULT 0').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
   await db.raw.query('ALTER TABLE students ADD COLUMN photo MEDIUMTEXT NULL').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
   await db.raw.query('CREATE TABLE IF NOT EXISTS student_settings (tenant_id INT PRIMARY KEY, require_code TINYINT NOT NULL DEFAULT 1)');
@@ -150,6 +152,23 @@ admin.delete('/:id', wrap(async (req, res) => {
 // ---- Assignments: admin deta hai, course wale students ko dikhta hai ----
 const url = v => { const t = String(v || '').trim().slice(0, 500); if (t && !/^https?:\/\/\S+$/i.test(t)) throw wrap.err(400, 'Link must start with http:// or https://'); return t; };
 // owner_student > 0 = student ne khud direct submit kiya (sirf wahi student + admin dekhte hain)
+// Submission ke saath photos (max 6). keep = purani file ids jo rakhni hain (undefined = kuch mat hatao)
+const MAXPIC = 6;
+const saveFiles = async (s, aid, files, keep) => {
+  const add = (Array.isArray(files) ? files : []).slice(0, MAXPIC);
+  if (Array.isArray(keep)) {
+    const ids = keep.map(Number).filter(Boolean);
+    await db.raw.query(`DELETE FROM assignment_files WHERE assignment_id=? AND student_id=? ${ids.length ? 'AND id NOT IN (?)' : ''}`, ids.length ? [aid, s.id, ids] : [aid, s.id]);
+  }
+  const [[c]] = await db.raw.query('SELECT COUNT(*) n FROM assignment_files WHERE assignment_id=? AND student_id=?', [aid, s.id]);
+  if (c.n + add.length > MAXPIC) throw wrap.err(400, `You can attach up to ${MAXPIC} photos`);
+  for (const f of add) {
+    const data = fileCheck('Photo', f && f.data);
+    if (!data.startsWith('data:image/')) throw wrap.err(400, 'Only photos (JPG / PNG) can be attached');
+    await db.raw.query('INSERT INTO assignment_files (tenant_id,assignment_id,student_id,name,data) VALUES (?,?,?,?,?)', [s.tenant_id, aid, s.id, String(f.name || 'photo').slice(0, 120), data]);
+  }
+};
+const filesOf = async (aid, sid) => { const [r] = await db.raw.query('SELECT id,name,data FROM assignment_files WHERE assignment_id=? AND student_id=? ORDER BY id', [aid, sid]); return r; };
 const eligible = (a, s) => a.owner_student ? Number(a.owner_student) === s.id : (!a.course || norm(a.course) === norm(s.course));
 // Admin: ek student ki fees ek jagah (plan + receipts) taaki yahin se payment aur receipt ho sake
 admin.get('/:id(\\d+)/fees', wrap(async (req, res) => {
@@ -184,7 +203,8 @@ admin.get('/assignments/:id', wrap(async (req, res) => {
   if (!a) throw wrap.err(404, 'Assignment not found');
   const [st] = await db.raw.query('SELECT id,name,course FROM students WHERE tenant_id=? ORDER BY name', [tid(req)]);
   const [sub] = await db.raw.query(`SELECT student_id,note,link,remarks,DATE_FORMAT(submitted_at,'%d %b %Y %h:%i %p') at FROM assignment_submissions WHERE assignment_id=?`, [a.id]);
-  res.json(st.filter(s => eligible(a, s)).map(s => { const x = sub.find(y => y.student_id === s.id); return { id: s.id, name: s.name, submitted: !!x, note: x ? x.note : '', link: x ? x.link : '', at: x ? x.at : '', remarks: x ? x.remarks : '' }; }));
+  const [pics] = await db.raw.query('SELECT id,student_id,name,data FROM assignment_files WHERE assignment_id=? ORDER BY id', [a.id]);
+  res.json(st.filter(s => eligible(a, s)).map(s => { const x = sub.find(y => y.student_id === s.id); return { id: s.id, name: s.name, submitted: !!x, note: x ? x.note : '', link: x ? x.link : '', at: x ? x.at : '', remarks: x ? x.remarks : '', files: pics.filter(p => p.student_id === s.id) }; }));
 }));
 admin.post('/assignments/:id/review', wrap(async (req, res) => {
   await setup();
@@ -194,6 +214,7 @@ admin.post('/assignments/:id/review', wrap(async (req, res) => {
 admin.delete('/assignments/:id', wrap(async (req, res) => {
   await setup();
   const id = Number(req.params.id) || 0;
+  await db.raw.query('DELETE FROM assignment_files WHERE assignment_id=? AND tenant_id=?', [id, tid(req)]);
   await db.raw.query('DELETE FROM assignment_submissions WHERE assignment_id=? AND tenant_id=?', [id, tid(req)]);
   await db.raw.query('DELETE FROM assignments WHERE id=? AND tenant_id=?', [id, tid(req)]);
   res.json({ ok: true });
@@ -233,15 +254,18 @@ me.get('/assignments', wrap(async (req, res) => {
   const [rows] = await db.raw.query(`SELECT a.id,a.title,a.details,a.course,a.link,a.owner_student,DATE_FORMAT(a.due_date,'%Y-%m-%d') due,DATE_FORMAT(a.created_at,'%d %b %Y') created,
       x.note mynote, x.link mylink, x.remarks, DATE_FORMAT(x.submitted_at,'%d %b %Y %h:%i %p') submitted_at, x.id IS NOT NULL submitted
     FROM assignments a LEFT JOIN assignment_submissions x ON x.assignment_id=a.id AND x.student_id=? WHERE a.tenant_id=? ORDER BY a.due_date IS NULL, a.due_date, a.id DESC`, [s.id, s.tenant_id]);
-  res.json(rows.filter(a => eligible(a, s)).map(a => ({ ...a, own: a.owner_student > 0, submitted: !!a.submitted })));
+  const [pics] = await db.raw.query('SELECT id,assignment_id,name,data FROM assignment_files WHERE student_id=? AND tenant_id=? ORDER BY id', [s.id, s.tenant_id]);
+  res.json(rows.filter(a => eligible(a, s)).map(a => ({ ...a, own: a.owner_student > 0, submitted: !!a.submitted, myfiles: pics.filter(p => p.assignment_id === a.id) })));
 }));
 // Trainer ne assignment nahi diya / zubani bola: student khud apna kaam direct submit kar sakta hai
 me.post('/assignments/direct', wrap(async (req, res) => {
   await setup();
   const s = await student(req.user.id), b = req.body || {}, title = String(b.title || '').trim().slice(0, 160), note = String(b.note || '').trim().slice(0, 3000), link = url(b.link);
   if (!title) throw wrap.err(400, 'Enter a title for your work');
-  if (!note && !link) throw wrap.err(400, 'Write a short note or paste your work link');
+  const nf = Array.isArray(b.files) ? b.files.length : 0;
+  if (!note && !link && !nf) throw wrap.err(400, 'Write a short note, paste a link or attach a photo');
   const [r] = await db.raw.query('INSERT INTO assignments (tenant_id,title,details,course,link,owner_student) VALUES (?,?,?,?,?,?)', [s.tenant_id, title, '', String(s.course || '').slice(0, 160), '', s.id]);
+  try { await saveFiles(s, r.insertId, b.files); } catch (e) { await db.raw.query('DELETE FROM assignments WHERE id=?', [r.insertId]); await db.raw.query('DELETE FROM assignment_files WHERE assignment_id=?', [r.insertId]); throw e; }
   await db.raw.query('INSERT INTO assignment_submissions (tenant_id,assignment_id,student_id,note,link,submitted_at) VALUES (?,?,?,?,?,NOW())', [s.tenant_id, r.insertId, s.id, note, link]);
   res.json({ ok: true });
 }));
@@ -250,6 +274,7 @@ me.delete('/assignments/:id', wrap(async (req, res) => {
   const s = await student(req.user.id), id = Number(req.params.id) || 0;
   const [[a]] = await db.raw.query('SELECT id FROM assignments WHERE id=? AND tenant_id=? AND owner_student=?', [id, s.tenant_id, s.id]);
   if (!a) throw wrap.err(404, 'You can only remove your own direct submissions');
+  await db.raw.query('DELETE FROM assignment_files WHERE assignment_id=? AND tenant_id=?', [id, s.tenant_id]);
   await db.raw.query('DELETE FROM assignment_submissions WHERE assignment_id=? AND tenant_id=?', [id, s.tenant_id]);
   await db.raw.query('DELETE FROM assignments WHERE id=? AND tenant_id=?', [id, s.tenant_id]);
   res.json({ ok: true });
@@ -259,7 +284,9 @@ me.post('/assignments/:id/submit', wrap(async (req, res) => {
   const s = await student(req.user.id), b = req.body || {}, note = String(b.note || '').trim().slice(0, 3000), link = url(b.link);
   const [[a]] = await db.raw.query('SELECT * FROM assignments WHERE id=? AND tenant_id=?', [Number(req.params.id) || 0, s.tenant_id]);
   if (!a || !eligible(a, s)) throw wrap.err(404, 'Assignment not found');
-  if (!note && !link) throw wrap.err(400, 'Write a short note or paste your work link');
+  const nf = Array.isArray(b.files) ? b.files.length : 0, kept = Array.isArray(b.keep) ? b.keep.length : 0;
+  if (!note && !link && !nf && !kept) throw wrap.err(400, 'Write a short note, paste a link or attach a photo');
+  await saveFiles(s, a.id, b.files, b.keep || []);
   await db.raw.query(`INSERT INTO assignment_submissions (tenant_id,assignment_id,student_id,note,link,submitted_at) VALUES (?,?,?,?,?,NOW())
     ON DUPLICATE KEY UPDATE note=VALUES(note), link=VALUES(link), submitted_at=NOW()`, [s.tenant_id, a.id, s.id, note, link]);
   res.json({ ok: true });
