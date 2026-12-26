@@ -101,6 +101,7 @@ const save = async (tenantId, b) => {
 const normalizePhone = p => {
   let n = String(p || '').replace(/\D/g, '').replace(/^00/, '');
   if (n.length === 11 && n[0] === '0') n = n.slice(1);
+  if (n.length === 13 && n.startsWith('910')) n = '91' + n.slice(3); // +91 09876543210
   if (n.length === 10) n = '91' + n;
   return n.length >= 11 && n.length <= 15 ? n : '';
 };
