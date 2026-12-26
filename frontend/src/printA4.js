@@ -532,8 +532,12 @@ const OCSS = SCSS + `
   .olb h3{font-size:14.5px;margin:4.5mm 0 1.6mm;color:#111;page-break-after:avoid;break-after:avoid}
   .olb ul{margin:0 0 2.6mm;padding-left:6.5mm;font-family:'Figtree',Arial,sans-serif;font-size:11.6px;line-height:1.45}
   .olb li{margin-bottom:1mm;page-break-inside:avoid;break-inside:avoid}
-  .sec{page-break-inside:avoid;break-inside:avoid}
-  .end{page-break-inside:avoid;break-inside:avoid;margin-top:5mm}
+  /* Allow long content sections to flow across pages instead of
+     moving the entire section and leaving a large blank area. */
+  .sec{page-break-inside:auto;break-inside:auto}
+  .sec h3{page-break-after:avoid;break-after:avoid}
+  .end{page-break-inside:auto;break-inside:auto;margin-top:3mm}
+  .end>.two{page-break-inside:avoid;break-inside:avoid}
   .two{display:flex;gap:10mm}.two>div{flex:1}
   .olb .ln0{display:inline-block;min-width:48mm;border-bottom:1px solid #111}
   .olb .fl div{margin:1.4mm 0}
