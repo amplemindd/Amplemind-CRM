@@ -77,6 +77,7 @@ open.post('/:token', wrap(async (req, res) => {
   const [x] = await db.raw.query('INSERT INTO admissions (tenant_id,data) VALUES (?,?)', [t.id, JSON.stringify(d)]);
   await saveDocs(t.id, x.insertId, b.docs);
   wa.admissionThanks(t, { name: d.fullName, phone: d.phone, course: d.course }); // WhatsApp (ON ho tabhi)
+  wa.adminAlert(t, { name: d.fullName, phone: d.phone, about: 'Admission: ' + d.course }); // admin ko alert
   res.json({ ok: true });
 }));
 

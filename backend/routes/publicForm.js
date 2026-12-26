@@ -138,6 +138,7 @@ r.post('/:token', wrap(async (req, res) => {
       await notify({ to_role: 'admin', kind: 'task_done', title: `New lead: ${name}`, body, link: '/admin/customers' });
       if (l.assigned_id) await notify({ to_role: 'employee', to_id: l.assigned_id, kind: 'task', title: `New lead assigned: ${name}`, body, link: '' });
       wa.enquiryThanks({ name: got.contact || got.business, phone: got.whatsapp || got.phone }); // WhatsApp thank-you (ON ho tabhi)
+      wa.adminAlert(db.currentTenant(), { name: got.contact || got.business, phone: got.whatsapp || got.phone, about: l.title || l.label }); // admin ko alert
       return res.json({ ok: true });
     } catch (e) {
       await db.pool.query('UPDATE lead_forms SET responses=GREATEST(COALESCE(responses,1)-1,0) WHERE id=?', [l.id]).catch(() => {});
@@ -187,6 +188,7 @@ r.post('/:token', wrap(async (req, res) => {
     await notify({ to_role: 'admin', kind: 'task_done', title: `New lead: ${business}`, body, link: '/admin/customers' });
     if (l.assigned_id) await notify({ to_role: 'employee', to_id: l.assigned_id, kind: 'task', title: `New lead assigned: ${business}`, body, link: '' });
     wa.enquiryThanks({ name: contact || business, phone: whatsapp || phone }); // WhatsApp thank-you (ON ho tabhi)
+    wa.adminAlert(db.currentTenant(), { name: contact || business, phone: whatsapp || phone, about: l.label || 'Enquiry form' }); // admin ko alert
     res.json({ ok: true });
   } catch (e) {
     await db.pool.query(`UPDATE lead_forms SET status='Active' WHERE id=? AND status='Submitting'`, [l.id]).catch(() => {});

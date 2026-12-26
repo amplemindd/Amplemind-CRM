@@ -5,6 +5,7 @@ const wa = require('../utils/whatsapp');
 
 const tid = req => (req.tenant && req.tenant.id) || 0;
 const SAMPLE = {
+  admin_lead: ['Test Student', '9876543210', 'Sample enquiry form', 'Your Company'],
   fee: ['Test Student', '10,000', '15 Jan 2027'], enquiry: ['Test Student', 'Your Company'], assignment: ['Test Student', 'Sample assignment', '20 Jan 2027'],
   admission: ['Test Student', 'Sample Course', 'Your Company'], student_login: ['Test Student', 'Your Company', 'test.student'],
   receipt: ['Test Student', '5,000', 'RC-0001', '5,000', 'Your Company'], employee_form: ['Test Employee', 'Your Company'],

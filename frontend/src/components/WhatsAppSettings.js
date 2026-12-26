@@ -3,14 +3,14 @@ import { api } from '../api';
 import { useUI } from './UI';
 import './whatsapp.css';
 
-const GROUPS = [['Customer', 'Customers & students'], ['Student', 'Customers & students'], ['Student / client', 'Customers & students'], ['Students of the course', 'Customers & students'], ['Employee', 'Employees']];
+const GROUPS = [['Admin', 'Alerts to you'], ['Customer', 'Customers & students'], ['Student', 'Customers & students'], ['Student / client', 'Customers & students'], ['Students of the course', 'Customers & students'], ['Employee', 'Employees']];
 const groupOf = who => (GROUPS.find(g => g[0] === who) || [0, 'Other'])[1];
 
 export default function WhatsAppSettings() {
   const ui = useUI();
   const [s, setS] = useState(null), [f, setF] = useState(null), [token, setToken] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const [log, setLog] = useState([]), [test, setTest] = useState({ to: '', type: 'hello' }), [res, setRes] = useState(null), [sending, setSending] = useState(false);
-  const apply = x => { setS(x); const o = { phone_number_id: x.phone_number_id, enabled: x.enabled, remind_hour: x.remind_hour }; x.meta.forEach(m => { o[m.k] = x[m.k]; }); setF(o); };
+  const apply = x => { setS(x); const o = { phone_number_id: x.phone_number_id, enabled: x.enabled, remind_hour: x.remind_hour, admin_phone: x.admin_phone }; x.meta.forEach(m => { o[m.k] = x[m.k]; }); setF(o); };
   const loadLog = useCallback(() => api('GET', 'whatsapp/log').then(setLog).catch(() => {}), []);
   useEffect(() => { api('GET', 'whatsapp/settings').then(apply).catch(e => setErr(e.message)); loadLog(); }, [loadLog]);
   if (!f) return <div className="card"><h3>WhatsApp</h3><p className="hint">{err || 'Loading…'}</p></div>;
@@ -49,6 +49,7 @@ export default function WhatsAppSettings() {
                   <div className="wa-tpl"><div><label htmlFor={'t_' + k}>Template name</label><input id={'t_' + k} value={f[k].template} onChange={e => setType(k, { template: e.target.value.trim() })} spellCheck="false" /></div>
                     <div className="wa-lang"><label htmlFor={'l_' + k}>Language</label><input id={'l_' + k} value={f[k].lang} onChange={e => setType(k, { lang: e.target.value.trim() })} spellCheck="false" /></div></div>
                   <small className="hint">Template variables: {m.vars}</small>
+                  {k === 'admin_lead' && <div><label htmlFor="wa_admin">Your mobile number (alerts come here)</label><input id="wa_admin" inputMode="tel" value={f.admin_phone} onChange={e => setF({ ...f, admin_phone: e.target.value })} placeholder="e.g. 98765 43210" /></div>}
                   {k === 'attendance' && <div className="wa-hour"><label htmlFor="wa_hr">Send reminder after (hour, 0–23)</label><input id="wa_hr" type="number" min="0" max="23" value={f.remind_hour} onChange={e => setF({ ...f, remind_hour: e.target.value })} /> <small className="hint">e.g. 10 = 10 AM (India time)</small></div>}
                 </div>); })}
             </div>
