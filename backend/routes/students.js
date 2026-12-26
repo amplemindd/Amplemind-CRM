@@ -116,6 +116,7 @@ admin.post('/', wrap(async (req, res) => {
     await db.raw.query('INSERT INTO students (tenant_id,name,phone,course,username,password_hash) VALUES (?,?,?,?,?,?)',
       [tid(req), name, String(b.phone || '').trim().slice(0, 20), String(b.course || '').trim().slice(0, 160), username, await bcrypt.hash(password, 10)]);
   } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw wrap.err(409, 'This username is already taken. Try another.'); throw e; }
+  wa.studentLogin(req.tenant, { name, phone: b.phone, username }); // WhatsApp (ON ho tabhi). Password kabhi nahi jata
   res.json({ ok: true });
 }));
 
@@ -134,6 +135,7 @@ admin.post('/:id/enabled', wrap(async (req, res) => {
 admin.post('/:id/approve', wrap(async (req, res) => {
   const s = await own(req, req.params.id);
   await db.raw.query('UPDATE students SET enabled=1, pending=0 WHERE id=?', [s.id]);
+  if (s.pending) wa.studentLogin(req.tenant, { name: s.name, phone: s.phone, username: s.username }); // approve hone par welcome
   res.json({ ok: true });
 }));
 // Admin ek din ki hazri khud laga / hata sakta hai (student ne login nahi kiya ya galti se laga di)

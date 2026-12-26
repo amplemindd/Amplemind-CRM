@@ -2,6 +2,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const db = require('../config/db');
+const wa = require('../utils/whatsapp');
 const wrap = require('../utils/wrap');
 
 const FIELDS = ['fullName', 'phone', 'dob', 'birthPlace', 'email', 'nationality', 'gender', 'parentPhone', 'marital', 'aadhaar', 'country', 'startTime',
@@ -75,6 +76,7 @@ open.post('/:token', wrap(async (req, res) => {
   files.forEach(k => checkFile(k, b.docs[k])); // galat file ho to admission save hi na ho
   const [x] = await db.raw.query('INSERT INTO admissions (tenant_id,data) VALUES (?,?)', [t.id, JSON.stringify(d)]);
   await saveDocs(t.id, x.insertId, b.docs);
+  wa.admissionThanks(t, { name: d.fullName, phone: d.phone, course: d.course }); // WhatsApp (ON ho tabhi)
   res.json({ ok: true });
 }));
 

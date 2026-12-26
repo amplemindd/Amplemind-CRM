@@ -5,13 +5,34 @@ const db = require('../config/db');
 const SECRET = require('../config/secret');
 
 const API = 'https://graph.facebook.com/v20.0';
-// type: [label, default Meta template name]
-const TYPES = { fee: ['Fee reminder', 'fee_reminder'], enquiry: ['Enquiry thank-you', 'enquiry_thanks'], assignment: ['New assignment', 'new_assignment'] };
+// type: [label, default Meta template name, template variables (Settings me dikhte hain), kisko jata hai, kab jata hai]
+const TYPES = {
+  enquiry: ['Enquiry thank-you', 'enquiry_thanks', '{{1}} person name, {{2}} company name', 'Customer', 'Right after an enquiry form is submitted'],
+  admission: ['Admission form received', 'admission_received', '{{1}} student name, {{2}} course, {{3}} company name', 'Student', 'Right after an admission form is submitted'],
+  student_login: ['Student login ready', 'student_login_ready', '{{1}} student name, {{2}} company name, {{3}} username', 'Student', 'When a student login is created or approved (password is never sent)'],
+  fee: ['Fee reminder', 'fee_reminder', '{{1}} student/client name, {{2}} amount, {{3}} due date', 'Student / client', 'Every day from (due date - "remind before" days) until 7 days after'],
+  receipt: ['Payment receipt', 'payment_receipt', '{{1}} name, {{2}} amount received, {{3}} receipt no, {{4}} balance due, {{5}} company name', 'Student / client', 'When you record a payment received'],
+  assignment: ['New assignment', 'new_assignment', '{{1}} student name, {{2}} assignment title, {{3}} due date', 'Students of the course', 'When you add an assignment'],
+  employee_form: ['Employee form received', 'employee_form_received', '{{1}} employee name, {{2}} company name', 'Employee', 'Right after an employee form link is submitted'],
+  task: ['New task assigned', 'new_task_assigned', '{{1}} employee name, {{2}} task title, {{3}} deadline, {{4}} company name', 'Employee', 'When a task is given to an employee'],
+  attendance: ['Attendance reminder', 'attendance_reminder', '{{1}} employee name, {{2}} date, {{3}} company name', 'Employee', 'Every working day (not Sunday) after the reminder hour, if not checked in'],
+  followup: ['Follow-ups due today', 'followups_due', '{{1}} employee name, {{2}} number of follow-ups due, {{3}} company name', 'Employee', 'Every day after 9 AM when leads assigned to them have follow-ups due'],
+};
 
 let ready;
 const setup = () => ready || (ready = (async () => {
   const cols = Object.entries(TYPES).map(([k, v]) => `${k}_on TINYINT NOT NULL DEFAULT 0, ${k}_template VARCHAR(100) NOT NULL DEFAULT '${v[1]}', ${k}_lang VARCHAR(12) NOT NULL DEFAULT 'en'`).join(', ');
-  await db.raw.query(`CREATE TABLE IF NOT EXISTS whatsapp_settings (tenant_id INT PRIMARY KEY, phone_number_id VARCHAR(40) NOT NULL DEFAULT '', token_enc TEXT NULL, enabled TINYINT NOT NULL DEFAULT 0, ${cols})`);
+  await db.raw.query(`CREATE TABLE IF NOT EXISTS whatsapp_settings (tenant_id INT PRIMARY KEY, phone_number_id VARCHAR(40) NOT NULL DEFAULT '', token_enc TEXT NULL, enabled TINYINT NOT NULL DEFAULT 0, remind_hour TINYINT NOT NULL DEFAULT 10, ${cols})`);
+  // Purani table me naye message types / remind_hour ke columns jodo (sirf jo missing hain)
+  const [have] = await db.raw.query(`SELECT column_name c FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='whatsapp_settings'`);
+  const got = new Set(have.map(x => x.c.toLowerCase())), add = [];
+  if (!got.has('remind_hour')) add.push('ADD COLUMN remind_hour TINYINT NOT NULL DEFAULT 10');
+  Object.entries(TYPES).forEach(([k, v]) => {
+    if (!got.has(k + '_on')) add.push(`ADD COLUMN ${k}_on TINYINT NOT NULL DEFAULT 0, ADD COLUMN ${k}_template VARCHAR(100) NOT NULL DEFAULT '${v[1]}', ADD COLUMN ${k}_lang VARCHAR(12) NOT NULL DEFAULT 'en'`);
+  });
+  if (add.length) await db.raw.query(`ALTER TABLE whatsapp_settings ${add.join(', ')}`);
+  // Ek din me ek hi baar bhejne ke liye (attendance / follow-up reminder)
+  await db.raw.query(`CREATE TABLE IF NOT EXISTS whatsapp_sent (tenant_id INT NOT NULL, kind VARCHAR(20) NOT NULL, ref_id INT NOT NULL, day DATE NOT NULL, PRIMARY KEY (tenant_id, kind, ref_id, day))`);
   await db.raw.query(`CREATE TABLE IF NOT EXISTS whatsapp_log (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL, to_phone VARCHAR(20) NOT NULL, type VARCHAR(20) NOT NULL, template VARCHAR(100) NOT NULL DEFAULT '',
     status VARCHAR(10) NOT NULL, error VARCHAR(300) NOT NULL DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, KEY(tenant_id, id))`);
 })().catch(e => { ready = null; throw e; }));
@@ -35,13 +56,13 @@ const mask = t => (t ? '••••' + t.slice(-4) : '');
 const load = async tenantId => {
   await setup();
   const [[r]] = await db.raw.query('SELECT * FROM whatsapp_settings WHERE tenant_id=?', [tenantId]);
-  const s = { phone_number_id: (r && r.phone_number_id) || '', token: r ? decrypt(r.token_enc) : '', enabled: !!(r && r.enabled), tokenLost: !!(r && r.token_enc && !decrypt(r.token_enc)) };
+  const s = { phone_number_id: (r && r.phone_number_id) || '', token: r ? decrypt(r.token_enc) : '', enabled: !!(r && r.enabled), remind_hour: r && r.remind_hour != null ? Number(r.remind_hour) : 10, tokenLost: !!(r && r.token_enc && !decrypt(r.token_enc)) };
   Object.entries(TYPES).forEach(([k, v]) => { s[k] = { on: !!(r && r[k + '_on']), template: (r && r[k + '_template']) || v[1], lang: (r && r[k + '_lang']) || 'en' }; });
   return s;
 };
 // Frontend ko token kabhi wapas nahi jata, sirf "••••1234"
 const publicSettings = async tenantId => {
-  const s = await load(tenantId), out = { ...s, token_mask: mask(s.token), configured: !!(s.phone_number_id && s.token) };
+  const s = await load(tenantId), out = { ...s, token_mask: mask(s.token), configured: !!(s.phone_number_id && s.token), meta: Object.entries(TYPES).map(([k, v]) => ({ k, label: v[0], vars: v[2], who: v[3], when: v[4] })) };
   delete out.token;
   return out;
 };
@@ -55,6 +76,9 @@ const save = async (tenantId, b) => {
   d.token_enc = tok && !tok.startsWith('•') ? encrypt(tok) : undefined;
   const hasToken = d.token_enc !== undefined || !!cur.token;
   d.enabled = b.enabled ? 1 : 0;
+  const hr = b.remind_hour === undefined ? cur.remind_hour : Number(b.remind_hour);
+  if (!Number.isInteger(hr) || hr < 0 || hr > 23) throw Object.assign(new Error('Reminder hour should be between 0 and 23 (example: 10 = 10 AM)'), { status: 400 });
+  d.remind_hour = hr;
   if (d.enabled && !(phoneId && hasToken)) throw Object.assign(new Error('Add the Phone Number ID and Access Token first'), { status: 400 });
   for (const [k, v] of Object.entries(TYPES)) {
     const t = (b[k] || {}), tpl = String(t.template === undefined ? cur[k].template : t.template).trim() || v[1], lang = String(t.lang === undefined ? cur[k].lang : t.lang).trim() || 'en';
@@ -138,4 +162,26 @@ const assignmentNotice = (tenantId, { title, due, course }) => {
   })().catch(e => console.error('whatsapp assignment:', e.message));
 };
 
-module.exports = { TYPES, load, publicSettings, save, sendTemplate, normalizePhone, enquiryThanks, assignmentNotice, dmy, encrypt, decrypt, getLog: async tenantId => { await setup(); const [r] = await db.raw.query(`SELECT id,to_phone,type,template,status,error,DATE_FORMAT(created_at,'%d %b %Y %h:%i %p') at FROM whatsapp_log WHERE tenant_id=? ORDER BY id DESC LIMIT 20`, [tenantId]); return r; } };
+// Kisi bhi tenant ki company ka naam (request ke bahar / alag tenant ke liye bhi chalta hai)
+const companyOf = async tenant => {
+  try { return await db.runAs(tenant, () => companyName()); } catch (e) { return (tenant && tenant.name) || 'our institute'; }
+};
+// Background me bhejo: form / payment / task ko slow nahi karta, aur kabhi fail nahi hota.
+// params = array ya function(company) -> array
+const notifyBg = (tenant, type, to, params) => {
+  if (!to) return;
+  (async () => {
+    const t = tenant && typeof tenant === 'object' ? tenant : { id: Number(tenant) || 0 };
+    const s = await load(t.id || 0);
+    if (!s.enabled || !(s[type] && s[type].on)) return; // band hai to company ka naam bhi nahi nikalte
+    const co = await companyOf(t);
+    await sendTemplate(t, { to, type, params: typeof params === 'function' ? params(co) : params });
+  })().catch(e => console.error('whatsapp ' + type + ':', e.message));
+};
+const admissionThanks = (tenant, { name, phone, course }) => notifyBg(tenant, 'admission', phone, co => [name || 'there', course || '-', co]);
+const studentLogin = (tenant, { name, phone, username }) => notifyBg(tenant, 'student_login', phone, co => [name || 'there', co, username]);
+const receipt = (tenant, { name, phone, amount, receipt: no, balance }) => notifyBg(tenant, 'receipt', phone, co => [name || 'there', Number(amount).toLocaleString('en-IN'), no, Number(balance) > 0 ? Number(balance).toLocaleString('en-IN') : 'Nil', co]);
+const employeeFormThanks = (tenant, { name, phone }) => notifyBg(tenant, 'employee_form', phone, co => [name || 'there', co]);
+const taskAssigned = (tenant, { name, phone, title, deadline }) => notifyBg(tenant, 'task', phone, co => [name || 'there', title, deadline ? dmy(deadline) : 'No deadline', co]);
+
+module.exports = { companyOf, notifyBg, admissionThanks, studentLogin, receipt, employeeFormThanks, taskAssigned, TYPES, load, publicSettings, save, sendTemplate, normalizePhone, enquiryThanks, assignmentNotice, dmy, encrypt, decrypt, getLog: async tenantId => { await setup(); const [r] = await db.raw.query(`SELECT id,to_phone,type,template,status,error,DATE_FORMAT(created_at,'%d %b %Y %h:%i %p') at FROM whatsapp_log WHERE tenant_id=? ORDER BY id DESC LIMIT 20`, [tenantId]); return r; } };

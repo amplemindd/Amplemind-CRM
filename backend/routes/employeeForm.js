@@ -2,6 +2,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const db = require('../config/db');
+const wa = require('../utils/whatsapp');
 const wrap = require('../utils/wrap');
 const notify = require('../utils/notify');
 const checkFile = require('../utils/fileCheck');
@@ -54,6 +55,7 @@ open.post('/:token', wrap(async (req, res) => {
     await db.pool.query('INSERT INTO employees SET ?', [{ ...d, joined: joined || db.today, status: 'Active', notes: 'Added through the employee form link' }]);
     await notify({ to_role: 'admin', kind: 'task_done', title: `New employee details: ${d.name}`, body: 'Submitted through the employee form link', link: '/admin/employees' });
   });
+  wa.employeeFormThanks(t, { name: d.name, phone: d.phone }); // WhatsApp (ON ho tabhi)
   res.json({ ok: true });
 }));
 

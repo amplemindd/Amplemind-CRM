@@ -6,3 +6,4 @@
 .wa-logh{display:flex;justify-content:space-between;align-items:center;gap:10px}.wa-scroll{overflow-x:auto}.wa-log{width:100%;border-collapse:collapse;font-size:13.5px}.wa-log th,.wa-log td{padding:9px 8px;border-bottom:1px solid var(--line,#e9edf5);text-align:left;vertical-align:top}.wa-log small{display:block;color:#6b778c}.wa-err{color:#b3261e!important;max-width:320px}
 .wa-pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}.wa-pill.sent{background:#e3f6ea;color:#1c7a3d}.wa-pill.failed{background:#fdecea;color:#b3261e}
 @media(max-width:640px){.wa-test{grid-template-columns:1fr}.wa-tpl{grid-template-columns:1fr 90px}}
+.wa-hour{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wa-hour label{margin:0}.wa-hour input{width:80px;font:inherit;padding:8px 10px;border:1px solid var(--line,#d9dfeb);border-radius:10px}

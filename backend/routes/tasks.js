@@ -2,6 +2,7 @@
 const db = require('../config/db');
 const link = require('../utils/employeeLink');
 const notify = require('../utils/notify');
+const wa = require('../utils/whatsapp');
 const sync = link('employee_id', 'employee');
 
 module.exports = require('../utils/crud')('tasks', {
@@ -24,5 +25,7 @@ module.exports = require('../utils/crud')('tasks', {
     if (!t) return;
     await notify({ to_role: 'employee', to_id: d.employee_id, kind: 'task', title: 'New task assigned',
       body: `${t.title}${t.priority ? ' · ' + t.priority : ''}${t.deadline ? ' · Due ' + t.deadline : ''}`, link: '/employee/tasks' });
+    const [[e]] = await db.pool.query('SELECT name, phone FROM employees WHERE id=?', [d.employee_id]);
+    if (e) wa.taskAssigned(req.tenant, { name: e.name, phone: e.phone, title: t.title, deadline: t.deadline }); // WhatsApp (ON ho tabhi)
   },
 });
