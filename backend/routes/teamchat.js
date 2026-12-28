@@ -12,9 +12,9 @@ const me = req => `${req.user.role}:${req.user.id}`;
 const ONLINE_SEC = 40;   // itne second ke andar dikha = online
 const TYPING_SEC = 6;    // itne second ke andar typing = "typing…"
 const OPEN_SEC = 8;      // room khula hai to naye message par alag toast nahi
-const EDIT_MIN = 15;     // message itne minute tak edit ho sakta hai
+const EDIT_MIN = 5;      // message itne minute tak edit ho sakta hai
 const REACTS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
-const COLS = 'id, room_id, sender, sender_name, kind, body, attach_type, attach_name, reply_to, deleted, edited, reacts, created_at';
+const COLS = 'id, room_id, sender, sender_name, kind, body, attach_type, attach_name, reply_to, deleted, edited, fwd, reacts, created_at';
 
 // Index ek baar (har CRM me): chat tez rahe
 const idxDone = new Set();
@@ -22,7 +22,9 @@ const ensureIdx = async () => {
   const p = db.currentTenant().prefix || '';
   if (idxDone.has(p)) return;
   idxDone.add(p);
-  for (const sql of ['ALTER TABLE tc_msgs ADD INDEX ix_room (room_id, id)', 'ALTER TABLE tc_msgs ADD INDEX ix_upd (room_id, upd)',
+  for (const sql of ['ALTER TABLE tc_msgs ADD COLUMN fwd TINYINT NOT NULL DEFAULT 0', 'ALTER TABLE tc_members ADD COLUMN fav TINYINT NOT NULL DEFAULT 0', 'ALTER TABLE tc_members ADD COLUMN blocked TINYINT NOT NULL DEFAULT 0',
+    'ALTER TABLE tc_members ADD COLUMN hidden TINYINT NOT NULL DEFAULT 0', 'ALTER TABLE tc_members ADD COLUMN cleared_id INT NOT NULL DEFAULT 0', 'ALTER TABLE tc_members ADD COLUMN pin_msg INT NULL',
+    'ALTER TABLE tc_msgs ADD INDEX ix_room (room_id, id)', 'ALTER TABLE tc_msgs ADD INDEX ix_upd (room_id, upd)',
     'ALTER TABLE tc_members ADD INDEX ix_mem (member, room_id)', 'ALTER TABLE tc_members ADD INDEX ix_room (room_id)', 'ALTER TABLE tc_presence ADD INDEX ix_p (member)', 'ALTER TABLE tc_rooms ADD INDEX ix_dm (dm_key)']) {
     try { await db.pool.query(sql); } catch (e) { /* pehle se hai */ }
   }
@@ -81,7 +83,7 @@ const shape = async rows => {
     let reacts = {}; try { reacts = r.reacts ? JSON.parse(r.reacts) : {}; } catch (e) { /* kharab data */ }
     return { id: r.id, room_id: r.room_id, sender: r.sender, sender_name: r.sender_name, kind: r.kind || 'text', body: r.deleted ? '' : r.body || '',
       attach_type: r.deleted ? null : r.attach_type, attach_name: r.deleted ? null : r.attach_name, reply: r.reply_to ? rep[r.reply_to] || { deleted: true, body: '', sender_name: '' } : null,
-      deleted: !!r.deleted, edited: !!r.edited, reacts, created_at: r.created_at };
+      deleted: !!r.deleted, edited: !!r.edited, fwd: !!r.fwd, reacts, created_at: r.created_at };
   });
 };
 
@@ -100,9 +102,9 @@ router.get('/people', wrap(async (req, res) => {
 // ---------- Rooms ----------
 router.get('/rooms', wrap(async (req, res) => {
   const mine = me(req);
-  const [rooms] = await db.pool.query(`SELECT r.id, r.kind, r.name, r.description, r.team_of, r.only_admins, r.last_msg_id, r.last_msg_at, r.created_at, m.is_admin, m.muted,
-      (SELECT COUNT(*) FROM tc_msgs x WHERE x.room_id=r.id AND x.id>COALESCE(m.last_read_id,0) AND x.sender<>? AND x.kind<>'system' AND COALESCE(x.deleted,0)=0) unread
-    FROM tc_members m JOIN tc_rooms r ON r.id=m.room_id WHERE m.member=? ORDER BY COALESCE(r.last_msg_at, r.created_at) DESC, r.id DESC`, [mine, mine]);
+  const [rooms] = await db.pool.query(`SELECT r.id, r.kind, r.name, r.description, r.team_of, r.only_admins, r.last_msg_id, r.last_msg_at, r.created_at, m.is_admin, m.muted, m.fav, m.blocked, m.cleared_id, m.hidden,
+      (SELECT COUNT(*) FROM tc_msgs x WHERE x.room_id=r.id AND x.id>GREATEST(COALESCE(m.last_read_id,0),COALESCE(m.cleared_id,0)) AND x.sender<>? AND x.kind<>'system' AND COALESCE(x.deleted,0)=0) unread
+    FROM tc_members m JOIN tc_rooms r ON r.id=m.room_id WHERE m.member=? AND (COALESCE(m.hidden,0)=0 OR r.last_msg_id>COALESCE(m.cleared_id,0)) ORDER BY COALESCE(r.last_msg_at, r.created_at) DESC, r.id DESC`, [mine, mine]);
   if (!rooms.length) return res.json([]);
   const ids = rooms.map(r => r.id);
   const [mems] = await db.pool.query('SELECT room_id, member, member_name FROM tc_members WHERE room_id IN (?)', [ids]);
@@ -113,9 +115,9 @@ router.get('/rooms', wrap(async (req, res) => {
     const ms = mems.filter(m => m.room_id === r.id), other = r.kind === 'dm' ? ms.find(m => m.member !== mine) : null, l = lastBy.get(r.last_msg_id);
     return {
       id: r.id, kind: r.kind, is_group: r.kind === 'group', team: !!r.team_of, name: r.kind === 'dm' ? (other ? other.member_name : 'Chat') : r.name, other: other ? other.member : null,
-      members: ms.length, unread: Number(r.unread) || 0, muted: !!r.muted, is_admin: !!r.is_admin, only_admins: !!r.only_admins,
+      members: ms.length, unread: Number(r.unread) || 0, muted: !!r.muted, fav: !!r.fav, blocked: !!r.blocked, is_admin: !!r.is_admin, only_admins: !!r.only_admins,
       online: other ? pr.of(other.member).online : false,
-      last: l ? { text: l.kind === 'system' ? l.body : previewOf(l), sender: l.sender, sender_name: l.sender_name, mine: l.sender === mine, system: l.kind === 'system', at: l.created_at } : null,
+      last: l && l.id > (Number(r.cleared_id) || 0) ? { text: l.kind === 'system' ? l.body : previewOf(l), sender: l.sender, sender_name: l.sender_name, mine: l.sender === mine, system: l.kind === 'system', at: l.created_at } : null,
       last_at: r.last_msg_at || r.created_at,
     };
   }));
@@ -160,7 +162,7 @@ router.get('/rooms/:id(\\d+)', wrap(async (req, res) => {
     department: x.member.startsWith('admin:') ? 'Admin' : (info[x.member] || {}).department || '', mentor: !!(info[x.member] || {}).is_mentor, ...pr.of(x.member) }));
   const other = r.kind === 'dm' ? members.find(x => !x.me) : null;
   res.json({ id: r.id, kind: r.kind, is_group: r.kind === 'group', team: !!r.team_of, name: r.kind === 'dm' ? (other ? other.name : 'Chat') : r.name, description: r.description || '', only_admins: !!r.only_admins,
-    created_at: r.created_at, me: { is_admin: !!m.is_admin, muted: !!m.muted }, members, other: other ? other.key : null,
+    created_at: r.created_at, me: { is_admin: !!m.is_admin, muted: !!m.muted, blocked: !!m.blocked, fav: !!m.fav }, members, other: other ? other.key : null,
     other_id: other && other.key.startsWith('employee:') ? Number(other.key.slice(9)) : null });
 }));
 
@@ -182,6 +184,49 @@ router.post('/rooms/:id(\\d+)/mute', wrap(async (req, res) => {
   const m = await mem(req, req.params.id);
   await db.pool.query('UPDATE tc_members SET muted=? WHERE id=?', [req.body.muted ? 1 : 0, m.id]);
   res.json({ ok: true });
+}));
+
+// Chat ke options: favourite, clear / delete chat, block, pin message, forward (sab sirf apne liye, doosre ko kuch nahi dikhta)
+router.post('/rooms/:id(\\d+)/fav', wrap(async (req, res) => {
+  const m = await mem(req, req.params.id);
+  await db.pool.query('UPDATE tc_members SET fav=? WHERE id=?', [req.body.fav ? 1 : 0, m.id]);
+  res.json({ ok: true });
+}));
+router.post('/rooms/:id(\\d+)/clear', wrap(async (req, res) => {
+  const m = await mem(req, req.params.id), [[mx]] = await db.pool.query('SELECT COALESCE(MAX(id),0) x FROM tc_msgs WHERE room_id=?', [m.room_id]);
+  await db.pool.query('UPDATE tc_members SET cleared_id=?, hidden=?, pin_msg=NULL, last_read_id=? WHERE id=?', [mx.x, req.body.hide ? 1 : 0, mx.x, m.id]);
+  res.json({ ok: true });
+}));
+router.post('/rooms/:id(\\d+)/block', wrap(async (req, res) => {
+  const m = await mem(req, req.params.id), r = await roomOf(req.params.id);
+  if (r.kind !== 'dm') throw wrap.err(400, 'You can block only a personal chat');
+  await db.pool.query('UPDATE tc_members SET blocked=? WHERE id=?', [req.body.blocked ? 1 : 0, m.id]);
+  res.json({ ok: true });
+}));
+router.post('/rooms/:id(\\d+)/pin', wrap(async (req, res) => {
+  const m = await mem(req, req.params.id), mid = Number(req.body.message_id) || 0;
+  if (mid) { const [[x]] = await db.pool.query('SELECT id FROM tc_msgs WHERE id=? AND room_id=? AND COALESCE(deleted,0)=0', [mid, m.room_id]); if (!x) throw wrap.err(404, 'Message not found'); }
+  await db.pool.query('UPDATE tc_members SET pin_msg=? WHERE id=?', [mid || null, m.id]);
+  res.json({ ok: true });
+}));
+router.post('/messages/:id(\\d+)/forward', wrap(async (req, res) => {
+  const [[x]] = await db.pool.query('SELECT * FROM tc_msgs WHERE id=?', [req.params.id]);
+  if (!x || x.deleted || x.kind === 'system') throw wrap.err(404, 'Message not found');
+  await mem(req, x.room_id);
+  const ids = [...new Set((Array.isArray(req.body.rooms) ? req.body.rooms : []).map(Number).filter(Boolean))].slice(0, 10), mine = me(req);
+  if (!ids.length) throw wrap.err(400, 'Choose a chat to forward to');
+  let sent = 0;
+  for (const rid of ids) {
+    const [[m]] = await db.pool.query('SELECT * FROM tc_members WHERE room_id=? AND member=?', [rid, mine]), [[r]] = await db.pool.query('SELECT only_admins FROM tc_rooms WHERE id=?', [rid]);
+    if (!m || !r || m.blocked || (r.only_admins && !m.is_admin)) continue;
+    const [bl] = await db.pool.query('SELECT 1 FROM tc_members WHERE room_id=? AND member<>? AND blocked=1', [rid, mine]);
+    if (bl.length) continue;
+    const id = await tc.post(rid, { sender: mine, sender_name: req.user.name, body: x.body, attach: x.attach, attach_type: x.attach_type, attach_name: x.attach_name });
+    await db.pool.query('UPDATE tc_msgs SET fwd=1 WHERE id=?', [id]);
+    await db.pool.query('UPDATE tc_members SET last_read_id=? WHERE id=?', [id, m.id]);
+    sent += 1;
+  }
+  res.json({ ok: true, sent });
 }));
 
 const groupOnly = (r, msg = 'This is only for groups') => { if (r.kind !== 'group') throw wrap.err(400, msg); };
@@ -254,12 +299,12 @@ router.delete('/rooms/:id(\\d+)', wrap(async (req, res) => {
 
 // ---------- Messages ----------
 router.get('/rooms/:id(\\d+)/messages', wrap(async (req, res) => {
-  const m = await mem(req, req.params.id), id = m.room_id, mine = me(req);
+  const m = await mem(req, req.params.id), id = m.room_id, mine = me(req), clr = Number(m.cleared_id) || 0;
   const after = parseInt(req.query.after, 10), before = parseInt(req.query.before, 10), limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 60, 1), 100);
   let rows, more = false;
-  if (Number.isFinite(after)) rows = (await db.pool.query(`SELECT ${COLS} FROM tc_msgs WHERE room_id=? AND id>? ORDER BY id LIMIT 200`, [id, after]))[0];
-  else if (Number.isFinite(before)) { rows = (await db.pool.query(`SELECT ${COLS} FROM tc_msgs WHERE room_id=? AND id<? ORDER BY id DESC LIMIT ?`, [id, before, limit]))[0].reverse(); more = rows.length === limit; }
-  else { rows = (await db.pool.query(`SELECT ${COLS} FROM tc_msgs WHERE room_id=? ORDER BY id DESC LIMIT ?`, [id, limit]))[0].reverse(); more = rows.length === limit; }
+  if (Number.isFinite(after)) rows = (await db.pool.query(`SELECT ${COLS} FROM tc_msgs WHERE room_id=? AND id>? AND id>${clr} ORDER BY id LIMIT 200`, [id, after]))[0];
+  else if (Number.isFinite(before)) { rows = (await db.pool.query(`SELECT ${COLS} FROM tc_msgs WHERE room_id=? AND id<? AND id>${clr} ORDER BY id DESC LIMIT ?`, [id, before, limit]))[0].reverse(); more = rows.length === limit; }
+  else { rows = (await db.pool.query(`SELECT ${COLS} FROM tc_msgs WHERE room_id=? AND id>${clr} ORDER BY id DESC LIMIT ?`, [id, limit]))[0].reverse(); more = rows.length === limit; }
   let changed = [];
   const since = String(req.query.since || '');
   if (Number.isFinite(after) && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(since)) {
@@ -273,7 +318,9 @@ router.get('/rooms/:id(\\d+)/messages', wrap(async (req, res) => {
   const [rd] = await db.pool.query('SELECT member, COALESCE(last_read_id,0) r FROM tc_members WHERE room_id=? AND member<>?', [id, mine]);
   const [ty] = await db.pool.query(`SELECT m.member_name FROM tc_presence p JOIN tc_members m ON m.member=p.member AND m.room_id=? WHERE p.typing_room=? AND p.member<>? AND TIMESTAMPDIFF(SECOND, p.typing_at, NOW()) <= ?`, [id, id, mine, TYPING_SEC]);
   const [[nw]] = await db.pool.query('SELECT NOW() n');
-  res.json({ messages: await shape(rows), changed: await shape(changed), reads: Object.fromEntries(rd.map(x => [x.member, Number(x.r)])), typing: ty.map(t => t.member_name), more, now: nw.n });
+  let pin = null;
+  if (m.pin_msg) { const [[p]] = await db.pool.query('SELECT id, sender_name, body, attach_type, deleted FROM tc_msgs WHERE id=? AND room_id=?', [m.pin_msg, id]); if (p && !p.deleted && p.id > clr) pin = { id: p.id, sender_name: p.sender_name, body: String(p.body || '').slice(0, 120), attach_type: p.attach_type }; }
+  res.json({ pin, messages: await shape(rows), changed: await shape(changed), reads: Object.fromEntries(rd.map(x => [x.member, Number(x.r)])), typing: ty.map(t => t.member_name), more, now: nw.n });
 }));
 
 router.post('/rooms/:id(\\d+)/typing', wrap(async (req, res) => {
@@ -285,6 +332,11 @@ router.post('/rooms/:id(\\d+)/typing', wrap(async (req, res) => {
 router.post('/rooms/:id(\\d+)/messages', wrap(async (req, res) => {
   const m = await mem(req, req.params.id), r = await roomOf(req.params.id), mine = me(req);
   if (r.only_admins && !m.is_admin) throw wrap.err(403, 'Only group admins can send messages in this group');
+  if (r.kind === 'dm') {
+    if (m.blocked) throw wrap.err(403, 'You blocked this contact. Unblock to send messages.');
+    const [bl] = await db.pool.query('SELECT 1 FROM tc_members WHERE room_id=? AND member<>? AND blocked=1', [r.id, mine]);
+    if (bl.length) throw wrap.err(403, 'You cannot send messages to this contact.');
+  }
   const body = String(req.body.body || '').trim().slice(0, 4000), att = chatAttach(req.body);
   if (!body && !att.attach) throw wrap.err(400, 'Type a message first');
   let reply = null;
@@ -311,12 +363,12 @@ router.post('/rooms/:id(\\d+)/messages', wrap(async (req, res) => {
 }));
 
 router.put('/messages/:id(\\d+)', wrap(async (req, res) => {
-  const [[x]] = await db.pool.query('SELECT id, room_id, sender, attach_type, deleted, TIMESTAMPDIFF(MINUTE, created_at, NOW()) age FROM tc_msgs WHERE id=?', [req.params.id]);
+  const [[x]] = await db.pool.query('SELECT id, room_id, sender, attach_type, deleted, TIMESTAMPDIFF(SECOND, created_at, NOW()) age FROM tc_msgs WHERE id=?', [req.params.id]);
   if (!x) throw wrap.err(404, 'Message not found');
   await mem(req, x.room_id);
   if (x.sender !== me(req)) throw wrap.err(403, 'You can only edit your own messages');
   if (x.deleted) throw wrap.err(400, 'This message was deleted');
-  if (x.age > EDIT_MIN) throw wrap.err(400, `You can edit a message only for ${EDIT_MIN} minutes`);
+  if (x.age > EDIT_MIN * 60) throw wrap.err(400, `You can edit a message only for ${EDIT_MIN} minutes`);
   const body = String(req.body.body || '').trim().slice(0, 4000);
   if (!body && !x.attach_type) throw wrap.err(400, 'Message cannot be empty');
   await db.pool.query('UPDATE tc_msgs SET body=?, edited=1, upd=NOW() WHERE id=?', [body || null, x.id]);

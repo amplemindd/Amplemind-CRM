@@ -13,6 +13,10 @@ const MAX_FILE = 3.5 * 1024 * 1024, MAX_REC = 180;
 const COLORS = ['#0f766e', '#2557d6', '#a8326a', '#b45309', '#6d3fc0', '#0e7490', '#b3261e', '#4d7c0f'];
 const colorOf = s => { let h = 0; String(s || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return COLORS[h % COLORS.length]; };
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+// Lamba dabane (hold) par select: touch + right-click dono
+const lp = { t: 0, id: 0 };
+const press = fn => ({ onTouchStart: () => { clearTimeout(lp.id); lp.id = setTimeout(() => { lp.t = Date.now(); fn(); }, 450); }, onTouchEnd: () => clearTimeout(lp.id), onTouchMove: () => clearTimeout(lp.id), onTouchCancel: () => clearTimeout(lp.id), onContextMenu: e => { e.preventDefault(); lp.t = Date.now(); fn(); } });
+const justHeld = () => Date.now() - lp.t < 700;
 const readAsDataUrl = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Could not read this file')); r.readAsDataURL(f); });
 
 const dayLabel = s => {
@@ -68,6 +72,20 @@ function Att({ m, onOpen, onMedia }) {
 
 const previewOf = m => (m.deleted ? 'Deleted message' : m.attach_type === 'image' ? '📷 Photo' : m.attach_type === 'audio' ? '🎤 Voice message' : m.attach_type === 'file' ? '📎 Document' : m.body);
 
+function ForwardPick({ close, onSend }) {
+  const [rooms, setRooms] = useState(null), [sel, setSel] = useState([]), [busy, setBusy] = useState(false);
+  useEffect(() => { api('GET', 'tc/rooms').then(setRooms).catch(() => setRooms([])); }, []);
+  return (
+    <div className="tc-modal-bg" onMouseDown={e => e.target === e.currentTarget && close()}>
+      <div className="tc-modal" role="dialog" aria-modal="true" aria-label="Forward to">
+        <header><b>Forward to…</b><button type="button" className="tc-ib" aria-label="Close" onClick={close}><Icon name="x" /></button></header>
+        <div className="tc-plist big">{rooms === null ? <p className="tc-empty">Loading…</p> : !rooms.length ? <p className="tc-empty">No chats yet.</p> : rooms.filter(r => !r.blocked).map(r => (
+          <label className="tc-person" key={r.id}><input type="checkbox" checked={sel.includes(r.id)} onChange={e => setSel(s => (e.target.checked ? [...s, r.id] : s.filter(x => x !== r.id)))} /><Avatar name={r.name} group={r.is_group} size={40} /><span><b>{r.name}</b><small>{r.is_group ? 'Group' : 'Chat'}</small></span></label>))}</div>
+        <footer><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={!sel.length || busy} onClick={async () => { setBusy(true); await onSend(sel); setBusy(false); }}>{busy ? 'Sending…' : `Forward${sel.length ? ' (' + sel.length + ')' : ''}`}</button></footer>
+      </div>
+    </div>);
+}
+
 /* ------------------------------------------------------------------ Conversation */
 function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
   const ui = useUI(), { startCall, inCall } = useLive();
@@ -76,12 +94,13 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
   const [menu, setMenu] = useState(null), [emoji, setEmoji] = useState(false), [att, setAtt] = useState(false), [big, setBig] = useState(null), [rec, setRec] = useState(null), [panel, setPanel] = useState(false);
   const box = useRef(), R = useRef({ last: 0, since: '', stick: true, typed: 0, rec: null }).current;
   const gal = useRef(), camIn = useRef(), docIn = useRef(), ta = useRef();
+  const [selM, setSelM] = useState([]), [selMenu, setSelMenu] = useState(false), [fwdOpen, setFwdOpen] = useState(false), [pin, setPin] = useState(null);
 
   const loadInfo = useCallback(() => api('GET', `tc/rooms/${roomId}`).then(setInfo).catch(() => {}), [roomId]);
   const toBottom = () => { const b = box.current; if (b) b.scrollTop = b.scrollHeight; };
 
   const apply = useCallback((r, initial) => {
-    R.since = r.now; setReads(r.reads || {}); setTyping(r.typing || []);
+    R.since = r.now; setReads(r.reads || {}); setTyping(r.typing || []); setPin(r.pin || null);
     setMsgs(old => {
       let list = initial ? r.messages : [...(old || [])];
       if (!initial) {
@@ -98,7 +117,7 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
   // pehli baar load + har 2.5 sec me naye message (tab khula ho tab hi)
   useEffect(() => {
     let stop = false;
-    R.last = 0; R.since = ''; R.stick = true; setMsgs(null); setInfo(null); setReply(null); setEdit(null); setText(''); setPend(null); setPanel(false);
+    R.last = 0; R.since = ''; R.stick = true; setMsgs(null); setInfo(null); setReply(null); setEdit(null); setText(''); setPend(null); setPanel(false); setSelM([]); setSelMenu(false); setPin(null);
     loadInfo();
     api('GET', `tc/rooms/${roomId}/messages`).then(r => { if (stop) return; setMore(!!r.more); apply(r, true); onChanged(); setTimeout(toBottom, 30); }).catch(e => ui.toast(e.message, 'err'));
     const tick = async () => {
@@ -191,16 +210,50 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
     startCall({ ...target, name: info.name, video });
   };
 
+  // ---- Message select (hold) actions ----
+  const selMsgs = (msgs || []).filter(m => selM.includes(m.id)), one = selMsgs.length === 1 ? selMsgs[0] : null;
+  const canEdit = m => m.sender === meKey && !!m.body && !m.attach_type && !m.deleted && Date.now() - toDate(m.created_at).getTime() < 5 * 60 * 1000;
+  const beginSel = m => { if (m.kind === 'system' || m.deleted) return; setSelM(s => (s.includes(m.id) ? s : [...s, m.id])); setMenu(null); };
+  const toggleSel = m => { if (justHeld()) return; setSelM(s => (s.includes(m.id) ? s.filter(x => x !== m.id) : [...s, m.id])); };
+  const clearSel = () => { setSelM([]); setSelMenu(false); };
+  const doReply = () => { setReply(one); setEdit(null); clearSel(); if (ta.current) ta.current.focus(); };
+  const doEdit = () => { setEdit(one); setReply(null); setText(one.body); clearSel(); if (ta.current) ta.current.focus(); };
+  const doCopy = () => { const t = selMsgs.filter(m => m.body).map(m => m.body).join('\n'); clearSel(); if (!t) return ui.toast('Nothing to copy', 'err'); if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => ui.toast('Copied')).catch(() => ui.toast('Could not copy', 'err')); };
+  const doPin = () => { const m = one; clearSel(); act(() => api('POST', `tc/rooms/${roomId}/pin`, { message_id: m.id }), 'Message pinned'); };
+  const unpin = () => act(() => api('POST', `tc/rooms/${roomId}/pin`, { message_id: null }), 'Unpinned');
+  const doDelete = async () => {
+    const list = selMsgs.filter(m => m.sender === meKey || (info && info.me.is_admin)), n = selMsgs.length;
+    if (!list.length) return ui.toast('You can delete only your own messages', 'err');
+    const ok = ui.confirm ? await ui.confirm(`Delete ${n > 1 ? n + ' messages' : 'this message'} for everyone?`, 'Delete') : true;
+    if (!ok) return;
+    clearSel(); act(async () => { for (const m of list) await api('POST', `tc/messages/${m.id}/delete`); }, 'Deleted');
+  };
+  const doForward = async ids => {
+    try { for (const m of selMsgs) await api('POST', `tc/messages/${m.id}/forward`, { rooms: ids }); ui.toast('Forwarded'); setFwdOpen(false); clearSel(); onChanged(); } catch (e) { ui.toast(e.message, 'err'); }
+  };
+  const toggleBlock = () => api('POST', `tc/rooms/${roomId}/block`, { blocked: false }).then(() => { loadInfo(); onChanged(); ui.toast('Unblocked'); }).catch(e => ui.toast(e.message, 'err'));
+
   const others = info ? info.members.filter(m => !m.me) : [];
   const minRead = others.length ? Math.min(...others.map(m => reads[m.key] || 0)) : 0;
   const nameOf = key => (info && (info.members.find(m => m.key === key) || {}).name) || '';
   const sub = !info ? '' : typing.length ? (info.is_group ? typing.join(', ') + ' typing…' : 'typing…') : info.is_group ? info.members.slice(0, 6).map(m => (m.me ? 'You' : m.name.split(' ')[0])).join(', ') + (info.members.length > 6 ? '…' : '') : others[0] ? seenText(others[0]) : '';
-  const canSend = info && !(info.only_admins && !info.me.is_admin);
+  const canSend = info && !(info.only_admins && !info.me.is_admin) && !info.me.blocked;
   let lastDay = '';
 
   return (
     <div className="tc-conv">
-      <header className="tc-head">
+      {selM.length > 0 && (
+        <header className="tc-head tc-sel">
+          <button type="button" className="tc-ib" aria-label="Cancel selection" onClick={clearSel}><Icon name="x" /></button>
+          <b className="tc-selc">{selM.length} selected</b><span className="tc-sp" />
+          {one && <button type="button" className="tc-ib" aria-label="Reply" title="Reply" onClick={doReply}><Icon name="reply" /></button>}
+          {one && canEdit(one) && <button type="button" className="tc-ib" aria-label="Edit" title="Edit (within 5 minutes)" onClick={doEdit}><Icon name="edit" /></button>}
+          <button type="button" className="tc-ib" aria-label="Delete" title="Delete" onClick={doDelete}><Icon name="trash" /></button>
+          <button type="button" className="tc-ib" aria-label="Forward" title="Forward" onClick={() => setFwdOpen(true)}><Icon name="forward" /></button>
+          <span className="tc-dotw"><button type="button" className="tc-ib" aria-label="More" title="More" onClick={() => setSelMenu(v => !v)}><Icon name="dots" /></button>
+            {selMenu && <div className="tc-menu r tc-selmenu">{one && <button type="button" onClick={doPin}><Icon name="pin" />Pin message</button>}<button type="button" onClick={doCopy}><Icon name="copy" />Copy message</button></div>}</span>
+        </header>)}
+      <header className="tc-head" hidden={selM.length > 0}>
         <button type="button" className="tc-ib tc-back" aria-label="Back to chats" onClick={onBack}><Icon name="back" /></button>
         <button type="button" className="tc-who" onClick={() => setPanel(true)} aria-label="Chat info">
           <Avatar name={info ? info.name : ''} group={info && info.is_group} size={40} online={info && !info.is_group && others[0] && others[0].online} />
@@ -212,6 +265,7 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
         <button type="button" className="tc-ib" aria-label="Chat info" title="Info" onClick={() => setPanel(true)}><Icon name="info" /></button>
       </header>
 
+      {pin && <div className="tc-pinned"><Icon name="pin" /><div><b>Pinned message</b><span>{pin.body || previewOf(pin)}</span></div><button type="button" className="tc-ib sm" aria-label="Unpin" title="Unpin" onClick={unpin}><Icon name="x" /></button></div>}
       <div className="tc-msgs" ref={box} onScroll={onScroll} onClick={() => { setMenu(null); setEmoji(false); }}>
         {more && <button type="button" className="tc-more" onClick={loadOlder}>Load older messages</button>}
         {msgs === null ? <p className="tc-empty">Loading…</p> : !msgs.length ? <p className="tc-empty">No messages yet. Say hello 👋</p> : msgs.map(m => {
@@ -222,9 +276,10 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
             <div key={m.id} className="tc-row-w">
               {head && <div className="tc-day"><span>{head}</span></div>}
               {m.kind === 'system' ? <div className="tc-sys"><span>{m.body}</span></div> : (
-                <div className={'tc-row ' + (mine ? 'me' : 'them')}>
+                <div className={'tc-row ' + (mine ? 'me' : 'them') + (selM.includes(m.id) ? ' sel' : '')} {...press(() => beginSel(m))} onClick={selM.length ? () => toggleSel(m) : undefined}>
                   <div className={'tc-bub' + (m.deleted ? ' del' : '') + (m.attach_type === 'image' ? ' img' : '')}>
                     {!mine && info && info.is_group && <b className="tc-sn" style={{ color: colorOf(m.sender_name) }}>{m.sender_name}</b>}
+                    {m.fwd && !m.deleted && <small className="tc-fwd"><Icon name="forward" /> Forwarded</small>}
                     {m.reply && <div className="tc-quote"><b>{m.reply.sender_name || 'Message'}</b><span>{previewOf(m.reply) || 'Message'}</span></div>}
                     {m.deleted ? <p className="tc-deleted"><Icon name="x" /> This message was deleted</p> : <>
                       {m.attach_type && <Att m={m} onOpen={setBig} onMedia={() => R.stick && toBottom()} />}
@@ -237,7 +292,7 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
                         <div className="tc-rx">{REACTS.map(e => <button type="button" key={e} onClick={() => { setMenu(null); act(() => api('POST', `tc/messages/${m.id}/react`, { emoji: e })); }}>{e}</button>)}</div>
                         <button type="button" onClick={() => { setReply(m); setEdit(null); setMenu(null); if (ta.current) ta.current.focus(); }}><Icon name="reply" />Reply</button>
                         {m.body && <button type="button" onClick={() => { setMenu(null); navigator.clipboard && navigator.clipboard.writeText(m.body).then(() => ui.toast('Copied')).catch(() => {}); }}><Icon name="copy" />Copy</button>}
-                        {mine && m.body && !m.attach_type && <button type="button" onClick={() => { setEdit(m); setReply(null); setText(m.body); setMenu(null); if (ta.current) ta.current.focus(); }}><Icon name="edit" />Edit</button>}
+                        {canEdit(m) && <button type="button" onClick={() => { setEdit(m); setReply(null); setText(m.body); setMenu(null); if (ta.current) ta.current.focus(); }}><Icon name="edit" />Edit</button>}
                         {info && info.is_group && mine && <button type="button" onClick={() => { setMenu(null); const n = others.filter(o => (reads[o.key] || 0) >= m.id).map(o => o.name); ui.toast(n.length ? 'Seen by ' + n.join(', ') : 'Not seen yet'); }}><Icon name="eye" />Seen by</button>}
                         {(mine || (info && info.me.is_admin)) && <button type="button" className="dng" onClick={() => { setMenu(null); del(m); }}><Icon name="trash" />Delete</button>}
                       </div>)}
@@ -248,7 +303,7 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
         {typing.length > 0 && <div className="tc-row them"><div className="tc-bub tc-typing"><i /><i /><i /></div></div>}
       </div>
 
-      {!canSend ? <div className="tc-locked">Only group admins can send messages in this group.</div> : <>
+      {!canSend ? <div className="tc-locked">{info && info.me.blocked ? <>You blocked this contact. <button type="button" className="tc-link" onClick={toggleBlock}>Unblock</button></> : 'Only group admins can send messages in this group.'}</div> : <>
         {(reply || edit) && <div className="tc-bar"><Icon name={edit ? 'edit' : 'reply'} /><div><b>{edit ? 'Edit message' : 'Replying to ' + (reply.sender === meKey ? 'yourself' : reply.sender_name)}</b><span>{previewOf(edit || reply)}</span></div><button type="button" className="tc-ib" aria-label="Cancel" onClick={() => { setReply(null); setEdit(null); setText(''); }}><Icon name="x" /></button></div>}
         {pend && <div className="tc-bar pend">{pend.type === 'image' ? <img src={pend.data} alt="Selected" /> : <Icon name="file" />}<div><b>{pend.type === 'image' ? 'Photo' : pend.name}</b><span>Add a caption below, then send</span></div><button type="button" className="tc-ib" aria-label="Remove attachment" onClick={() => setPend(null)}><Icon name="x" /></button></div>}
         {emoji && <div className="tc-emoji" onClick={e => e.stopPropagation()}>{EMOJIS.map(e => <button type="button" key={e} onClick={() => { setText(t => t + e); if (ta.current) ta.current.focus(); }}>{e}</button>)}</div>}
@@ -275,6 +330,7 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
       <input ref={docIn} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" hidden onChange={pickDoc} />
 
       {big && <div className="tc-light" role="dialog" aria-modal="true" aria-label="Photo" onClick={() => setBig(null)}><img src={big} alt="Full size" /><button type="button" className="tc-ib" aria-label="Close" onClick={() => setBig(null)}><Icon name="x" /></button></div>}
+      {fwdOpen && <ForwardPick close={() => setFwdOpen(false)} onSend={doForward} />}
       {panel && info && <InfoPanel info={info} meKey={meKey} user={user} close={() => setPanel(false)} reload={() => { loadInfo(); onChanged(); }} onGone={() => { setPanel(false); onChanged(true); }} onOpenRoom={onOpenRoom} />}
     </div>);
 }
@@ -363,7 +419,7 @@ export default function TeamChat() {
   const { user } = useAuth();
   const ui = useUI();
   const meKey = `${user.role}:${user.id}`;
-  const [rooms, setRooms] = useState(null), [sel, setSel] = useState(() => Number(new URLSearchParams(window.location.search).get('room')) || null), [tab, setTab] = useState('all'), [q, setQ] = useState(''), [found, setFound] = useState(null), [modal, setModal] = useState(null);
+  const [rooms, setRooms] = useState(null), [sel, setSel] = useState(() => Number(new URLSearchParams(window.location.search).get('room')) || null), [tab, setTab] = useState('all'), [q, setQ] = useState(''), [found, setFound] = useState(null), [modal, setModal] = useState(null), [selR, setSelR] = useState([]), [rMenu, setRMenu] = useState(false);
   const [fabHide] = useState(() => { document.body.classList.add('tc-on'); return true; });
   useEffect(() => () => document.body.classList.remove('tc-on'), []);
 
@@ -378,15 +434,36 @@ export default function TeamChat() {
   }, [q]);
 
   const open = id => { setModal(null); setSel(id); setQ(''); load(); };
-  const list = useMemo(() => (rooms || []).filter(r => (tab === 'unread' ? r.unread > 0 : tab === 'groups' ? r.is_group : true) && (!q.trim() || r.name.toLowerCase().includes(q.trim().toLowerCase()))), [rooms, tab, q]);
+  const list = useMemo(() => (rooms || []).filter(r => (tab === 'unread' ? r.unread > 0 : tab === 'groups' ? r.is_group : tab === 'fav' ? r.fav : true) && (!q.trim() || r.name.toLowerCase().includes(q.trim().toLowerCase()))), [rooms, tab, q]);
   const unread = (rooms || []).reduce((n, r) => n + (r.muted ? 0 : r.unread), 0);
   const roomName = id => ((rooms || []).find(r => r.id === id) || {}).name || 'Chat';
-  void fabHide; void ui;
+  // ---- Chats select (hold) actions ----
+  const chosen = (rooms || []).filter(r => selR.includes(r.id)), allFav = chosen.length > 0 && chosen.every(r => r.fav), dms = chosen.filter(r => !r.is_group);
+  const toggleR = r => { if (justHeld()) return; setSelR(s => (s.includes(r.id) ? s.filter(x => x !== r.id) : [...s, r.id])); };
+  const doneR = () => { setSelR([]); setRMenu(false); };
+  const bulk = async (fn, okMsg) => { try { for (const r of chosen) await fn(r); ui.toast(okMsg); } catch (e) { ui.toast(e.message, 'err'); } doneR(); load(); };
+  const favR = () => bulk(r => api('POST', `tc/rooms/${r.id}/fav`, { fav: !allFav }), allFav ? 'Removed from favourites' : 'Added to favourites');
+  const delR = async () => { if (!(await ui.confirm(`Delete ${chosen.length > 1 ? chosen.length + ' chats' : 'this chat'}? Messages are removed only for you.`, 'Delete'))) return; if (chosen.some(r => r.id === sel)) setSel(null); bulk(r => api('POST', `tc/rooms/${r.id}/clear`, { hide: true }), 'Chat deleted'); };
+  const clearR = async () => { if (!(await ui.confirm('Clear all messages in the selected chats? Only for you.', 'Clear'))) return; bulk(r => api('POST', `tc/rooms/${r.id}/clear`, { hide: false }), 'Chats cleared'); };
+  const blockR = async () => { if (!dms.length) return ui.toast('You can block only personal chats', 'err'); const unblock = dms.every(r => r.blocked); if (!unblock && !(await ui.confirm('Block the selected contact(s)? They will not be able to message you.', 'Block'))) return; setRMenu(false); try { for (const r of dms) await api('POST', `tc/rooms/${r.id}/block`, { blocked: !unblock }); ui.toast(unblock ? 'Unblocked' : 'Blocked'); } catch (e) { ui.toast(e.message, 'err'); } doneR(); load(); };
+  void fabHide;
 
   return (
     <div className={'tc' + (sel ? ' open' : '')}>
       <aside className="tc-list">
-        <header>
+        {selR.length > 0 && (
+          <header className="tc-selr">
+            <button type="button" className="tc-ib" aria-label="Cancel selection" onClick={doneR}><Icon name="x" /></button>
+            <b className="tc-selc">{selR.length} selected</b><span className="tc-sp" />
+            <button type="button" className="tc-ib" aria-label="Favourite" title={allFav ? 'Remove from favourites' : 'Add to favourites'} onClick={favR}><Icon name="star" /></button>
+            <button type="button" className="tc-ib" aria-label="Delete chat" title="Delete chat" onClick={delR}><Icon name="trash" /></button>
+            <span className="tc-dotw"><button type="button" className="tc-ib" aria-label="More" title="More" onClick={() => setRMenu(v => !v)}><Icon name="dots" /></button>
+              {rMenu && <div className="tc-menu r tc-selmenu">
+                <button type="button" onClick={() => { setRMenu(false); setSelR(list.map(r => r.id)); }}><Icon name="checkall" />Select all</button>
+                <button type="button" onClick={() => { setRMenu(false); clearR(); }}><Icon name="x" />Clear chats</button>
+                <button type="button" onClick={blockR}><Icon name="ban" />{dms.length && dms.every(r => r.blocked) ? 'Unblock' : 'Block'}</button></div>}</span>
+          </header>)}
+        <header hidden={selR.length > 0}>
           <h1>Team chat{unread > 0 && <span className="cnt">{unread}</span>}</h1>
           <div>
             <button type="button" className="tc-ib" aria-label="New chat" title="New personal chat" onClick={() => setModal('dm')}><Icon name="chat" /></button>
@@ -394,18 +471,18 @@ export default function TeamChat() {
           </div>
         </header>
         <div className="tc-search"><Icon name="search" /><input placeholder="Search chats and messages" aria-label="Search" value={q} onChange={e => setQ(e.target.value)} />{q && <button type="button" className="tc-ib sm" aria-label="Clear search" onClick={() => setQ('')}><Icon name="x" /></button>}</div>
-        <div className="tc-tabs" role="tablist">{[['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups']].map(([k, l]) => <button type="button" role="tab" aria-selected={tab === k} key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+        <div className="tc-tabs" role="tablist">{[['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups'], ['fav', 'Favourites']].map(([k, l]) => <button type="button" role="tab" aria-selected={tab === k} key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
         <div className="tc-rooms">
           {rooms === null ? <p className="tc-empty">Loading…</p> : !list.length && !(found && found.length) ? (
             <div className="tc-none"><Icon name="chat" /><b>{q ? 'No chats found' : tab === 'all' ? 'No chats yet' : 'Nothing here'}</b>
               <p>{q ? 'Try a different name.' : 'Start a personal chat or create a group.'}</p>
               {!q && <div className="tc-none-a"><button type="button" className="btn primary sm" onClick={() => setModal('dm')}>New chat</button><button type="button" className="btn sm" onClick={() => setModal('group')}>New group</button></div>}</div>
           ) : list.map(r => (
-            <button type="button" key={r.id} className={'tc-room' + (sel === r.id ? ' on' : '')} onClick={() => { setSel(r.id); }}>
+            <button type="button" key={r.id} className={'tc-room' + (sel === r.id ? ' on' : '') + (selR.includes(r.id) ? ' chk' : '')} {...press(() => { setSelR(s => (s.includes(r.id) ? s : [...s, r.id])); })} onClick={() => (selR.length ? toggleR(r) : !justHeld() && setSel(r.id))}>
               <Avatar name={r.name} group={r.is_group} online={r.online} />
               <span className="tc-rm"><span className="tc-r1"><b>{r.name}{r.team && <em className="tc-badge">Team</em>}</b><small className={r.unread && !r.muted ? 'new' : ''}>{r.last ? listTime(r.last.at) : ''}</small></span>
                 <span className="tc-r2"><span>{r.last ? <>{r.last.mine && !r.last.system ? 'You: ' : r.is_group && !r.last.system && r.last.sender_name ? r.last.sender_name.split(' ')[0] + ': ' : ''}{r.last.text}</> : 'No messages yet'}</span>
-                  {r.muted && <i className="tc-mute" title="Muted">🔕</i>}{r.unread > 0 && <span className={'cnt' + (r.muted ? ' mut' : '')}>{r.unread}</span>}</span></span>
+                  {r.fav && <i className="tc-fav" title="Favourite">★</i>}{r.blocked && <i className="tc-mute" title="Blocked">🚫</i>}{r.muted && <i className="tc-mute" title="Muted">🔕</i>}{r.unread > 0 && <span className={'cnt' + (r.muted ? ' mut' : '')}>{r.unread}</span>}</span></span>
             </button>))}
           {found && found.length > 0 && <><div className="tc-sech">Messages</div>{found.map(f => <button type="button" key={f.id} className="tc-hit" onClick={() => open(f.room_id)}><b>{roomName(f.room_id)}</b><span>{f.sender_name}: {f.body}</span><small>{listTime(f.created_at)}</small></button>)}</>}
         </div>
