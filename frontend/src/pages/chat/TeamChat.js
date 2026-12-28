@@ -27,10 +27,19 @@ const dayLabel = s => {
 const listTime = s => { const d = toDate(s); if (!d || isNaN(d)) return ''; return dayLabel(s) === 'Today' ? fmtTime(s) : dayLabel(s) === 'Yesterday' ? 'Yesterday' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }); };
 const seenText = p => (p.online ? 'online' : p.last_seen ? 'last seen ' + (dayLabel(p.last_seen) === 'Today' ? 'today at ' : dayLabel(p.last_seen) === 'Yesterday' ? 'yesterday at ' : dayLabel(p.last_seen) + ' ') + fmtTime(p.last_seen) : 'offline');
 
-function Avatar({ name, group, size = 44, online }) {
+// Profile photo lazy aati hai (list halki rehti hai), phir cache me
+const photos = new Map();
+const getPhoto = key => {
+  if (!photos.has(key)) photos.set(key, api('GET', `tc/photo/${key.replace(':', '/')}`).then(r => r.data || null).catch(() => { photos.delete(key); return null; }));
+  return photos.get(key);
+};
+function Avatar({ name, group, size = 44, online, pkey, photo }) {
+  const [src, setSrc] = useState(null);
+  useEffect(() => { if (!pkey || !photo || group) { setSrc(null); return undefined; } let ok = true; getPhoto(pkey).then(d => ok && setSrc(d)); return () => { ok = false; }; }, [pkey, photo, group]);
   return (
     <span className="tc-av" style={{ width: size, height: size, background: group ? '#64708a' : colorOf(name), fontSize: size * 0.4 }}>
       {group ? <Icon name="team" /> : String(name || '?')[0].toUpperCase()}
+      {src && <img className="tc-avimg" src={src} alt="" />}
       {online && <i className="tc-on-dot" />}
     </span>);
 }
@@ -80,7 +89,7 @@ function ForwardPick({ close, onSend }) {
       <div className="tc-modal" role="dialog" aria-modal="true" aria-label="Forward to">
         <header><b>Forward to…</b><button type="button" className="tc-ib" aria-label="Close" onClick={close}><Icon name="x" /></button></header>
         <div className="tc-plist big">{rooms === null ? <p className="tc-empty">Loading…</p> : !rooms.length ? <p className="tc-empty">No chats yet.</p> : rooms.filter(r => !r.blocked).map(r => (
-          <label className="tc-person" key={r.id}><input type="checkbox" checked={sel.includes(r.id)} onChange={e => setSel(s => (e.target.checked ? [...s, r.id] : s.filter(x => x !== r.id)))} /><Avatar name={r.name} group={r.is_group} size={40} /><span><b>{r.name}</b><small>{r.is_group ? 'Group' : 'Chat'}</small></span></label>))}</div>
+          <label className="tc-person" key={r.id}><input type="checkbox" checked={sel.includes(r.id)} onChange={e => setSel(s => (e.target.checked ? [...s, r.id] : s.filter(x => x !== r.id)))} /><Avatar pkey={r.other} photo={r.has_photo} name={r.name} group={r.is_group} size={40} /><span><b>{r.name}</b><small>{r.is_group ? 'Group' : 'Chat'}</small></span></label>))}</div>
         <footer><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={!sel.length || busy} onClick={async () => { setBusy(true); await onSend(sel); setBusy(false); }}>{busy ? 'Sending…' : `Forward${sel.length ? ' (' + sel.length + ')' : ''}`}</button></footer>
       </div>
     </div>);
@@ -256,7 +265,7 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
       <header className="tc-head" hidden={selM.length > 0}>
         <button type="button" className="tc-ib tc-back" aria-label="Back to chats" onClick={onBack}><Icon name="back" /></button>
         <button type="button" className="tc-who" onClick={() => setPanel(true)} aria-label="Chat info">
-          <Avatar name={info ? info.name : ''} group={info && info.is_group} size={40} online={info && !info.is_group && others[0] && others[0].online} />
+          <Avatar pkey={others[0] && others[0].key} photo={info && !info.is_group && others[0] && others[0].has_photo} name={info ? info.name : ''} group={info && info.is_group} size={40} online={info && !info.is_group && others[0] && others[0].online} />
           <span><b>{info ? info.name : 'Loading…'}</b><small className={typing.length ? 'typing' : ''}>{sub}</small></span>
         </button>
         {info && !info.is_group && info.other && !(user.role === 'admin' && info.other.startsWith('admin:')) && <>
@@ -352,7 +361,7 @@ function InfoPanel({ info, meKey, user, close, reload, onGone, onOpenRoom }) {
       <aside className="tc-info" role="dialog" aria-modal="true" aria-label="Chat info">
         <header><button type="button" className="tc-ib" aria-label="Close" onClick={close}><Icon name="x" /></button><b>{group ? 'Group info' : 'Contact info'}</b></header>
         <div className="tc-info-b">
-          <div className="tc-info-top"><Avatar name={info.name} group={group} size={84} />
+          <div className="tc-info-top"><Avatar pkey={!group ? (info.members.find(m => !m.me) || {}).key : ''} photo={!group && (info.members.find(m => !m.me) || {}).has_photo} name={info.name} group={group} size={84} />
             {group && admin ? <input className="tc-name" value={name} maxLength={60} aria-label="Group name" onChange={e => setName(e.target.value)} onBlur={() => name.trim() && name !== info.name && run(() => api('PUT', `tc/rooms/${info.id}`, { name }), 'Name updated')} /> : <h2>{info.name}</h2>}
             <small>{group ? `${info.team ? 'Team group' : 'Group'} · ${info.members.length} members` : ''}</small></div>
           {group && <label className="tc-fld">Description{admin ? <textarea rows="2" maxLength={300} value={desc} placeholder="Add a group description" onChange={e => setDesc(e.target.value)} onBlur={() => desc !== (info.description || '') && run(() => api('PUT', `tc/rooms/${info.id}`, { description: desc }), 'Description updated')} /> : <p>{info.description || 'No description'}</p>}</label>}
@@ -361,11 +370,11 @@ function InfoPanel({ info, meKey, user, close, reload, onGone, onOpenRoom }) {
 
           {group && <div className="tc-sec"><div className="tc-sec-h"><b>{info.members.length} members</b>{admin && !info.team && <button type="button" className="tc-link" onClick={() => setAdding(v => !v)}><Icon name="userplus" />{adding ? 'Close' : 'Add'}</button>}</div>
             {adding && <div className="tc-add"><input placeholder="Search people" aria-label="Search people" value={q} onChange={e => setQ(e.target.value)} />
-              <div className="tc-plist">{people === null ? <p className="tc-empty">Loading…</p> : !avail.length ? <p className="tc-empty">No one left to add.</p> : avail.map(p => <label key={p.key}><input type="checkbox" checked={sel.includes(p.key)} onChange={e => setSel(s => (e.target.checked ? [...s, p.key] : s.filter(x => x !== p.key)))} /><Avatar name={p.name} size={30} /><span>{p.name}<small>{p.department}</small></span></label>)}</div>
+              <div className="tc-plist">{people === null ? <p className="tc-empty">Loading…</p> : !avail.length ? <p className="tc-empty">No one left to add.</p> : avail.map(p => <label key={p.key}><input type="checkbox" checked={sel.includes(p.key)} onChange={e => setSel(s => (e.target.checked ? [...s, p.key] : s.filter(x => x !== p.key)))} /><Avatar pkey={p.key} photo={p.has_photo} name={p.name} size={30} /><span>{p.name}<small>{p.department}</small></span></label>)}</div>
               <button type="button" className="btn primary sm" disabled={!sel.length} onClick={() => run(async () => { await api('POST', `tc/rooms/${info.id}/members`, { add: sel }); setSel([]); setAdding(false); }, 'Members added')}>Add {sel.length || ''} selected</button></div>}
             {info.members.map(m => (
               <div className="tc-mem" key={m.key}>
-                <button type="button" className="tc-mem-b" onClick={() => openDm(m)} title={!m.me ? 'Send message' : ''}><Avatar name={m.name} size={38} online={m.online} />
+                <button type="button" className="tc-mem-b" onClick={() => openDm(m)} title={!m.me ? 'Send message' : ''}><Avatar pkey={m.key} photo={m.has_photo} name={m.name} size={38} online={m.online} />
                   <span><b>{m.name}{m.me ? ' (You)' : ''}</b><small>{[m.mentor ? 'Mentor' : '', m.title || m.department].filter(Boolean).join(' · ') || (m.online ? 'online' : '')}</small></span></button>
                 {m.is_admin && <em className="tc-badge">Admin</em>}
                 {admin && !m.me && !info.team && <div className="tc-mem-a">
@@ -406,8 +415,8 @@ function NewChat({ mode, user, close, onOpen }) {
         {mode === 'group' && sel.length > 0 && <div className="tc-chips">{sel.map(k => { const p = people.find(x => x.key === k); return p && <button type="button" key={k} onClick={() => setSel(s => s.filter(x => x !== k))}>{p.name.split(' ')[0]} ✕</button>; })}</div>}
         <div className="tc-plist big">
           {people === null ? <p className="tc-empty">Loading…</p> : !list.length ? <p className="tc-empty">No one found.</p> : list.map(p => mode === 'dm'
-            ? <button type="button" className="tc-person" key={p.key} onClick={() => startDm(p)}><Avatar name={p.name} size={40} online={p.online} /><span><b>{p.name}</b><small>{[p.mentor ? 'Mentor' : '', p.title || p.department].filter(Boolean).join(' · ')}</small></span></button>
-            : <label className="tc-person" key={p.key}><input type="checkbox" checked={sel.includes(p.key)} onChange={e => setSel(s => (e.target.checked ? [...s, p.key] : s.filter(x => x !== p.key)))} /><Avatar name={p.name} size={40} online={p.online} /><span><b>{p.name}</b><small>{[p.mentor ? 'Mentor' : '', p.title || p.department].filter(Boolean).join(' · ')}</small></span></label>)}
+            ? <button type="button" className="tc-person" key={p.key} onClick={() => startDm(p)}><Avatar pkey={p.key} photo={p.has_photo} name={p.name} size={40} online={p.online} /><span><b>{p.name}</b><small>{[p.mentor ? 'Mentor' : '', p.title || p.department].filter(Boolean).join(' · ')}</small></span></button>
+            : <label className="tc-person" key={p.key}><input type="checkbox" checked={sel.includes(p.key)} onChange={e => setSel(s => (e.target.checked ? [...s, p.key] : s.filter(x => x !== p.key)))} /><Avatar pkey={p.key} photo={p.has_photo} name={p.name} size={40} online={p.online} /><span><b>{p.name}</b><small>{[p.mentor ? 'Mentor' : '', p.title || p.department].filter(Boolean).join(' · ')}</small></span></label>)}
         </div>
         {mode === 'group' && <footer><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={busy} onClick={create}>{busy ? 'Creating…' : `Create group${sel.length ? ' (' + sel.length + ')' : ''}`}</button></footer>}
       </div>
@@ -479,7 +488,7 @@ export default function TeamChat() {
               {!q && <div className="tc-none-a"><button type="button" className="btn primary sm" onClick={() => setModal('dm')}>New chat</button><button type="button" className="btn sm" onClick={() => setModal('group')}>New group</button></div>}</div>
           ) : list.map(r => (
             <button type="button" key={r.id} className={'tc-room' + (sel === r.id ? ' on' : '') + (selR.includes(r.id) ? ' chk' : '')} {...press(() => { setSelR(s => (s.includes(r.id) ? s : [...s, r.id])); })} onClick={() => (selR.length ? toggleR(r) : !justHeld() && setSel(r.id))}>
-              <Avatar name={r.name} group={r.is_group} online={r.online} />
+              <Avatar pkey={r.other} photo={r.has_photo} name={r.name} group={r.is_group} online={r.online} />
               <span className="tc-rm"><span className="tc-r1"><b>{r.name}{r.team && <em className="tc-badge">Team</em>}</b><small className={r.unread && !r.muted ? 'new' : ''}>{r.last ? listTime(r.last.at) : ''}</small></span>
                 <span className="tc-r2"><span>{r.last ? <>{r.last.mine && !r.last.system ? 'You: ' : r.is_group && !r.last.system && r.last.sender_name ? r.last.sender_name.split(' ')[0] + ': ' : ''}{r.last.text}</> : 'No messages yet'}</span>
                   {r.fav && <i className="tc-fav" title="Favourite">★</i>}{r.blocked && <i className="tc-mute" title="Blocked">🚫</i>}{r.muted && <i className="tc-mute" title="Muted">🔕</i>}{r.unread > 0 && <span className={'cnt' + (r.muted ? ' mut' : '')}>{r.unread}</span>}</span></span>

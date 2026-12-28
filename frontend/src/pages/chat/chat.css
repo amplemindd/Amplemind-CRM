@@ -133,3 +133,7 @@
 .tc-pinned>div{flex:1;min-width:0;display:grid}.tc-pinned b{font-size:12px;color:var(--primary,#0f766e)}.tc-pinned span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 .tc-fav{color:#e0a100;font-style:normal;margin-right:4px}.tc-fwd{display:flex;align-items:center;gap:4px;color:var(--muted);font-style:italic;font-size:12px;margin-bottom:2px}
 .tc-link{border:0;background:none;color:var(--primary,#0f766e);font-weight:700;cursor:pointer;padding:0 4px}
+
+/* avatar: letter hamesha beech me, photo gol */
+.tc-plist label .tc-av,.tc-person .tc-av,.tc-mem .tc-av{display:grid;place-items:center;line-height:1;text-align:center}
+.tc-avimg{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}

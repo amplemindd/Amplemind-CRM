@@ -88,6 +88,19 @@ const shape = async rows => {
 };
 
 // ---------- Log (contacts) ----------
+// Kin members ki profile photo lagi hai (photo khud lazy alag se aati hai, list halki rehti hai)
+const photoFlags = async keys => {
+  const s = new Set(), e = keys.filter(k => k.startsWith('employee:')).map(k => Number(k.slice(9))), a = keys.filter(k => k.startsWith('admin:')).map(k => Number(k.slice(6)));
+  if (e.length) (await db.pool.query('SELECT id FROM employees WHERE id IN (?) AND photo IS NOT NULL AND LENGTH(photo)>0', [e]))[0].forEach(x => s.add('employee:' + x.id));
+  if (a.length) (await db.pool.query('SELECT id FROM admins WHERE id IN (?) AND photo IS NOT NULL AND LENGTH(photo)>0', [a]))[0].forEach(x => s.add('admin:' + x.id));
+  return s;
+};
+router.get('/photo/:kind(employee|admin)/:id(\\d+)', wrap(async (req, res) => {
+  const [[x]] = await db.pool.query(`SELECT photo FROM ${req.params.kind === 'admin' ? 'admins' : 'employees'} WHERE id=?`, [req.params.id]);
+  res.set('Cache-Control', 'private, max-age=600');
+  res.json({ data: (x && x.photo) || null });
+}));
+
 router.get('/people', wrap(async (req, res) => {
   const [emps] = await db.pool.query("SELECT id,name,role,department,lead_id,is_mentor FROM employees WHERE COALESCE(status,'Active')<>'Inactive' AND login_enabled=1 ORDER BY name");
   const [adm] = await db.pool.query('SELECT id,name,username FROM admins ORDER BY id');
@@ -96,7 +109,8 @@ router.get('/people', wrap(async (req, res) => {
     ...emps.map(e => ({ key: 'employee:' + e.id, id: e.id, kind: 'employee', name: e.name, title: e.role || '', department: e.department || '', mentor: !!e.is_mentor, lead_id: e.lead_id || null, ...pr.of('employee:' + e.id) })),
     ...adm.map(a => ({ key: 'admin:' + a.id, id: a.id, kind: 'admin', name: a.name || a.username, title: 'Administrator', department: 'Admin', mentor: false, lead_id: null, ...pr.of('admin:' + a.id) })),
   ].filter(p => p.key !== mine);
-  res.json(out);
+  const hp = await photoFlags(out.map(p => p.key));
+  res.json(out.map(p => ({ ...p, has_photo: hp.has(p.key) })));
 }));
 
 // ---------- Rooms ----------
@@ -111,10 +125,11 @@ router.get('/rooms', wrap(async (req, res) => {
   const lastIds = rooms.map(r => r.last_msg_id).filter(Boolean);
   const [lasts] = lastIds.length ? await db.pool.query('SELECT id, sender, sender_name, kind, body, attach_type, deleted, created_at FROM tc_msgs WHERE id IN (?)', [lastIds]) : [[]];
   const lastBy = new Map(lasts.map(l => [l.id, l])), pr = await presence();
+  const hp = await photoFlags(rooms.filter(r => r.kind === 'dm').map(r => (mems.find(m => m.room_id === r.id && m.member !== mine) || {}).member).filter(Boolean));
   res.json(rooms.map(r => {
     const ms = mems.filter(m => m.room_id === r.id), other = r.kind === 'dm' ? ms.find(m => m.member !== mine) : null, l = lastBy.get(r.last_msg_id);
     return {
-      id: r.id, kind: r.kind, is_group: r.kind === 'group', team: !!r.team_of, name: r.kind === 'dm' ? (other ? other.member_name : 'Chat') : r.name, other: other ? other.member : null,
+      id: r.id, kind: r.kind, is_group: r.kind === 'group', team: !!r.team_of, name: r.kind === 'dm' ? (other ? other.member_name : 'Chat') : r.name, other: other ? other.member : null, has_photo: !!(other && hp.has(other.member)),
       members: ms.length, unread: Number(r.unread) || 0, muted: !!r.muted, fav: !!r.fav, blocked: !!r.blocked, is_admin: !!r.is_admin, only_admins: !!r.only_admins,
       online: other ? pr.of(other.member).online : false,
       last: l && l.id > (Number(r.cleared_id) || 0) ? { text: l.kind === 'system' ? l.body : previewOf(l), sender: l.sender, sender_name: l.sender_name, mine: l.sender === mine, system: l.kind === 'system', at: l.created_at } : null,
@@ -158,8 +173,9 @@ router.get('/rooms/:id(\\d+)', wrap(async (req, res) => {
   const keys = ms.map(x => x.member), emp = keys.filter(k => k.startsWith('employee:')).map(k => Number(k.slice(9)));
   const info = {};
   if (emp.length) (await db.pool.query('SELECT id, role, department, is_mentor FROM employees WHERE id IN (?)', [emp]))[0].forEach(e => { info['employee:' + e.id] = e; });
+  const hp = await photoFlags(keys);
   const members = ms.map(x => ({ key: x.member, name: x.member_name, is_admin: !!x.is_admin, me: x.member === mine, title: x.member.startsWith('admin:') ? 'Administrator' : (info[x.member] || {}).role || '',
-    department: x.member.startsWith('admin:') ? 'Admin' : (info[x.member] || {}).department || '', mentor: !!(info[x.member] || {}).is_mentor, ...pr.of(x.member) }));
+    department: x.member.startsWith('admin:') ? 'Admin' : (info[x.member] || {}).department || '', mentor: !!(info[x.member] || {}).is_mentor, has_photo: hp.has(x.member), ...pr.of(x.member) }));
   const other = r.kind === 'dm' ? members.find(x => !x.me) : null;
   res.json({ id: r.id, kind: r.kind, is_group: r.kind === 'group', team: !!r.team_of, name: r.kind === 'dm' ? (other ? other.name : 'Chat') : r.name, description: r.description || '', only_admins: !!r.only_admins,
     created_at: r.created_at, me: { is_admin: !!m.is_admin, muted: !!m.muted, blocked: !!m.blocked, fav: !!m.fav }, members, other: other ? other.key : null,
