@@ -51,11 +51,34 @@ const trash = (req, kind, parts) => transaction(async conn => {
   return true;
 });
 
+// Details me sirf ye fields dikhate hain (password, bank, Aadhaar jaisi cheezein kabhi nahi)
+const SHOW = { phone: 'Phone', email: 'Email', course: 'Course', username: 'Username', business: 'Business', contact: 'Contact', city: 'City', product: 'Product',
+  stage: 'Stage', assigned_to: 'Assigned to', role: 'Role', department: 'Department', joined: 'Joined', designation: 'Designation', title: 'Title',
+  no: 'Number', receipt_no: 'Receipt', client: 'Client', for_what: 'For', total: 'Total', paid: 'Paid', amount: 'Amount', status: 'Status',
+  priority: 'Priority', deadline: 'Deadline', employee: 'Employee', slip_month: 'Month', net: 'Net salary', marks: 'Marks', exam_date: 'Exam date',
+  category: 'Category', price: 'Price', channel: 'Channel', message: 'Message' };
+const LINKED = { student_attendance: 'attendance days', student_results: 'results', assignment_submissions: 'submissions', assignment_files: 'files',
+  lead_docs: 'documents', admission_docs: 'documents', tc_members: 'members', tc_msgs: 'messages' };
+
+const summary = data => {
+  let r = {};
+  try { r = JSON.parse(data); if (r.data) r = { ...r, ...JSON.parse(r.data) }; } catch (e) { /* kharab data ho to khali */ }
+  return {
+    photo: /^data:image\//.test(r.photo || '') ? r.photo : '',
+    info: Object.entries(SHOW).filter(([k]) => r[k] !== null && r[k] !== undefined && r[k] !== '').map(([k, l]) => [l, String(r[k]).slice(0, 200)]),
+  };
+};
+
 const list = async tid => {
   await purge();
   const [rows] = await db.raw.query(`SELECT id, kind, label, deleted_by, DATE_FORMAT(deleted_at,'%d %b %Y, %h:%i %p') deleted_on,
       GREATEST(0, ${DAYS} - TIMESTAMPDIFF(DAY, deleted_at, NOW())) days_left FROM recycle_bin WHERE tenant_id=? ORDER BY id DESC`, [tid]);
-  return rows;
+  // Har item ki pehli row = main record
+  const [main] = await db.raw.query('SELECT r.bin_id, r.data FROM recycle_rows r JOIN (SELECT MIN(id) id FROM recycle_rows WHERE tenant_id=? GROUP BY bin_id) f ON f.id=r.id', [tid]);
+  const [counts] = await db.raw.query('SELECT bin_id, tbl, COUNT(*) n FROM recycle_rows WHERE tenant_id=? GROUP BY bin_id, tbl', [tid]);
+  const byId = new Map(main.map(m => [m.bin_id, summary(m.data)]));
+  return rows.map(r => ({ ...r, ...(byId.get(r.id) || { photo: '', info: [] }),
+    linked: counts.filter(c => c.bin_id === r.id && LINKED[c.tbl]).map(c => `${c.n} ${LINKED[c.tbl]}`) }));
 };
 
 const nextNo = async (conn, table, col, prefix) => {
