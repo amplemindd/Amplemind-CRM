@@ -61,6 +61,7 @@ const makeConfig = crm => {
     },
   };
   const base = {
+    actionsMenu: true, // View / WhatsApp / Edit / Delete ek ⋮ menu me
     noun: g ? 'lead' : L, primary: 'business', secondary: r => r.contact, badges: ['stage', 'temperature'], required: ['business'],
     title: g ? 'Customers & leads' : `${t.leads} & enquiries`,
     desc: g ? 'Manage prospects, track conversations and grow customer relationships.' : `Manage ${Ls}, track conversations and follow-ups, and turn enquiries into admissions, bookings and sales.`,

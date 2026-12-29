@@ -7,6 +7,7 @@ import FormDrawer from './FormDrawer';
 import ImportDrawer from './ImportDrawer';
 import Icon from './Icon';
 import PageHead from './PageHead';
+import RowMenu from './RowMenu';
 import StatCards from './StatCards';
 import StatStrip from './StatStrip';
 import { useUI } from './UI';
@@ -177,12 +178,12 @@ export default function ListPage({ resource, cfg }) {
                   <tr key={r.id} className={open && open.id === r.id ? 'sel' : ''}>
                     {!cfg.noDelete && <td className="chk"><input type="checkbox" aria-label="Select row" checked={checked.includes(r.id)} onChange={e => setChecked(e.target.checked ? [...checked, r.id] : checked.filter(id => id !== r.id))} /></td>}
                     {cfg.cols.map(k => <td key={k} data-label={label(k)} className={(isMoney(k) ? 'num ' : '') + 'c-' + k + (k === cfg.primary ? ' is-prim' : '')}>{cell(k, r)}</td>)}
-                    <td className="act-cell"><div className="acts">
+                    <td className="act-cell">{cfg.actionsMenu ? <RowMenu items={[...(!cfg.noDetail ? [['View', 'eye', () => (cfg.onView ? cfg.onView(r) : setOpenId(r.id))]] : []), ...acts(r).map(([l, fn]) => [l, ACT_ICON[l] || 'arrow', fn]), ...(!cfg.noEdit ? [['Edit', 'edit', () => startEdit(r)]] : []), ...(!cfg.noDelete ? [['Delete', 'trash', () => remove(r), 'danger']] : [])]} /> : <div className="acts">
                       {!cfg.noDetail && <button className="btn icon" title="View" aria-label="View" onClick={() => (cfg.onView ? cfg.onView(r) : setOpenId(r.id))}><Icon name="eye" /></button>}
                       {acts(r).map(([l, fn]) => <button key={l} className={'btn icon ' + (l === 'WhatsApp' ? 'wa-i' : '')} title={l} aria-label={l} onClick={fn}><Icon name={ACT_ICON[l] || 'arrow'} /></button>)}
                       {!cfg.noEdit && <button className="btn icon" title="Edit" aria-label="Edit" onClick={() => startEdit(r)}><Icon name="edit" /></button>}
                       {!cfg.noDelete && <button className="btn icon del" title="Delete" aria-label="Delete" onClick={() => remove(r)}><Icon name="trash" /></button>}
-                    </div></td>
+                    </div>}</td>
                   </tr>))}</tbody>
               </table></div>)}
           </div>

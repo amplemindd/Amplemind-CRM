@@ -12,3 +12,9 @@
 .lead-when{display:grid;gap:1px}.lead-when b{font-weight:600}.lead-when small{color:#6b778c}.lead-tag{display:inline-block;width:fit-content;background:#e3f6ea;color:#1c7a3d;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;margin-bottom:2px}
 .lead-fu{display:grid;gap:1px}.lead-fu small{color:#6b778c}.lead-fu.late b,.lead-fu.late small{color:#b3261e}.lead-fu.today b,.lead-fu.today small{color:#9a5b00}
 .lead-none{color:#a2acbd}
+
+/* fit: poori table screen me, horizontal scroll nahi */
+.rt.leads{width:100%}.rt.leads th,.rt.leads td{padding:12px 10px}
+.rt.leads td.c-business{min-width:190px}.rt.leads td.c-product{min-width:160px;max-width:210px}.rt.leads td.c-phone{min-width:112px}
+.rt.leads td.c-created_at,.rt.leads td.c-followup_date{min-width:112px}.rt.leads th.num,.rt.leads td.num{padding-right:12px;white-space:nowrap}
+.rt.leads th.act-cell,.rt.leads td.act-cell{width:64px;min-width:64px;padding:0 12px 0 6px;text-align:center}
