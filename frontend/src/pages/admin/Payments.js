@@ -7,6 +7,7 @@ import { api } from '../../api';
 import { F, daysFrom, fmtDate, inr, today, wa } from '../../utils';
 import { COMPANY } from '../../config';
 import { showReceipt } from './PaymentHistory';
+import './payreminders.css';
 
 const sum = (rows, f) => rows.reduce((a, r) => a + f(r), 0);
 const STATUS = ['Pending', 'Partly paid', 'Paid'];
@@ -39,23 +40,49 @@ const printPlanReceipt = async (plan, P, ui) => {
   } catch (e) { return ui.toast(e.message, 'err'); }
 };
 
+const receivePayment = async (r, reload, ui) => {
+  const v = await ui.ask(`Receive payment from ${r.client}`, [
+    { name: 'amount', label: 'Amount received (₹)', type: 'number', def: r.next_amount || '', required: true },
+    { name: 'method', label: 'Method', opts: MODES, def: r.method || 'UPI' },
+    { name: 'reference', label: 'Reference / UTR (optional)' },
+    { name: 'next_due', label: 'Next instalment date (optional)', type: 'date', hint: r.repeat_days ? `Blank = ${r.repeat_days} days after the last due date` : 'Leave blank if no more instalments' },
+    { name: 'next_amount', label: 'Next instalment amount (optional)', type: 'number' }], 'Record payment');
+  if (!v) return;
+  try { const x = await api('POST', `payments/${r.id}/receive`, { amount: +v.amount, method: v.method, reference: v.reference, next_due: v.next_due || null, next_amount: v.next_amount || null }); ui.toast(`Payment recorded. Receipt ${x.receipt}`); reload(); }
+  catch (e) { ui.toast(e.message, 'err'); }
+};
+
+const snooze = async (r, reload, ui) => {
+  try { await api('POST', `payments/${r.id}/reminded`); ui.toast('Snoozed for today'); reload(); } catch (e) { ui.toast(e.message, 'err'); }
+};
+
 // Aaj ke liye jo reminders bhejne baaki hain
 const Reminders = (rows, reload, ui) => {
   const due = rows.filter(reminderDue).sort((a, b) => a.next_due.localeCompare(b.next_due));
   const on = rows.filter(r => r.auto_reminder === 'On' && r.status !== 'Paid').length;
   if (!due.length) return <div className="remind ok"><Icon name="bell" /><span>No payment reminders due today. Auto reminder is on for <b>{on}</b> plan{on === 1 ? '' : 's'}.</span></div>;
   return (
-    <div className="remind">
-      <div className="rhead"><Icon name="bell" /><b>Payment reminders due ({due.length})</b><small>Tap Send to open WhatsApp with the message ready</small></div>
-      {due.map(r => (
-        <div className="rrow" key={r.id}>
-          <div><b>{r.client}</b><small>{inr(r.next_amount || pend(r))} · {r.for_what || 'Payment'} · {when(r)} ({fmtDate(r.next_due)})</small></div>
-          <div className="row-gap">
-            <button className="btn sm wa" onClick={() => sendReminder(r, reload, ui)}><Icon name="chat" />Send reminder</button>
-            <button className="btn sm" onClick={async () => { await api('POST', `payments/${r.id}/reminded`); ui.toast('Snoozed for today'); reload(); }}>Snooze</button>
-          </div>
-        </div>))}
-    </div>);
+    <section className="pr-box" aria-label="Payment reminders">
+      <header className="pr-head">
+        <span className="pr-bell"><Icon name="bell" /></span>
+        <div><b>Payment reminders due ({due.length})</b><small>Send opens WhatsApp with the message ready</small></div>
+        <strong>{inr(sum(due, r => +r.next_amount || pend(r)))}<small>to collect</small></strong>
+      </header>
+      <div className="pr-list">
+        {due.map(r => (
+          <div className="pr-row" key={r.id}>
+            <span className="pr-av" aria-hidden="true">{String(r.client || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</span>
+            <div className="pr-who"><b>{r.client}</b><small>{r.for_what || 'Payment'}{r.phone ? ` · ${r.phone}` : ''}</small></div>
+            <div className="pr-amt"><b>{inr(r.next_amount || pend(r))}</b><small>Due {fmtDate(r.next_due)}</small></div>
+            <span className={'pr-tag' + (daysFrom(r.next_due.slice(0, 10)) < 0 ? ' late' : '')}>{when(r)}</span>
+            <div className="pr-acts">
+              <button type="button" className="pr-btn send" onClick={() => sendReminder(r, reload, ui)}><Icon name="chat" />Send reminder</button>
+              <button type="button" className="pr-btn" onClick={() => receivePayment(r, reload, ui)}><Icon name="rupee" />Receive</button>
+              <button type="button" className="pr-btn" onClick={() => snooze(r, reload, ui)}><Icon name="clock" />Snooze</button>
+            </div>
+          </div>))}
+      </div>
+    </section>);
 };
 
 const makeConfig = crm => {
@@ -91,17 +118,7 @@ const makeConfig = crm => {
   },
   detailFields: ['phone', 'for_what', 'plan', 'installments', 'method', 'total', 'paid', 'pending', 'next_due', 'next_amount', 'auto_reminder', 'remind_before', 'repeat_days'],
   actions: (r, reload, ui) => [
-    ...(r.status !== 'Paid' ? [['Receive', async () => {
-      const v = await ui.ask(`Receive payment from ${r.client}`, [
-        { name: 'amount', label: 'Amount received (₹)', type: 'number', def: r.next_amount || '', required: true },
-        { name: 'method', label: 'Method', opts: MODES, def: r.method || 'UPI' },
-        { name: 'reference', label: 'Reference / UTR (optional)' },
-        { name: 'next_due', label: 'Next instalment date (optional)', type: 'date', hint: r.repeat_days ? `Blank = ${r.repeat_days} days after the last due date` : 'Leave blank if no more instalments' },
-        { name: 'next_amount', label: 'Next instalment amount (optional)', type: 'number' }], 'Record payment');
-      if (!v) return;
-      try { const x = await api('POST', `payments/${r.id}/receive`, { amount: +v.amount, method: v.method, reference: v.reference, next_due: v.next_due || null, next_amount: v.next_amount || null }); ui.toast(`Payment recorded. Receipt ${x.receipt}`); reload(); }
-      catch (e) { ui.toast(e.message, 'err'); }
-    }], ['Remind', () => sendReminder(r, reload, ui)]] : []),
+    ...(r.status !== 'Paid' ? [['Receive', () => receivePayment(r, reload, ui)], ['Remind', () => sendReminder(r, reload, ui)]] : []),
     ...(+r.paid > 0 || r.status === 'Paid' ? [['Print receipt', () => printPlanReceipt(r, P, ui)]] : []),
   ],
   };
