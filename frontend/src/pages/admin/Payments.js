@@ -6,6 +6,7 @@ import Icon from '../../components/Icon';
 import { api } from '../../api';
 import { F, daysFrom, fmtDate, inr, today, wa } from '../../utils';
 import { COMPANY } from '../../config';
+import { showReceipt } from './PaymentHistory';
 
 const sum = (rows, f) => rows.reduce((a, r) => a + f(r), 0);
 const STATUS = ['Pending', 'Partly paid', 'Paid'];
@@ -20,6 +21,22 @@ const message = r => `Hi ${r.client}, gentle reminder: ${inr(r.next_amount || pe
 const sendReminder = async (r, reload, ui) => {
   wa(r.phone, message(r));
   try { await api('POST', `payments/${r.id}/reminded`); reload(); } catch (e) { ui.toast(e.message, 'err'); }
+};
+
+// Is fee plan ki receipt print karo. Ek se zyada payment hui ho to pehle receipt chunte hain (sabse nayi upar)
+const printPlanReceipt = async (plan, P, ui) => {
+  try {
+    const mine = (await api('GET', 'payment_history')).filter(h => Number(h.payment_id) === Number(plan.id)).sort((a, b) => b.id - a.id);
+    if (!mine.length) return ui.toast('No payment received yet, so there is no receipt to print', 'err');
+    let pick = mine[0];
+    if (mine.length > 1) {
+      const name = h => `${h.receipt_no} · ${inr(h.amount)} · ${fmtDate(h.paid_on)}`;
+      const v = await ui.ask(`Receipts of ${plan.client}`, [{ name: 'receipt', label: 'Choose a receipt', opts: mine.map(name), def: name(mine[0]) }], 'Print receipt');
+      if (!v) return null;
+      pick = mine.find(h => name(h) === v.receipt) || pick;
+    }
+    return await showReceipt(pick, P);
+  } catch (e) { return ui.toast(e.message, 'err'); }
 };
 
 // Aaj ke liye jo reminders bhejne baaki hain
@@ -47,6 +64,7 @@ const makeConfig = crm => {
   noun: P.noun, primary: 'client', secondary: r => r.for_what, badges: ['status'], required: /fee/i.test(P.history) ? ['client', 'for_what', 'total'] : ['client', 'total'], drawerWide: true,
   title: P.title, desc: P.desc, addLabel: P.add,
   top: Reminders,
+  actionsMenu: true, // View / Receive / Remind / Print receipt / Edit / Delete ek ⋮ menu me
   tabs: [['All', () => true], ...STATUS.map(s => [s, r => r.status === s]), ['Overdue', isOverdue]],
   filters: [{ field: 'status', label: 'Status', opts: STATUS }],
   period: { field: 'next_due' },
@@ -84,6 +102,7 @@ const makeConfig = crm => {
       try { const x = await api('POST', `payments/${r.id}/receive`, { amount: +v.amount, method: v.method, reference: v.reference, next_due: v.next_due || null, next_amount: v.next_amount || null }); ui.toast(`Payment recorded. Receipt ${x.receipt}`); reload(); }
       catch (e) { ui.toast(e.message, 'err'); }
     }], ['Remind', () => sendReminder(r, reload, ui)]] : []),
+    ...(+r.paid > 0 || r.status === 'Paid' ? [['Print receipt', () => printPlanReceipt(r, P, ui)]] : []),
   ],
   };
 };

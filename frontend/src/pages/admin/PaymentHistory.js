@@ -22,7 +22,7 @@ const sendReceipt = async (r, ui) => {
 };
 
 // Receipt: agar ye payment kisi fee / payment plan ki hai to Total, Paid aur Balance bhi receipt par aate hain
-const showReceipt = async (r, P) => {
+export const showReceipt = async (r, P) => {
   let plan = null;
   if (r.payment_id) {
     try {
