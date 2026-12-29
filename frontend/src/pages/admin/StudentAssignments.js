@@ -10,7 +10,7 @@ function Detail({ a, close, reload }) {
   const load = useCallback(() => api('GET', 'students/assignments/' + a.id).then(r => { setRows(r); setRem(Object.fromEntries(r.map(x => [x.id, x.remarks]))); }).catch(e => setMsg(e.message)), [a.id]);
   useEffect(() => { load(); }, [load]);
   const saveRem = s => api('POST', `students/assignments/${a.id}/review`, { student_id: s.id, remarks: rem[s.id] || '' }).then(() => setMsg('Remarks saved for ' + s.name)).catch(e => setMsg(e.message));
-  const del = () => window.confirm('Delete this assignment and all submissions?') && api('DELETE', 'students/assignments/' + a.id).then(() => { reload(); close(); }).catch(e => setMsg(e.message));
+  const del = () => window.confirm('Delete this assignment and all submissions? You can restore it from Recently deleted for 30 days.') && api('DELETE', 'students/assignments/' + a.id).then(() => { reload(); close(); }).catch(e => setMsg(e.message));
   const done = rows ? rows.filter(r => r.submitted).length : 0;
   return (
     <div className="stu-modal" onClick={close}><div className="stu-sheet wide" onClick={e => e.stopPropagation()} role="dialog" aria-label="Assignment">

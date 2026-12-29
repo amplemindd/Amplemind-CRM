@@ -13,7 +13,7 @@ const makeNav = (crm) => {
       ['/admin/quotations', qs, 'file'], ['/admin/payments', pay.title, 'wallet', 'paymentReminders'], ['/admin/payment-history', pay.history, 'clock'],
       ['/admin/employees', 'Employees', 'id'], ['/admin/mentors', 'Mentors & teams', 'team'], ['/admin/chat', 'Team chat', 'chat', 'teamChat'], ['/admin/followups', 'Follow-ups', 'bell', 'followups'], ['/admin/pipeline', 'Pipeline', 'columns'],
       ['/admin/tasks', 'Tasks', 'tasks', 'tasksDone'], ['/admin/analytics', 'Analytics', 'chart'],
-      ['/admin/salary-slips', 'Salary slips', 'rupee'], ['/admin/offer-letters', 'Offer letter', 'mail']]],
+      ['/admin/salary-slips', 'Salary slips', 'rupee'], ['/admin/offer-letters', 'Offer letter', 'mail'], ['/admin/recycle-bin', 'Recently deleted', 'trash']]],
     ['Employee Login', [['/admin/employee-logins', 'Employee logins', 'key']]],
     ['Admin Login', [['/admin/settings', 'Admin login', 'shield']]],
   ];

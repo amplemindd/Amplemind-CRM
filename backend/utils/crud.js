@@ -3,6 +3,10 @@ const db = require('../config/db');
 const SCHEMA = require('../config/schema');
 const wrap = require('./wrap');
 const cleanFor = require('./clean');
+const recycle = require('./recycle');
+
+// Record ke saath jo judi rows bhi bin me jani chahiye: { table: [[child table, column]] }
+const CHILDREN = { customers: [['lead_docs', 'customer_id']] };
 
 // Har table ke liye list / create / update / delete routes
 // options: beforeSave(d, req) = create+update dono se pehle, beforeCreate(d) = sirf create se pehle,
@@ -29,7 +33,8 @@ module.exports = (table, { beforeSave, beforeCreate, afterSave, hide = [], reado
     res.json({ ok: true });
   }));
   r.delete('/:id', wrap(async (req, res) => {
-    await db.pool.query(`DELETE FROM \`${table}\` WHERE id=?`, [req.params.id]);
+    const id = [req.params.id];
+    await recycle.trash(req, table, [[table, 'id=?', id], ...(CHILDREN[table] || []).map(([t, fk]) => [t, `${fk}=?`, id, fk])]);
     res.json({ ok: true });
   }));
   return r;

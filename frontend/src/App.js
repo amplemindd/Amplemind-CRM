@@ -37,6 +37,7 @@ import EmployeeLogins from './pages/admin/EmployeeLogins';
 import OfferLetters from './pages/admin/OfferLetters';
 import SalarySlips from './pages/admin/SalarySlips';
 import LeadLinks from './pages/admin/LeadLinks';
+import RecycleBin from './pages/admin/RecycleBin';
 
 import EmployeeDashboard from './pages/employee/Dashboard';
 import MyTasks from './pages/employee/MyTasks';
@@ -110,6 +111,7 @@ export default function App() {
         <Route path="campaigns" element={<Campaigns />} />
         <Route path="analytics" element={<Analytics />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="recycle-bin" element={<RecycleBin />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
 

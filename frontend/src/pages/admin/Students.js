@@ -34,7 +34,7 @@ function Results({ s, close, notify }) {
       </form>
       {err && <p className="stu-err" role="alert">{err}</p>}
       {list && list.map(r => <div className="stu-res" key={r.id}><div><b>{r.title}</b><small>{r.exam_date.split('-').reverse().join('-')}{r.remarks ? ' · ' + r.remarks : ''}</small></div><span>{r.marks}/{r.total}{r.grade ? ' · ' + r.grade : ''}</span>
-        <button className="btn" onClick={() => window.confirm('Delete this result?') && api('DELETE', 'students/results/' + r.id).then(load).catch(x => setErr(x.message))}>Delete</button></div>)}
+        <button className="btn" onClick={() => window.confirm('Delete this result? You can restore it from Recently deleted for 30 days.') && api('DELETE', 'students/results/' + r.id).then(load).catch(x => setErr(x.message))}>Delete</button></div>)}
       {list && !list.length && <p className="stu-empty">No results added yet.</p>}
     </div></div>);
 }
@@ -145,7 +145,7 @@ export default function Students() {
   const copyCode = () => navigator.clipboard.writeText(String(d.code)).then(() => { setCopiedCode(true); setTimeout(() => setCopiedCode(false), 1500); }).catch(() => {});
   const copyLink = () => navigator.clipboard.writeText(`${window.location.origin}/student-login/${d.token}`).then(() => setMsg('Registration link copied')).catch(() => {});
   const resetPw = async r => { const v = await ui.ask('Reset password', [{ name: 'password', label: `New password for ${r.name}`, required: true, placeholder: 'At least 6 characters' }], 'Change password'); if (v && v.password) run(api('POST', `students/${r.id}/password`, { password: v.password }), 'Password changed'); };
-  const del = async (r, pendingOne) => { if (await ui.confirm(pendingOne ? `Reject ${r.name}? The registration will be deleted.` : `Delete ${r.name} and all attendance? This cannot be undone.`, pendingOne ? 'Reject' : 'Delete')) run(api('DELETE', 'students/' + r.id), pendingOne ? 'Registration rejected' : 'Student deleted'); };
+  const del = async (r, pendingOne) => { if (await ui.confirm(pendingOne ? `Reject ${r.name}? The registration will move to Recently deleted for 30 days.` : `Delete ${r.name} and all attendance? You can restore it from Recently deleted for 30 days.`, pendingOne ? 'Reject' : 'Delete')) run(api('DELETE', 'students/' + r.id), pendingOne ? 'Registration rejected' : 'Student deleted'); };
 
   const tiles = [
     ['Students', approved.length, 'users', 'blue', `${active} active${off ? ' · ' + off + ' disabled' : ''}`],

@@ -307,9 +307,7 @@ router.delete('/rooms/:id(\\d+)', wrap(async (req, res) => {
   const m = await mem(req, req.params.id), r = await roomOf(req.params.id);
   groupOnly(r, 'You cannot delete a one-to-one chat'); needAdmin(m);
   if (r.team_of && req.user.role !== 'admin') throw wrap.err(403, 'Only the admin can delete a team group');
-  await db.pool.query('DELETE FROM tc_msgs WHERE room_id=?', [r.id]);
-  await db.pool.query('DELETE FROM tc_members WHERE room_id=?', [r.id]);
-  await db.pool.query('DELETE FROM tc_rooms WHERE id=?', [r.id]);
+  await require('../utils/recycle').trash(req, 'tc_rooms', [['tc_rooms', 'id=?', [r.id]], ['tc_members', 'room_id=?', [r.id], 'room_id'], ['tc_msgs', 'room_id=?', [r.id], 'room_id']]);
   res.json({ ok: true });
 }));
 

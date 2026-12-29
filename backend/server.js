@@ -54,6 +54,7 @@ app.use('/api/students', ...admin, require('./routes/students').admin);
 app.use('/api/mentors', ...admin, require('./routes/mentors'));
 app.use('/api/admissions', ...admin, require('./routes/admissions').admin);
 app.use('/api/employee-form', ...admin, require('./routes/employeeForm').admin);
+app.use('/api/recycle', ...admin, require('./routes/recycle'));
 app.use('/api/dashboard', ...admin, require('./routes/dashboard'));
 app.use('/api/customers', ...admin, require('./routes/customers'));
 app.use('/api/lead_forms', ...admin, require('./routes/leadForms'));
@@ -125,5 +126,5 @@ app.get('*', (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-db.init().then(() => { app.listen(PORT, () => console.log(`CRM chal raha hai: http://localhost:${PORT} (API)`)); require('./utils/whatsappJobs').start(); })
+db.init().then(() => { app.listen(PORT, () => console.log(`CRM chal raha hai: http://localhost:${PORT} (API)`)); require('./utils/whatsappJobs').start(); require('./utils/recycle').start(); })
   .catch(e => { console.error('DB error - .env check karo:', e.message); process.exit(1); });

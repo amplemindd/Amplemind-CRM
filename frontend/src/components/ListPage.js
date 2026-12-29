@@ -88,11 +88,11 @@ export default function ListPage({ resource, cfg }) {
   };
   const optsFor = f => f.opts || [...new Set(base.map(r => r[f.field]).filter(Boolean))].sort();
   const remove = async r => {
-    if (!(await ui.confirm(`This ${cfg.noun} will be deleted permanently.`))) return;
+    if (!(await ui.confirm(`This ${cfg.noun} will move to Recently deleted. The admin can restore it for 30 days.`))) return;
     try { await api('DELETE', `${resource}/${r.id}`); ui.toast(`${cfg.noun[0].toUpperCase() + cfg.noun.slice(1)} deleted`); setOpenId(null); load(); } catch (e) { ui.toast(e.message, 'err'); }
   };
   const removeChecked = async () => {
-    if (!(await ui.confirm(`${checked.length} ${cfg.noun}(s) will be deleted permanently.`))) return;
+    if (!(await ui.confirm(`${checked.length} ${cfg.noun}(s) will move to Recently deleted. The admin can restore them for 30 days.`))) return;
     try { for (const id of checked) await api('DELETE', `${resource}/${id}`); ui.toast('Deleted'); setChecked([]); load(); } catch (e) { ui.toast(e.message, 'err'); load(); }
   };
   const exportCsv = () => csvDownload(cfg.title.toLowerCase().replace(/\s+/g, '-'), (cfg.csvCols || cfg.cols).map(k => (cfg.csvLabels && cfg.csvLabels[k]) || label(k)),

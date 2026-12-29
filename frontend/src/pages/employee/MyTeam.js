@@ -109,7 +109,7 @@ export default function MyTeam() {
                   <footer><span><Icon name="user" /> {t.employee}</span>{t.deadline && <span style={{ color: late(t) ? 'var(--red)' : undefined, fontWeight: late(t) ? 800 : 500 }}>Due {fmtDate(t.deadline)}{t.deadline_time ? ' ' + t.deadline_time : ''}{late(t) ? ' · overdue' : ''}</span>}{t.remark && <span>Note: {t.remark}</span>}
                     <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
                       <select aria-label="Status" value={t.status} onChange={e => upd(t, { status: e.target.value }, 'Status updated')}><option>Open</option><option>In Progress</option><option>Done</option></select>
-                      <button className="btn icon" aria-label="Delete task" onClick={async () => (await ui.confirm(`Delete “${t.title}”?`)) && api('DELETE', `team/tasks/${t.id}`).then(() => { ui.toast('Task deleted'); load(); }).catch(e => ui.toast(e.message, 'err'))}><Icon name="trash" /></button></span></footer>
+                      <button className="btn icon" aria-label="Delete task" onClick={async () => (await ui.confirm(`Delete “${t.title}”? The admin can restore it for 30 days.`)) && api('DELETE', `team/tasks/${t.id}`).then(() => { ui.toast('Task deleted'); load(); }).catch(e => ui.toast(e.message, 'err'))}><Icon name="trash" /></button></span></footer>
                 </section>))}</div>)}
           </>)}
       </>}

@@ -387,7 +387,7 @@ function InfoPanel({ info, meKey, user, close, reload, onGone, onOpenRoom }) {
           {!group && info.members.filter(m => !m.me).map(m => <div className="tc-sec" key={m.key}><div className="tc-sec-h"><b>About</b></div><p className="tc-hint" style={{ margin: 0 }}>{[m.mentor ? 'Mentor' : '', m.title, m.department].filter(Boolean).join(' · ') || '—'}<br />{seenText(m)}</p></div>)}
 
           {group && !info.team && <button type="button" className="tc-danger" onClick={() => confirm('Exit this group?', 'Exit', async () => { await api('POST', `tc/rooms/${info.id}/leave`); onGone(); }, 'You left the group')}><Icon name="logout" />Exit group</button>}
-          {group && admin && (!info.team || user.role === 'admin') && <button type="button" className="tc-danger" onClick={() => confirm('Delete this group and all its messages for everyone?', 'Delete group', async () => { await api('DELETE', `tc/rooms/${info.id}`); onGone(); }, 'Group deleted')}><Icon name="trash" />Delete group</button>}
+          {group && admin && (!info.team || user.role === 'admin') && <button type="button" className="tc-danger" onClick={() => confirm('Delete this group and all its messages for everyone? The admin can restore it for 30 days.', 'Delete group', async () => { await api('DELETE', `tc/rooms/${info.id}`); onGone(); }, 'Group deleted')}><Icon name="trash" />Delete group</button>}
         </div>
       </aside>
     </div>);

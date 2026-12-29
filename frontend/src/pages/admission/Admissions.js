@@ -13,7 +13,7 @@ export default function Admissions() {
   if (!d) return <p>{msg || 'Loading…'}</p>;
   const link = `${window.location.origin}/admission/${d.token}`;
   const copy = () => navigator.clipboard.writeText(link).then(() => setMsg('Link copied')).catch(() => setMsg('Select the link and copy it'));
-  const remove = r => window.confirm(`Delete admission of ${r.fullName}?`) && api('DELETE', 'admissions/' + r.id).then(load).catch(e => setMsg(e.message));
+  const remove = r => window.confirm(`Delete admission of ${r.fullName}? You can restore it from Recently deleted for 30 days.`) && api('DELETE', 'admissions/' + r.id).then(load).catch(e => setMsg(e.message));
   if (edit) return createPortal(<EditAdmission r={edit} courses={d.courses || []} slots={d.docSlots || []} close={() => setEdit(null)} saved={() => { setEdit(null); setMsg('Admission updated'); load(); }} />, document.body);
   if (prn) return createPortal(<Sheet c={d.company} v={prn} back={() => setPrn(null)} />, document.body);
   if (view) return createPortal(<AdmissionView v={view} back={() => setView(null)} print={() => { setPrn(view); }} edit={() => { setEdit(view); setView(null); }} />, document.body);

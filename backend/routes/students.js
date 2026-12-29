@@ -6,6 +6,7 @@ const db = require('../config/db');
 const SECRET = require('../config/secret');
 const fileCheck = require('../utils/fileCheck');
 const wrap = require('../utils/wrap');
+const recycle = require('../utils/recycle');
 const notify = require('../utils/notify');
 const wa = require('../utils/whatsapp');
 
@@ -93,7 +94,7 @@ admin.post('/:id/results', wrap(async (req, res) => {
 }));
 admin.delete('/results/:rid', wrap(async (req, res) => {
   await setup();
-  await db.raw.query('DELETE FROM student_results WHERE id=? AND tenant_id=?', [Number(req.params.rid) || 0, tid(req)]);
+  await recycle.trash(req, 'student_results', [['student_results', 'id=? AND tenant_id=?', [Number(req.params.rid) || 0, tid(req)]]]);
   res.json({ ok: true });
 }));
 admin.post('/settings', wrap(async (req, res) => {
@@ -147,8 +148,9 @@ admin.post('/:id/mark', wrap(async (req, res) => {
 }));
 admin.delete('/:id', wrap(async (req, res) => {
   const s = await own(req, req.params.id);
-  await db.raw.query('DELETE FROM student_attendance WHERE student_id=?', [s.id]);
-  await db.raw.query('DELETE FROM students WHERE id=?', [s.id]);
+  // Student ke saath uski hazri, results aur submissions bhi bin me (restore par sab wapas)
+  await recycle.trash(req, 'students', [['students', 'id=?', [s.id]],
+    ...['student_attendance', 'student_results', 'assignment_submissions', 'assignment_files'].map(t => [t, 'student_id=?', [s.id], 'student_id'])]);
   res.json({ ok: true });
 }));
 
@@ -215,12 +217,13 @@ admin.post('/assignments/:id/review', wrap(async (req, res) => {
   await db.raw.query('UPDATE assignment_submissions SET remarks=? WHERE assignment_id=? AND student_id=? AND tenant_id=?', [String(req.body.remarks || '').slice(0, 255), Number(req.params.id) || 0, Number(req.body.student_id) || 0, tid(req)]);
   res.json({ ok: true });
 }));
+// Assignment + uske submissions aur photos ek saath bin me
+const trashAssignment = (req, id, tenant) => recycle.trash(req, 'assignments', [['assignments', 'id=? AND tenant_id=?', [id, tenant]],
+  ...['assignment_files', 'assignment_submissions'].map(t => [t, 'assignment_id=? AND tenant_id=?', [id, tenant], 'assignment_id'])]);
 admin.delete('/assignments/:id', wrap(async (req, res) => {
   await setup();
   const id = Number(req.params.id) || 0;
-  await db.raw.query('DELETE FROM assignment_files WHERE assignment_id=? AND tenant_id=?', [id, tid(req)]);
-  await db.raw.query('DELETE FROM assignment_submissions WHERE assignment_id=? AND tenant_id=?', [id, tid(req)]);
-  await db.raw.query('DELETE FROM assignments WHERE id=? AND tenant_id=?', [id, tid(req)]);
+  await trashAssignment(req, id, tid(req));
   res.json({ ok: true });
 }));
 
@@ -278,9 +281,7 @@ me.delete('/assignments/:id', wrap(async (req, res) => {
   const s = await student(req.user.id), id = Number(req.params.id) || 0;
   const [[a]] = await db.raw.query('SELECT id FROM assignments WHERE id=? AND tenant_id=? AND owner_student=?', [id, s.tenant_id, s.id]);
   if (!a) throw wrap.err(404, 'You can only remove your own direct submissions');
-  await db.raw.query('DELETE FROM assignment_files WHERE assignment_id=? AND tenant_id=?', [id, s.tenant_id]);
-  await db.raw.query('DELETE FROM assignment_submissions WHERE assignment_id=? AND tenant_id=?', [id, s.tenant_id]);
-  await db.raw.query('DELETE FROM assignments WHERE id=? AND tenant_id=?', [id, s.tenant_id]);
+  await trashAssignment(req, id, s.tenant_id);
   res.json({ ok: true });
 }));
 me.post('/assignments/:id/submit', wrap(async (req, res) => {

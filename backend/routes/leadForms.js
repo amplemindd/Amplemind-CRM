@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const express = require('express');
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
+const recycle = require('../utils/recycle');
 const { sanitizeFields, parseFields, MAPS } = require('../utils/formFields');
 
 const r = express.Router();
@@ -99,7 +100,7 @@ r.put('/:id/status', wrap(async (req, res) => {
 
 // Link delete (lead aur uske documents delete nahi hote)
 r.delete('/:id', wrap(async (req, res) => {
-  await db.pool.query('DELETE FROM lead_forms WHERE id=?', [req.params.id]);
+  await recycle.trash(req, 'lead_forms', [['lead_forms', 'id=?', [req.params.id]]]);
   res.json({ ok: true });
 }));
 

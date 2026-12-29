@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const db = require('../config/db');
 const wa = require('../utils/whatsapp');
 const wrap = require('../utils/wrap');
+const recycle = require('../utils/recycle');
 
 const FIELDS = ['fullName', 'phone', 'dob', 'birthPlace', 'email', 'nationality', 'gender', 'parentPhone', 'marital', 'aadhaar', 'country', 'startTime',
   'permanentAddress', 'address', 'college', 'grade', 'stream', 'university', 'course', 'batch', 'father', 'mother', 'fatherJob', 'motherJob'];
@@ -121,8 +122,8 @@ admin.put('/:id', wrap(async (req, res) => {
 }));
 admin.delete('/:id', wrap(async (req, res) => {
   await setup();
-  await db.raw.query('DELETE FROM admissions WHERE id=? AND tenant_id=?', [Number(req.params.id), req.tenant.id || 0]);
-  await db.raw.query('DELETE FROM admission_docs WHERE admission_id=? AND tenant_id=?', [Number(req.params.id), req.tenant.id || 0]);
+  const key = [Number(req.params.id), req.tenant.id || 0];
+  await recycle.trash(req, 'admissions', [['admissions', 'id=? AND tenant_id=?', key], ['admission_docs', 'admission_id=? AND tenant_id=?', key, 'admission_id']]);
   res.json({ ok: true });
 }));
 module.exports = { open, admin };

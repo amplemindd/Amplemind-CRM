@@ -31,7 +31,7 @@ export default function LeadLinks() {
     catch (e) { ui.toast(e.message, 'err'); }
   };
   const remove = async r => {
-    if (!(await ui.confirm('This link will stop working and the form will be deleted. Leads that already came from it will stay in Customers & leads.'))) return;
+    if (!(await ui.confirm('This link will stop working and the form will move to Recently deleted for 30 days. Leads that already came from it will stay in Customers & leads.'))) return;
     try { await api('DELETE', `lead_forms/${r.id}`); ui.toast('Form deleted'); load(); } catch (e) { ui.toast(e.message, 'err'); }
   };
   const duplicate = async r => {

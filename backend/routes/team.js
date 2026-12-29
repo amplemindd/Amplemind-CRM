@@ -88,7 +88,7 @@ router.put('/tasks/:id(\\d+)', wrap(async (req, res) => {
 
 router.delete('/tasks/:id(\\d+)', wrap(async (req, res) => {
   const { t } = await mine(req, req.params.id);
-  await db.pool.query('DELETE FROM tasks WHERE id=?', [t.id]);
+  await require('../utils/recycle').trash(req, 'tasks', [['tasks', 'id=?', [t.id]]]);
   res.json({ ok: true });
 }));
 
