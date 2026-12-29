@@ -1,0 +1,14 @@
+/* Students & enquiries table: saaf alignment, avatar, relative dates */
+.rt.leads{table-layout:auto}
+.rt.leads th,.rt.leads td{padding:14px 12px;vertical-align:middle;text-align:left}
+.rt.leads th{white-space:nowrap;font-size:11.5px;letter-spacing:.05em}
+.rt.leads th.num,.rt.leads td.num{text-align:right;padding-right:18px}
+.rt.leads td.c-business{min-width:230px}.rt.leads td.c-phone{white-space:nowrap;min-width:125px}.rt.leads td.c-product{min-width:190px;max-width:250px}
+.rt.leads td.c-created_at,.rt.leads td.c-followup_date{white-space:nowrap;min-width:125px}.rt.leads td.c-stage{white-space:nowrap}
+.rt.leads tbody tr:hover{background:#f6f8fd}
+.lead-who{display:flex;align-items:center;gap:12px;min-width:0}.lead-av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.lead-who .prim{min-width:0}.lead-who .prim b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lead-who .prim small{display:block;color:#6b778c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lead-course{display:inline-block;background:#eef1f8;color:#2b3a55;border-radius:8px;padding:4px 10px;font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lead-when{display:grid;gap:1px}.lead-when b{font-weight:600}.lead-when small{color:#6b778c}.lead-tag{display:inline-block;width:fit-content;background:#e3f6ea;color:#1c7a3d;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;margin-bottom:2px}
+.lead-fu{display:grid;gap:1px}.lead-fu small{color:#6b778c}.lead-fu.late b,.lead-fu.late small{color:#b3261e}.lead-fu.today b,.lead-fu.today small{color:#9a5b00}
+.lead-none{color:#a2acbd}

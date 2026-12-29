@@ -4,7 +4,8 @@ import LeadDocs from '../../components/LeadDocs';
 import ListPage from '../../components/ListPage';
 import { useAuth } from '../../components/AuthContext';
 import { lc, stageInfo } from '../../industry';
-import { F, daysFrom, fmtDate, wa } from '../../utils';
+import './leads.css';
+import { F, daysFrom, fmtDate, inr, wa } from '../../utils';
 import { COMPANY } from '../../config';
 
 const SOURCES = ['Referral', 'Meta campaign', 'Google', 'Website', 'Walk-in', 'Cold call', 'Form link', 'Other'];
@@ -34,12 +35,31 @@ const specFields = spec => {
 
 // Enquiry kab aayi: date + time (created_at "2026-12-29 15:45:00" format me aata hai)
 const timeOf = s => { const m = /(\d{2}):(\d{2})/.exec(String(s || '').slice(11)); if (!m) return ''; const h = Number(m[1]); return `${h % 12 || 12}:${m[2]} ${h >= 12 ? 'PM' : 'AM'}`; };
-const whenCell = r => <div className="prim"><span>{fmtDate(r.created_at)}</span><small>{timeOf(r.created_at)}</small></div>;
+const AV = ['#2557d6', '#1c9a4d', '#b3261e', '#9a5b00', '#6b3fc0', '#0f766e', '#c2410c'];
+const avColor = n => AV[[...String(n || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % AV.length];
+const whenCell = r => {
+  if (!r.created_at) return <span className="lead-none">—</span>;
+  const d = daysFrom(String(r.created_at).slice(0, 10));
+  return <div className="lead-when">{d === 0 ? <span className="lead-tag">Today</span> : d === -1 ? <span className="lead-tag">Yesterday</span> : null}<b>{fmtDate(r.created_at)}</b><small>{timeOf(r.created_at)}</small></div>;
+};
 
 // Screen ke naam is CRM ke business ke hisaab se badalte hain (Student / Patient / Guest ...). General CRM me purane naam hi rehte hain.
 const makeConfig = crm => {
   const t = crm.terms, g = crm.general, L = lc(t.lead), Ls = lc(t.leads);
   const st = stageInfo(crm), STAGES = st.all; // pipeline stages is business ke hisaab se
+  const rend = {
+    created_at: whenCell,
+    business: r => <div className="lead-who"><span className="lead-av" style={{ background: avColor(r.business) }} aria-hidden="true">{String(r.business || '?').trim().charAt(0).toUpperCase()}</span>
+      <div className="prim"><b title={r.business}>{r.business || '—'}</b>{r.contact && r.contact !== r.business && <small>{r.contact}</small>}</div></div>,
+    product: r => (r.product ? <span className="lead-course" title={r.product}>{r.product}</span> : <span className="lead-none">—</span>),
+    value: r => (Number(r.value) > 0 ? inr(r.value) : <span className="lead-none">—</span>),
+    followup_date: r => {
+      if (!r.followup_date) return <span className="lead-none">—</span>;
+      const d = daysFrom(r.followup_date.slice(0, 10)), open = !st.closed.includes(r.stage);
+      const cls = open && d < 0 ? 'late' : open && d === 0 ? 'today' : '';
+      return <div className={'lead-fu ' + cls}><b>{fmtDate(r.followup_date)}</b>{open && <small>{d < 0 ? `${-d} day${d === -1 ? '' : 's'} overdue` : d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : `In ${d} days`}</small>}</div>;
+    },
+  };
   const base = {
     noun: g ? 'lead' : L, primary: 'business', secondary: r => r.contact, badges: ['stage', 'temperature'], required: ['business'],
     title: g ? 'Customers & leads' : `${t.leads} & enquiries`,
@@ -68,7 +88,8 @@ const makeConfig = crm => {
       'lead_source', 'referred_by', 'value', 'due', 'followup_date', 'renewal_date', 'notes'],
     labels: { created_at: 'Enquiry time', business: t.who, contact: t.contact || 'Contact person', product: t.item, lead_source: 'Lead source', referred_by: 'Referred by', temperature: 'Temp.', followup_date: 'Follow-up', whatsapp: 'WhatsApp', gst_no: 'GST number', business_type: 'Business type',
       best_time: 'Best time to call', website: 'Website / social' },
-    render: { created_at: whenCell, phone: r => <div className="prim"><span>{r.phone || '—'}</span>{r.city && <small className="only-narrow">{r.city}</small>}</div> },
+    tableClass: 'leads',
+    render: { ...rend, phone: r => <div className="prim"><span>{r.phone || '—'}</span>{r.city && <small className="only-narrow">{r.city}</small>}</div> },
     actions: r => [['WhatsApp', () => wa(r.whatsapp || r.phone, `Hi ${r.contact || r.business || ''}, this is ${crm.name || COMPANY}. `)]],
     detailExtra: r => <LeadDocs row={r} />,
   };
@@ -94,7 +115,8 @@ const makeConfig = crm => {
     cols: ['business', 'phone', ...(hasCity ? ['city'] : []), 'product', 'created_at', 'stage', 'temperature', 'value', 'followup_date'],
     detailFields: ['created_at', ...sf.map(f => f.name).filter(k => k !== 'business'), ...internal.map(f => f.name).filter(k => k !== 'stage' && !have.has(k))],
     labels,
-    render: { created_at: whenCell, phone: r => <div className="prim"><span>{r.phone || '—'}</span>{r.city && <small className="only-narrow">{r.city}</small>}</div> },
+    tableClass: 'leads',
+    render: { ...rend, phone: r => <div className="prim"><span>{r.phone || '—'}</span>{r.city && <small className="only-narrow">{r.city}</small>}</div> },
   };
 };
 
