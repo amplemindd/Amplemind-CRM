@@ -4,7 +4,7 @@ import LeadDocs from '../../components/LeadDocs';
 import ListPage from '../../components/ListPage';
 import { useAuth } from '../../components/AuthContext';
 import { lc, stageInfo } from '../../industry';
-import { F, daysFrom, wa } from '../../utils';
+import { F, daysFrom, fmtDate, wa } from '../../utils';
 import { COMPANY } from '../../config';
 
 const SOURCES = ['Referral', 'Meta campaign', 'Google', 'Website', 'Walk-in', 'Cold call', 'Form link', 'Other'];
@@ -31,6 +31,10 @@ const specFields = spec => {
   });
   return out;
 };
+
+// Enquiry kab aayi: date + time (created_at "2026-12-29 15:45:00" format me aata hai)
+const timeOf = s => { const m = /(\d{2}):(\d{2})/.exec(String(s || '').slice(11)); if (!m) return ''; const h = Number(m[1]); return `${h % 12 || 12}:${m[2]} ${h >= 12 ? 'PM' : 'AM'}`; };
+const whenCell = r => <div className="prim"><span>{fmtDate(r.created_at)}</span><small>{timeOf(r.created_at)}</small></div>;
 
 // Screen ke naam is CRM ke business ke hisaab se badalte hain (Student / Patient / Guest ...). General CRM me purane naam hi rehte hain.
 const makeConfig = crm => {
@@ -59,12 +63,12 @@ const makeConfig = crm => {
       F('email', 'Email', 'text', { section: 'More details' }), F('whatsapp', 'WhatsApp number'), F('designation', 'Designation'), F('state', 'State'),
       F('address', 'Address', 'textarea'), F('gst_no', 'GST number'), F('website', 'Website / social link'), F('business_type', 'Business type'),
       F('requirement', 'Requirement', 'textarea'), F('budget', 'Budget'), F('timeline', 'Timeline'), F('best_time', 'Best time to call')],
-    cols: ['business', 'phone', 'city', 'product', 'stage', 'temperature', 'value', 'followup_date'],
-    detailFields: ['phone', 'whatsapp', 'email', 'designation', 'city', 'state', 'address', 'business_type', 'gst_no', 'website', 'product', 'requirement', 'budget', 'timeline', 'best_time',
+    cols: ['business', 'phone', 'city', 'product', 'created_at', 'stage', 'temperature', 'value', 'followup_date'],
+    detailFields: ['created_at', 'phone', 'whatsapp', 'email', 'designation', 'city', 'state', 'address', 'business_type', 'gst_no', 'website', 'product', 'requirement', 'budget', 'timeline', 'best_time',
       'lead_source', 'referred_by', 'value', 'due', 'followup_date', 'renewal_date', 'notes'],
-    labels: { business: t.who, contact: t.contact || 'Contact person', product: t.item, lead_source: 'Lead source', referred_by: 'Referred by', temperature: 'Temp.', followup_date: 'Follow-up', whatsapp: 'WhatsApp', gst_no: 'GST number', business_type: 'Business type',
+    labels: { created_at: 'Enquiry time', business: t.who, contact: t.contact || 'Contact person', product: t.item, lead_source: 'Lead source', referred_by: 'Referred by', temperature: 'Temp.', followup_date: 'Follow-up', whatsapp: 'WhatsApp', gst_no: 'GST number', business_type: 'Business type',
       best_time: 'Best time to call', website: 'Website / social' },
-    render: { phone: r => <div className="prim"><span>{r.phone || '—'}</span>{r.city && <small className="only-narrow">{r.city}</small>}</div> },
+    render: { created_at: whenCell, phone: r => <div className="prim"><span>{r.phone || '—'}</span>{r.city && <small className="only-narrow">{r.city}</small>}</div> },
     actions: r => [['WhatsApp', () => wa(r.whatsapp || r.phone, `Hi ${r.contact || r.business || ''}, this is ${crm.name || COMPANY}. `)]],
     detailExtra: r => <LeadDocs row={r} />,
   };
@@ -87,10 +91,10 @@ const makeConfig = crm => {
     filters: [{ field: 'temperature', label: 'Temperature', opts: ['Hot', 'Warm', 'Cold'] }, { field: 'lead_source', label: 'Source', opts: srcOpts }, { field: 'product', label: labels.product || t.item }, ...(hasCity ? [{ field: 'city', label: 'City' }] : [])],
     fields: [...sf, ...internal],
     addFields: sf, addDefaults: { stage: st.first, temperature: 'Warm' }, // Add form me sirf enquiry ke sawal; baaki (stage, follow-up ...) Edit me
-    cols: ['business', 'phone', ...(hasCity ? ['city'] : []), 'product', 'stage', 'temperature', 'value', 'followup_date'],
-    detailFields: [...sf.map(f => f.name).filter(k => k !== 'business'), ...internal.map(f => f.name).filter(k => k !== 'stage' && !have.has(k))],
+    cols: ['business', 'phone', ...(hasCity ? ['city'] : []), 'product', 'created_at', 'stage', 'temperature', 'value', 'followup_date'],
+    detailFields: ['created_at', ...sf.map(f => f.name).filter(k => k !== 'business'), ...internal.map(f => f.name).filter(k => k !== 'stage' && !have.has(k))],
     labels,
-    render: { phone: r => <div className="prim"><span>{r.phone || '—'}</span>{r.city && <small className="only-narrow">{r.city}</small>}</div> },
+    render: { created_at: whenCell, phone: r => <div className="prim"><span>{r.phone || '—'}</span>{r.city && <small className="only-narrow">{r.city}</small>}</div> },
   };
 };
 
