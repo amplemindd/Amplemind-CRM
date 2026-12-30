@@ -237,7 +237,7 @@ db.dropTenant = async id => {
   const [[t]] = await db.raw.query('SELECT id,prefix FROM crm_tenants WHERE id=?', [id]);
   if (!t) throw new Error('Is number ka CRM nahi mila.');
   for (const name of [...Object.keys(SCHEMA), 'admins']) await db.raw.query(`DROP TABLE IF EXISTS \`${t.prefix}${name}\``);
-  for (const n of ['recycle_bin', 'recycle_rows', 'hms_records']) await db.raw.query(`DELETE FROM ${n} WHERE tenant_id=?`, [t.id]).catch(e => { if (e.code !== 'ER_NO_SUCH_TABLE') throw e; });
+  for (const n of ['recycle_bin', 'recycle_rows', 'hms_records', 'hms_files', 'hms_audit', 'hms_settings']) await db.raw.query(`DELETE FROM ${n} WHERE tenant_id=?`, [t.id]).catch(e => { if (e.code !== 'ER_NO_SUCH_TABLE') throw e; });
   await db.raw.query('DELETE FROM crm_tenants WHERE id=?', [t.id]);
   db.dropCache();
 };

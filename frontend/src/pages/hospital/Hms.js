@@ -5,6 +5,8 @@ import PageHead from '../../components/PageHead';
 import { useAuth } from '../../components/AuthContext';
 import { useUI } from '../../components/UI';
 import { csvDownload } from '../../utils';
+import { brand } from '../../company';
+import Extras, { Files, barcode, pickFile } from './HmsExtras';
 import './hms.css';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -22,15 +24,44 @@ export default function Hms() {
   const [form, setForm] = useState(null);
   const [line, setLine] = useState(null);
   const [q, setQ] = useState('');
+  const [files, setFiles] = useState(null);
+  const [sign, setSign] = useState('');
   const m = mods.find(x => x.key === params.get('m')) || mods[0];
   const key = m && m.key;
   const fail = useCallback(e => ui.toast(e.message, 'err'), [ui]);
   const load = useCallback(() => {
     api('GET', 'hms/modules').then(setMods).catch(fail);
     api('GET', 'hms/patients').then(setPatients).catch(fail);
+    api('GET', 'hms/settings').then(s => setSign(s.signature)).catch(() => {});
     if (key) api('GET', `hms/r/${key}`).then(setRows).catch(fail);
   }, [key, fail]);
-  useEffect(() => { setRows([]); setForm(null); setQ(''); load(); }, [load]);
+  useEffect(() => { setRows([]); setForm(null); setFiles(null); setQ(''); load(); }, [load]);
+  // Department alert: har 20 sec me naya pending kaam aaya to message
+  useEffect(() => {
+    const t = setInterval(() => !document.hidden && api('GET', 'hms/modules').then(next => setMods(old => {
+      next.forEach(n => { const o = old.find(x => x.key === n.key); if (o && n.pending > o.pending) ui.toast(`New in ${n.title}`); });
+      return next;
+    })).catch(() => {}), 20000);
+    return () => clearInterval(t);
+  }, [ui]);
+  const dispense = async r => {
+    try {
+      const meds = await api('GET', 'hms/r/medicines');
+      const name = x => `${x.Name} ${x.Batch || ''} (stock ${x.Quantity || 0}) #${x.id}`;
+      if (!meds.length) return ui.toast('Add medicines in Medicine stock first', 'err');
+      const v = await ui.ask(`Dispense for ${r.patient}`, [{ name: 'm', label: 'Medicine', opts: meds.map(name), def: name(meds[0]) }, { name: 'qty', label: 'Quantity' }], 'Dispense');
+      if (!v) return null;
+      await api('POST', `hms/r/prescriptions/${r.id}/dispense`, { medicine: v.m.split('#').pop(), qty: v.qty });
+      return load();
+    } catch (x) { return fail(x); }
+  };
+  const whatsapp = r => {
+    const p = patients.find(x => x.label === (r.patient || `${r.Name} (${r.UHID})`));
+    const phone = String((p && p.phone) || '').replace(/\D/g, '');
+    if (!phone) return ui.toast('No phone number for this patient', 'err');
+    const msg = `Dear ${p.label.split(' (')[0]}, this is a message from ${crm.name || 'our hospital'} about your ${m.title.toLowerCase()}${r.Date ? ` dated ${r.Date}` : ''}${r['Follow-up date'] ? `. Follow-up: ${r['Follow-up date']}` : ''}.`;
+    return window.open(`https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${encodeURIComponent(msg)}`, '_blank');
+  };
 
   const submit = async e => {
     e.preventDefault();
@@ -44,8 +75,8 @@ export default function Hms() {
     const w = window.open('', '_blank');
     if (!w) return ui.toast('Please allow pop-ups to print', 'err');
     const lines = [['UHID', r.UHID], ['Patient', r.patient], ...m.fields.map(f => [f.label, r[f.label]]), ['Status', r.status]].filter(x => x[1]);
-    w.document.write(`<title>${esc(m.title)}</title><body style="font-family:sans-serif;padding:30px"><h2 style="margin:0">${esc(crm.name || 'Hospital')}</h2><h3>${esc(m.title)}</h3><table cellpadding="8" style="width:100%;border-collapse:collapse">${lines.map(([a, b]) => `<tr style="border-bottom:1px solid #ddd"><th align="left" width="30%">${esc(a)}</th><td style="white-space:pre-wrap">${esc(b)}</td></tr>`).join('')}</table><p style="margin-top:70px;text-align:right">Authorised signature</p>`);
-    w.document.close(); w.print();
+    w.document.write(`<title>${esc(m.title)}</title><body style="font-family:sans-serif;padding:30px">${brand().logo ? `<img src="${brand().logo}" style="height:60px">` : ''}<h2 style="margin:0">${esc(crm.name || brand().name || 'Hospital')}</h2>${r.UHID || r['Sample ID'] || r.patient ? barcode((r.patient || '').match(/UH\d+/)?.[0] || r.UHID || r['Sample ID']) : ''}<h3>${esc(m.title)}</h3><table cellpadding="8" style="width:100%;border-collapse:collapse">${lines.map(([a, b]) => `<tr style="border-bottom:1px solid #ddd"><th align="left" width="30%">${esc(a)}</th><td style="white-space:pre-wrap">${esc(b)}</td></tr>`).join('')}</table><div style="margin-top:50px;text-align:right">${sign ? `<img src="${sign}" style="height:60px">` : '<br><br>'}<p>Authorised signature</p></div>`);
+    w.document.close(); setTimeout(() => w.print(), 400); // images load hone do
     return null;
   };
 
@@ -63,9 +94,9 @@ export default function Hms() {
       <nav className="hms-nav">
         {[...new Set(mods.map(x => x.group))].map(g => (
           <div key={g}><small>{g}</small>{mods.filter(x => x.group === g).map(x => (
-            <button type="button" key={x.key} className={x.key === key ? 'on' : ''} onClick={() => setParams({ m: x.key })}>{x.title} <b>{x.count}</b></button>))}</div>))}
+            <button type="button" key={x.key} className={x.key === key ? 'on' : ''} onClick={() => setParams({ m: x.key })}>{x.title} <b>{x.pending ? `${x.pending} new` : x.count}</b></button>))}</div>))}
       </nav>
-      <datalist id="hms-patients">{patients.map(p => <option key={p} value={p} />)}</datalist>
+      <datalist id="hms-patients">{patients.map(p => <option key={p.label} value={p.label} />)}</datalist>
       {form && (
         <form className="card hms-form" onSubmit={submit}>
           {m.patient && <label>Patient<input list="hms-patients" required value={form.patient || ''} onChange={e => setForm({ ...form, patient: e.target.value })} placeholder="Search name or UHID" /></label>}
@@ -80,6 +111,7 @@ export default function Hms() {
           {key === 'bills' && !form.id && <p className="wide muted">Leave Amount empty to add this patient’s unbilled charges automatically.</p>}
           <div className="wide"><button type="submit" className="btn primary">Save</button> <button type="button" className="btn" onClick={() => setForm(null)}>Cancel</button></div>
         </form>)}
+      {files && <Files mod={key} row={files} onClose={() => setFiles(null)} />}
       {line && (
         <div className="card">
           <b>Patient timeline: {line.who}</b> <button type="button" className="btn sm" onClick={() => setLine(null)}>Close</button>
@@ -100,6 +132,9 @@ export default function Hms() {
                     {(m.patient || key === 'patients') && <button type="button" className="btn sm" onClick={() => { const who = r.patient || `${r.Name} (${r.UHID})`; api('GET', `hms/timeline?patient=${encodeURIComponent(who)}`).then(x => setLine({ who, rows: x })).catch(fail); }}>Timeline</button>}
                     <button type="button" className="btn sm" onClick={() => { setForm(r); window.scrollTo(0, 0); }}>Edit</button>
                     <button type="button" className="btn sm" onClick={() => print(r)}>Print</button>
+                    <button type="button" className="btn sm" onClick={() => setFiles(r)}>Files</button>
+                    {(m.patient || key === 'patients') && <button type="button" className="btn sm" onClick={() => whatsapp(r)}>WhatsApp</button>}
+                    {key === 'prescriptions' && !r.billed && <button type="button" className="btn sm tint" onClick={() => dispense(r)}>Dispense</button>}
                     <button type="button" className="btn sm" onClick={() => del(r)}>Delete</button>
                   </td>
                 </tr>))}
@@ -108,6 +143,7 @@ export default function Hms() {
         </div>
         {!view.length && <p className="muted">No records yet.</p>}
       </div>
+      <Extras mods={mods} onSign={file => pickFile(file).then(signature => api('PUT', 'hms/settings', { signature })).then(() => { ui.toast('Signature saved'); load(); }).catch(fail)} />
     </>
   );
 }
