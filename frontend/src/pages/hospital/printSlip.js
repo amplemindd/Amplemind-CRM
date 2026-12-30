@@ -17,7 +17,7 @@ const billTable = r => {
 };
 
 // mod = module key, m = module (title, fields), r = record, p = patient ki jaankari
-export default function printSlip({ mod, title, fields, r, p = {}, sign, crm }) {
+export default function printSlip({ mod, title, fields, r, p = {}, sign, crm, preview }) {
   const w = window.open('', '_blank');
   if (!w) return false;
   const b = brand();
@@ -44,6 +44,6 @@ export default function printSlip({ mod, title, fields, r, p = {}, sign, crm }) 
     <div class="foot"><div>${uhid ? barcode(uhid) : ''}</div><div class="r">${sign ? `<img src="${sign}" alt="">` : '<br><br>'}<br><b>${esc(r.Doctor || 'Authorised signatory')}</b><br>Signature</div></div>
     <footer>Printed on ${esc(new Date().toLocaleString('en-IN'))}</footer>`);
   w.document.close();
-  setTimeout(() => w.print(), 400); // images load hone do
+  if (!preview) setTimeout(() => w.print(), 400); // images load hone do
   return true;
 }

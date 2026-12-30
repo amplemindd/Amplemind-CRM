@@ -68,3 +68,27 @@
 .hx-stat>div{gap:0;flex:1}
 .hx-stat b{font-size:20px}
 .hx-stat span{font-size:11.5px;white-space:normal;line-height:1.25}
+/* Doctor workspace */
+.app.employee:has(.hx) .side{background:#063d30}
+.hx-hero .hx-demo{opacity:.95}.hx-hero .hx-demo button{color:#fff}
+.dx-grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:14px}
+.dx-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.dx-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.dx-panel>header{background:#0b5c46;color:#fff;font-weight:800;padding:10px 16px}
+.dx-body{padding:14px;display:flex;flex-direction:column;gap:10px}.dx-body h3{margin:4px 0 0;font-size:14px}
+.dx-patient{display:flex;gap:12px;align-items:center}.dx-patient i{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:22px;background:#dcf4e6;color:#0b5c46}
+.dx-patient small{display:block;color:var(--muted);font-size:12px}
+.dx-tab{display:flex;gap:10px;align-items:center;border:0;background:none;color:var(--text);font:inherit;font-weight:700;font-size:13px;text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer}
+.dx-tab.on{background:#dcf4e6;color:#0b5c46}
+.dx-history{max-height:220px;overflow:auto;border-top:1px solid var(--line);font-size:12.5px;white-space:pre-line}
+.dx-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.dx-head select{max-width:230px}
+.hx .dx-meds th,.hx .dx-meds td{padding:6px;text-align:center}.dx-meds th small{display:block;text-transform:none;font-weight:500}
+.dx-meds input{width:80px;min-width:0;padding:7px}.dx-meds input.wide{width:170px}.dx-meds input[type=checkbox]{width:18px;height:18px;accent-color:#0f8a66}.dx-meds input[type=number]{width:58px}
+.dx-x{border:0;background:none;color:var(--red);cursor:pointer}
+.dx-orders{display:flex;flex-wrap:wrap;gap:16px}.dx-check{display:flex;gap:7px;align-items:center;font-size:13px;font-weight:700}
+.dx-actions{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:12px}.dx-actions span{flex:1}
+.dx-list{max-height:210px;overflow:auto}
+.dx-list button{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:inherit;padding:8px 2px;cursor:pointer}
+.dx-list small{grid-column:1;color:var(--muted);font-size:12px}.dx-list b{grid-area:1/2/3;align-self:center;color:#0f8a66;font-size:18px}
+.dx-time{display:flex;gap:12px;align-items:center}.dx-time i{font-style:normal;font-size:20px}.dx-time small{display:block;color:var(--muted)}
+@media(max-width:1200px){.dx-grid,.dx-three{grid-template-columns:minmax(0,1fr)}}
