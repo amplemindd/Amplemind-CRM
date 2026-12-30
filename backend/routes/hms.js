@@ -24,10 +24,11 @@ const setup = () => ready || (ready = db.raw.query(`CREATE TABLE IF NOT EXISTS h
   by_name VARCHAR(160) NULL, created_at DATETIME NOT NULL, KEY(tenant_id, module))`)
   .then(() => Promise.all(EXTRA.map(t => db.raw.query(`CREATE TABLE IF NOT EXISTS ${t}`)))).catch(e => { ready = null; throw e; }));
 
-router.use(wrap(async (req, res, next) => {
-  if ((req.tenant || db.MAIN).industry !== 'hospital') throw wrap.err(403, 'This is only for Hospital CRM');
-  await setup(); req.cfg = await config(req); next();
-}));
+router.use((req, res, next) => {
+  if ((req.tenant || db.MAIN).industry !== 'hospital') return res.status(403).send('This is only for Hospital CRM');
+  return setup().then(() => config(req)).then(cfg => { req.cfg = cfg; next(); })
+    .catch(e => { console.error(e); res.status(500).send(e.message); });
+});
 const moduleOf = req => { const m = allowed(req.user, req.cfg).find(x => x.key === req.params.m); if (!m) throw wrap.err(403, 'This section is not for your department'); return m; };
 const out = r => ({ ...JSON.parse(r.data), id: r.id, module: r.module, patient: r.patient, status: r.status, billed: !!r.billed_in, by: r.by_name });
 const rowsOf = async (req, where, params, limit = 2000) => (await db.raw.query(`SELECT * FROM hms_records WHERE tenant_id=? AND ${where} ORDER BY id DESC LIMIT ${limit}`, [tid(req), ...params]))[0].map(out);
