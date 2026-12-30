@@ -58,7 +58,7 @@ router.get('/modules', wrap(async (req, res) => {
   res.json(allowed(req.user, req.cfg).map(m => ({ ...m, count: (c.find(x => x.module === m.key) || {}).n || 0,
     pending: m.status.length && m.key !== 'beds' ? (p.find(x => x.module === m.key && x.status === m.status[0]) || {}).n || 0 : 0 })));
 }));
-router.get('/patients', wrap(async (req, res) => res.json((await rowsOf(req, "module='patients'", [])).map(p => ({ label: `${p.Name} (${p.UHID})`, phone: p.Phone })))));
+router.get('/patients', wrap(async (req, res) => res.json((await rowsOf(req, "module='patients'", [])).map(p => ({ label: `${p.Name} (${p.UHID})`, name: p.Name, uhid: p.UHID, phone: p.Phone, age: p.Age, gender: p.Gender, blood: p['Blood group'] })))));
 router.get('/timeline', wrap(async (req, res) => {
   const who = String(req.query.patient || '');
   const keys = allowed(req.user, req.cfg).map(m => m.key);

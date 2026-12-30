@@ -5,12 +5,11 @@ import PageHead from '../../components/PageHead';
 import { useAuth } from '../../components/AuthContext';
 import { useUI } from '../../components/UI';
 import { csvDownload } from '../../utils';
-import { brand } from '../../company';
+import printSlip from './printSlip';
 import { Dashboard, NewPrescription, Profile } from './DoctorDesk';
-import Extras, { Files, barcode, pickFile } from './HmsExtras';
+import Extras, { Files, pickFile } from './HmsExtras';
 import './hms.css';
 
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const today = () => new Date().toLocaleDateString('en-CA');
 const low = r => r['Reorder level'] && Number(r.Quantity) <= Number(r['Reorder level']);
 const expired = r => r.Expiry && r.Expiry <= today();
@@ -96,12 +95,8 @@ export default function Hms() {
     try { await api('DELETE', `hms/r/${key}/${r.id}`); load(); } catch (x) { fail(x); }
   };
   const print = r => {
-    const w = window.open('', '_blank');
-    if (!w) return ui.toast('Please allow pop-ups to print', 'err');
-    const lines = [['UHID', r.UHID], ['Patient', r.patient], ...m.fields.map(f => [f.label, r[f.label]]), ['Status', r.status]].filter(x => x[1]);
-    w.document.write(`<title>${esc(m.title)}</title><body style="font-family:sans-serif;padding:30px">${brand().logo ? `<img src="${brand().logo}" style="height:60px">` : ''}<h2 style="margin:0">${esc(crm.name || brand().name || 'Hospital')}</h2>${r.UHID || r['Sample ID'] || r.patient ? barcode((r.patient || '').match(/UH\d+/)?.[0] || r.UHID || r['Sample ID']) : ''}<h3>${esc(m.title)}</h3><table cellpadding="8" style="width:100%;border-collapse:collapse">${lines.map(([a, b]) => `<tr style="border-bottom:1px solid #ddd"><th align="left" width="30%">${esc(a)}</th><td style="white-space:pre-wrap">${esc(b)}</td></tr>`).join('')}</table><div style="margin-top:50px;text-align:right">${sign ? `<img src="${sign}" style="height:60px">` : '<br><br>'}<p>Authorised signature</p></div>`);
-    w.document.close(); setTimeout(() => w.print(), 400); // images load hone do
-    return null;
+    const p = patients.find(x => x.label === r.patient);
+    if (!printSlip({ mod: key, title: m.title, fields: m.fields, r, p, sign, crm })) ui.toast('Please allow pop-ups to print', 'err');
   };
 
   if (mod === 'reports') return <DeskReport />;
@@ -114,7 +109,7 @@ export default function Hms() {
   const title = k => (mods.find(x => x.key === k) || {}).title || k;
 
   return (
-    <>
+    <div className="hx">
       <PageHead title={mod === 'register' ? 'Patient registration' : key === 'patients' ? 'Patient directory' : m.title} desc={desk ? 'Reception' : user.department === 'Doctors' ? 'Doctor' : 'Hospital modules'}>
         <button type="button" className="btn" onClick={() => csvDownload(key, ['Patient', ...m.fields.map(f => f.label), 'Status'], view.map(r => [r.patient || '', ...m.fields.map(f => r[f.label]), r.status || '']))}>Export</button>{' '}
         <button type="button" className="btn primary" onClick={() => setForm({ patient: '', status: m.status[0], ...(m.fields.some(f => f.label === 'Date') ? { Date: today() } : {}) })}>Add</button>
@@ -176,6 +171,6 @@ export default function Hms() {
         {!view.length && <p className="muted">No records yet.</p>}
       </div>
       {!desk && user.department !== 'Doctors' && <Extras mods={mods} onSign={file => pickFile(file).then(signature => api('PUT', 'hms/settings', { signature })).then(() => { ui.toast('Signature saved'); load(); }).catch(fail)} />}
-    </>
+    </div>
   );
 }

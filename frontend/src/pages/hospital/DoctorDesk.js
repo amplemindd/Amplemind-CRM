@@ -4,13 +4,13 @@ import { api } from '../../api';
 import PageHead from '../../components/PageHead';
 import { useAuth } from '../../components/AuthContext';
 import { useUI } from '../../components/UI';
-import { brand } from '../../company';
-import { pickFile, barcode } from './HmsExtras';
+import Icon from '../../components/Icon';
+import { pickFile } from './HmsExtras';
+import printSlip from './printSlip';
 import './hms.css';
 
 const TIMES = ['Morning', 'Afternoon', 'Evening', 'Night'];
 const today = () => new Date().toLocaleDateString('en-CA');
-const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const blank = { name: '', strength: '', dose: '1 Tablet', times: ['Morning'], days: '5' };
 const lineOf = m => `${m.name} ${m.strength} | ${m.dose} | ${m.times.join(', ')} | ${m.days} days`;
 
@@ -24,16 +24,22 @@ export function Dashboard({ name }) {
     if (method === 'DELETE' && !(await ui.confirm('Remove all demo records? Your own records stay. Demo records you edited are removed too.', 'Remove demo'))) return;
     try { await api(method, 'hms/demo'); ui.toast(method === 'POST' ? 'Demo data added' : 'Demo data removed'); load(); } catch (e) { ui.toast(e.message, 'err'); }
   };
+  const ICONS = ['clock', 'users', 'box', 'tasks', 'file', 'bell'];
   return (
-    <>
-      <PageHead title={`Welcome, ${name}`} desc="Doctor dashboard"><Link className="btn primary" to={`/${slug}/hms/rx`}>New prescription</Link></PageHead>
-      <p><button type="button" className="btn sm tint" onClick={() => demo('POST')}>Add demo data</button> <button type="button" className="btn sm" onClick={() => demo('DELETE')}>Remove demo data</button></p>
-      <div className="hms-cards">{d.cards.map(([l, n, to]) => <Link className="card" key={l} to={`/${slug}/hms/${to}`}><b>{n}</b><span>{l}</span></Link>)}</div>
-      <div className="card"><b>Today’s appointments</b>
-        {d.appts.map(a => <p key={a.id}>{a.Time} · <b>{a.patient}</b> · {a.status}</p>)}
-        {!d.appts.length && <p className="muted">No appointments today.</p>}
+    <div className="hx">
+      <section className="hx-hero">
+        <div><small>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</small><h1>Welcome, {name}</h1><p>Your patients and pending work for today.</p></div>
+        <Link className="hx-cta" to={`/${slug}/hms/rx`}><Icon name="plus" />New prescription</Link>
+      </section>
+      <div className="hx-stats">{d.cards.map(([l, n, to], k) => <Link className={`hx-stat c${k}`} key={l} to={`/${slug}/hms/${to}`}><i><Icon name={ICONS[k]} /></i><div><span>{l}</span><b>{n}</b></div></Link>)}</div>
+      <div className="hx-quick">{[['patients', 'Patients', 'search'], ['opd', 'OPD', 'id'], ['lab', 'Lab tests', 'tasks'], ['admissions', 'IPD', 'box'], ['followups', 'Follow-ups', 'bell']].map(([to, l, ic]) => <Link key={to} to={`/${slug}/hms/${to}`}><Icon name={ic} />{l}</Link>)}</div>
+      <div className="card">
+        <h3>Today’s appointments</h3>
+        {d.appts.map(a => <div className="hx-row" key={a.id}><b>{a.Time || '--:--'}</b><span>{a.patient}<small>{[a.Type, a.Token && `Token ${a.Token}`].filter(Boolean).join(' · ')}</small></span><em>{a.status}</em></div>)}
+        {!d.appts.length && <p className="hx-empty">No appointments today.</p>}
       </div>
-    </>
+      <p className="hx-demo">Trying it out? <button type="button" onClick={() => demo('POST')}>Add demo data</button><button type="button" onClick={() => demo('DELETE')}>Remove demo data</button></p>
+    </div>
   );
 }
 
@@ -87,13 +93,10 @@ export function NewPrescription() {
     return null;
   };
   const print = () => {
-    const w = window.open('', '_blank');
-    if (!w) return ui.toast('Saved. Allow pop-ups to print it from My prescriptions.', 'err');
-    const uhid = (f.patient.match(/UH\d+/) || [''])[0];
-    const rows = filled.map((m, i) => `<tr><td>${i + 1}</td><td>${esc(m.name)} ${esc(m.strength)}</td><td>${esc(m.dose)}</td><td>${esc(m.times.join(', '))}</td><td>${esc(m.days)} days</td></tr>`).join('');
-    w.document.write(`<title>Prescription</title><body style="font-family:sans-serif;padding:30px">${brand().logo ? `<img src="${brand().logo}" style="height:60px">` : ''}<h2 style="margin:0">${esc(crm.name || brand().name)}</h2><h3>Medical prescription</h3><p><b>${esc(f.patient)}</b> · ${today()}</p>${barcode(uhid)}<p>Complaint: ${esc(f.complaint)}<br>Diagnosis: ${esc(f.diagnosis)}</p><table border="1" cellpadding="6" style="width:100%;border-collapse:collapse"><tr><th>#</th><th>Medicine</th><th>Dosage</th><th>Timing</th><th>Duration</th></tr>${rows}</table><p>${esc(f.advice)}</p>${f.follow ? `<p>Follow-up: ${esc(f.follow)}</p>` : ''}<div style="text-align:right;margin-top:50px">${lists.sign ? `<img src="${lists.sign}" style="height:60px">` : '<br><br>'}<p>${esc(user.name)}</p></div>`);
-    w.document.close(); setTimeout(() => w.print(), 400);
-    return null;
+    const p = lists.patients.find(x => x.label === f.patient);
+    const r = { patient: f.patient, Date: today(), Doctor: user.name, 'Medicines and dosage': text(), 'Chief complaint': f.complaint, Diagnosis: f.diagnosis, Advice: f.advice, 'Follow-up date': f.follow };
+    const fields = ['Chief complaint', 'Diagnosis', 'Advice', 'Follow-up date'].map(label => ({ label }));
+    if (!printSlip({ mod: 'prescriptions', fields, r, p, sign: lists.sign, crm })) ui.toast('Saved. Allow pop-ups to print it from My prescriptions.', 'err');
   };
   const finalize = async e => {
     e.preventDefault();
@@ -115,8 +118,8 @@ export function NewPrescription() {
   };
 
   return (
-    <>
-      <PageHead title="New prescription" desc="Digital prescription" />
+    <div className="hx">
+      <PageHead title="New prescription" desc="Fill the details, add medicines, then finalize" />
       <form className="card" onSubmit={finalize}>
         <div className="hms-form">
           <label>Patient<input list="rx-patients" required value={f.patient} onChange={e => setF({ ...f, patient: e.target.value })} placeholder="Name or UHID" /></label>
@@ -143,6 +146,6 @@ export function NewPrescription() {
         </div>
         <p><button type="button" className="btn" onClick={saveTemplate}>Save as template</button> <button type="submit" className="btn primary" disabled={busy}>Finalize & sign</button></p>
       </form>
-    </>
+    </div>
   );
 }

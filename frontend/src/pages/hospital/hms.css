@@ -11,3 +11,26 @@
 .hms-cards .card{margin:0;text-decoration:none;color:var(--text)}.hms-cards b{display:block;font-size:28px}.hms-cards span{color:var(--muted);font-size:13px}
 .hms-med{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .hms-med>input{flex:1 1 110px;min-width:0}.hms-med>input[type=number]{flex:0 0 80px}.hms-med span{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
+/* Doctor / hospital screens ka design */
+.hx .card{border-radius:14px;border:1px solid var(--line)}
+.hx h3{margin:0 0 10px;font-size:16px}
+.hx-hero{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;background:linear-gradient(120deg,#0b4f3d,#0f8a66);color:#fff;border-radius:18px;padding:24px 28px;margin-bottom:16px}
+.hx-hero h1{margin:4px 0;font-size:26px;color:#fff}.hx-hero p,.hx-hero small{margin:0;opacity:.85}
+.hx-cta{display:inline-flex;gap:8px;align-items:center;background:#fff;color:#0b4f3d;border-radius:10px;padding:12px 18px;font-weight:800;text-decoration:none}
+.hx .ico{width:18px;height:18px}
+.hx-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.hx-stat{--c:#0f8a66;display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:16px;text-decoration:none;color:var(--text)}
+.hx-stat i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.hx-stat span{display:block;font-size:12.5px;color:var(--muted)}.hx-stat b{font-size:26px}
+.hx-stat.c1{--c:#2563c9}.hx-stat.c2{--c:#7c4dcc}.hx-stat.c3{--c:#c07a0c}.hx-stat.c4{--c:#c43d5c}.hx-stat.c5{--c:#0e7f8c}
+.hx-quick{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.hx-quick a{display:inline-flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:700;color:var(--text);text-decoration:none}
+.hx-row{display:flex;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.hx-row>b{width:64px}.hx-row>span{flex:1;font-weight:700}.hx-row small{display:block;font-weight:400;color:var(--muted)}
+.hx-row em{font-style:normal;font-size:12px;font-weight:700;border-radius:99px;padding:4px 12px;background:var(--primary-t);color:var(--primary)}
+.hx-empty{color:var(--muted);text-align:center;padding:18px 0}
+.hx-demo{font-size:13px;color:var(--muted)}.hx-demo button{background:none;border:0;color:var(--primary);font-weight:700;text-decoration:underline;cursor:pointer}
+.hx table{width:100%;border-collapse:collapse}.hx th{background:var(--gray-t);text-align:left;font-size:11.5px;text-transform:uppercase;color:var(--muted);padding:10px 12px}
+.hx td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}.hx tbody tr:hover td{background:var(--gray-t)}
+.hx-med{background:var(--gray-t);border-radius:12px;border:0;padding:12px;margin-top:8px}
+@media(max-width:600px){.hx-hero{padding:18px}.hx-cta{width:100%;justify-content:center}}
