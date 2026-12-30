@@ -167,7 +167,7 @@ export default function Hms() {
                     <button type="button" className="btn sm" onClick={() => setFiles(r)}>Files</button>
                     {(m.patient || key === 'patients') && <button type="button" className="btn sm" onClick={() => whatsapp(r)}>WhatsApp</button>}
                     {key === 'prescriptions' && !r.billed && <button type="button" className="btn sm tint" onClick={() => dispense(r)}>Dispense</button>}
-                    {!desk && (user.department !== 'Doctors' || ['templates', 'medmaster', 'schedule'].includes(key)) && <button type="button" className="btn sm" onClick={() => del(r)}>Delete</button>}
+                    {!desk && (user.department !== 'Doctors' || r.demo || ['templates', 'medmaster', 'schedule'].includes(key)) && <button type="button" className="btn sm" onClick={() => del(r)}>Delete</button>}
                   </td>
                 </tr>))}
             </tbody>

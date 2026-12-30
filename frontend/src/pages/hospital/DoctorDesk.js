@@ -18,10 +18,16 @@ export function Dashboard({ name }) {
   const ui = useUI();
   const { slug } = useParams();
   const [d, setD] = useState({ cards: [], appts: [] });
-  useEffect(() => { api('GET', 'hms/doctor-dashboard').then(setD).catch(e => ui.toast(e.message, 'err')); }, [ui]);
+  const load = () => api('GET', 'hms/doctor-dashboard').then(setD).catch(e => ui.toast(e.message, 'err'));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const demo = async method => {
+    if (method === 'DELETE' && !(await ui.confirm('Remove all demo records? Your own records stay. Demo records you edited are removed too.', 'Remove demo'))) return;
+    try { await api(method, 'hms/demo'); ui.toast(method === 'POST' ? 'Demo data added' : 'Demo data removed'); load(); } catch (e) { ui.toast(e.message, 'err'); }
+  };
   return (
     <>
       <PageHead title={`Welcome, ${name}`} desc="Doctor dashboard"><Link className="btn primary" to={`/${slug}/hms/rx`}>New prescription</Link></PageHead>
+      <p><button type="button" className="btn sm tint" onClick={() => demo('POST')}>Add demo data</button> <button type="button" className="btn sm" onClick={() => demo('DELETE')}>Remove demo data</button></p>
       <div className="hms-cards">{d.cards.map(([l, n, to]) => <Link className="card" key={l} to={`/${slug}/hms/${to}`}><b>{n}</b><span>{l}</span></Link>)}</div>
       <div className="card"><b>Today’s appointments</b>
         {d.appts.map(a => <p key={a.id}>{a.Time} · <b>{a.patient}</b> · {a.status}</p>)}

@@ -19,7 +19,7 @@ const isDoc = u => u.role === 'employee' && u.department === 'Doctors';
 const forDoctor = m => (READONLY[m.key] ? { ...m, status: [m.status[0]], fields: m.fields.map(f => ({ ...f, ro: READONLY[m.key].includes(f.label) })) } : m);
 const norm = s => String(s || '').toLowerCase().replace(/^dr\.?\s*/, '').trim();
 const own = (u, r) => !norm(r.Doctor) || norm(u.name).includes(norm(r.Doctor)) || norm(r.Doctor).includes(norm(u.name));
-const scope = (u, rows) => (!isDoc(u) ? rows : rows.filter(r => (r.module !== 'appointments' || own(u, r)) && (r.module !== 'templates' || r.by === u.name)).map(r => {
+const scope = (u, rows) => (!isDoc(u) ? rows : rows.filter(r => (r.module !== 'appointments' || own(u, r)) && (r.module !== 'templates' || r.demo || r.by === u.name)).map(r => {
   if (!READONLY[r.module] || r.status === 'Approved') return r;
   const c = { ...r }; delete c.Result; delete c.Report; return c;
 }));
@@ -87,6 +87,7 @@ const save = async (req, res) => {
     const before = JSON.parse(old.data);
     if (m.key === 'patients') data.UHID = before.UHID;
     if (before.Dispensed) data.Dispensed = before.Dispensed;
+    if (before.demo) data.demo = true;
     if (isDesk(req.user)) (HIDDEN[m.key] || []).forEach(k => { if (before[k] !== undefined) data[k] = before[k]; }); // chhupi fields mitni nahi chahiye
     if (locked) READONLY[m.key].forEach(k => { data[k] = before[k] || ''; });
     await db.raw.query('UPDATE hms_records SET patient=?, status=?, data=? WHERE id=?', [patient, locked ? old.status : status, JSON.stringify(data), id]);
@@ -111,7 +112,9 @@ router.post('/r/:m', wrap(save));
 router.put('/r/:m/:id(\\d+)', wrap(save));
 router.delete('/r/:m/:id(\\d+)', wrap(async (req, res) => {
   const m = moduleOf(req), id = Number(req.params.id);
-  if (isDoc(req.user) && !['templates', 'medmaster', 'schedule'].includes(m.key)) throw wrap.err(403, 'Doctors cannot delete patient records. Please ask the admin.');
+  const [[rec]] = await db.raw.query('SELECT data FROM hms_records WHERE id=? AND tenant_id=?', [id, tid(req)]);
+  const demo = !!(rec && JSON.parse(rec.data).demo); // demo record doctor bhi hata sakta hai
+  if (isDoc(req.user) && !demo && !['templates', 'medmaster', 'schedule'].includes(m.key)) throw wrap.err(403, 'Doctors cannot delete patient records. Please ask the admin.');
   if (isDesk(req.user)) throw wrap.err(403, 'Reception cannot delete records. Please ask the admin.');
   if (m.key === 'bills') await db.raw.query('UPDATE hms_records SET billed_in=NULL WHERE billed_in=? AND tenant_id=?', [id, tid(req)]);
   const [[own]] = await db.raw.query('SELECT id FROM hms_records WHERE id=? AND tenant_id=? AND module=?', [id, tid(req), m.key]);
@@ -177,6 +180,34 @@ router.get('/report', wrap(async (req, res) => {
       ['Beds occupied', `${beds.filter(b => b.status === 'Occupied').length} of ${beds.length}`]],
     modules: MODULES.map(m => [m.title, rows.filter(r => r.module === m.key).length]).filter(x => x[1]),
   });
+}));
+// Demo data: har record par demo=true, taaki asli data ko chhue bina hataya ja sake
+const demoRows = async req => (await db.raw.query('SELECT id, data FROM hms_records WHERE tenant_id=?', [tid(req)]))[0].filter(r => JSON.parse(r.data).demo);
+const demoUser = req => { if (!isDoc(req.user) && !all(req.user)) throw wrap.err(403, 'Not allowed'); };
+router.post('/demo', wrap(async (req, res) => {
+  demoUser(req);
+  if ((await demoRows(req)).length) throw wrap.err(409, 'Demo data is already added');
+  for (const [module, patient, status, data] of require('../config/hospitalDemo')(isDoc(req.user) ? req.user.name : '')) {
+    const [x] = await db.raw.query('INSERT INTO hms_records (tenant_id,module,patient,status,data,by_name,created_at) VALUES (?,?,?,?,?,?,NOW())',
+      [tid(req), module, patient && patient.name, status, JSON.stringify({ ...data, demo: true }), req.user.name || '']);
+    if (module === 'patients') {
+      const uhid = 'UH' + String(x.insertId).padStart(6, '0');
+      await db.raw.query('UPDATE hms_records SET data=? WHERE id=?', [JSON.stringify({ ...data, demo: true, UHID: uhid }), x.insertId]);
+      data.ref.name = `${data.Name} (${uhid})`; // baaki demo records isi patient se judte hain
+    }
+  }
+  await audit(req, 'added demo data', 'demo', 0);
+  res.json({ ok: true });
+}));
+router.delete('/demo', wrap(async (req, res) => {
+  demoUser(req);
+  const ids = (await demoRows(req)).map(r => r.id);
+  if (ids.length) {
+    await db.raw.query('DELETE FROM hms_files WHERE record_id IN (?) AND tenant_id=?', [ids, tid(req)]);
+    await db.raw.query('DELETE FROM hms_records WHERE id IN (?) AND tenant_id=?', [ids, tid(req)]);
+  }
+  await audit(req, 'removed demo data', 'demo', 0);
+  res.json({ ok: true, count: ids.length });
 }));
 router.get('/doctor-dashboard', wrap(async (req, res) => {
   if (!isDoc(req.user) && !all(req.user)) throw wrap.err(403, 'Not allowed');
