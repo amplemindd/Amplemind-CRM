@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import PageHead from '../../components/PageHead';
 import { useAuth } from '../../components/AuthContext';
@@ -14,9 +14,29 @@ const today = () => new Date().toLocaleDateString('en-CA');
 const low = r => r['Reorder level'] && Number(r.Quantity) <= Number(r['Reorder level']);
 const expired = r => r.Expiry && r.Expiry <= today();
 
+function DeskReport() {
+  const ui = useUI();
+  const [day, setDay] = useState(today());
+  const [list, setList] = useState([]);
+  useEffect(() => { api('GET', `hms/desk-report?day=${day}`).then(setList).catch(e => ui.toast(e.message, 'err')); }, [day, ui]);
+  return (
+    <>
+      <PageHead title="Reception reports" desc="Records added on the selected day" />
+      <div className="card">
+        <input type="date" aria-label="Report date" value={day} onChange={e => setDay(e.target.value)} />
+        {list.map(([l, v]) => <p key={l}>{l}: <b>{v}</b></p>)}
+      </div>
+    </>
+  );
+}
+
 export default function Hms() {
   const ui = useUI();
-  const { crm } = useAuth();
+  const { crm, user } = useAuth();
+  const desk = user && user.role === 'employee' && user.department === 'Reception & Billing';
+  const { mod } = useParams();
+  const [st, setSt] = useState('');
+  const [day, setDay] = useState('');
   const [params, setParams] = useSearchParams();
   const [mods, setMods] = useState([]);
   const [rows, setRows] = useState([]);
@@ -26,7 +46,8 @@ export default function Hms() {
   const [q, setQ] = useState('');
   const [files, setFiles] = useState(null);
   const [sign, setSign] = useState('');
-  const m = mods.find(x => x.key === params.get('m')) || mods[0];
+  const want = mod === 'register' ? 'patients' : mod || params.get('m');
+  const m = mods.find(x => x.key === want) || (mod ? undefined : mods[0]);
   const key = m && m.key;
   const fail = useCallback(e => ui.toast(e.message, 'err'), [ui]);
   const load = useCallback(() => {
@@ -35,7 +56,9 @@ export default function Hms() {
     api('GET', 'hms/settings').then(s => setSign(s.signature)).catch(() => {});
     if (key) api('GET', `hms/r/${key}`).then(setRows).catch(fail);
   }, [key, fail]);
-  useEffect(() => { setRows([]); setForm(null); setFiles(null); setQ(''); load(); }, [load]);
+  useEffect(() => { setRows([]); setForm(null); setFiles(null); setQ(''); setSt(''); setDay(''); load(); }, [load, mod]);
+  // "Patient Registration" menu: form seedha khula mile
+  useEffect(() => { if (mod === 'register' && key) setForm({ patient: '' }); }, [mod, key]);
   // Department alert: har 20 sec me naya pending kaam aaya to message
   useEffect(() => {
     const t = setInterval(() => !document.hidden && api('GET', 'hms/modules').then(next => setMods(old => {
@@ -80,22 +103,23 @@ export default function Hms() {
     return null;
   };
 
-  if (!m) return <PageHead title="Hospital modules" desc="No modules for your department yet." />;
+  if (mod === 'reports') return <DeskReport />;
+  if (!m) return <PageHead title="Hospital modules" desc={mods.length ? 'You do not have access to this section.' : 'Loading…'} />;
   const cols = m.fields.filter(f => f.type !== 'area').slice(0, 5);
-  const view = rows.filter(r => JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
+  const view = rows.filter(r => (!st || r.status === st) && (!day || r.Date === day) && JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
   const title = k => (mods.find(x => x.key === k) || {}).title || k;
 
   return (
     <>
-      <PageHead title={m.title} desc="Hospital modules">
+      <PageHead title={mod === 'register' ? 'Patient registration' : key === 'patients' ? 'Patient directory' : m.title} desc={desk ? 'Reception' : 'Hospital modules'}>
         <button type="button" className="btn" onClick={() => csvDownload(key, ['Patient', ...m.fields.map(f => f.label), 'Status'], view.map(r => [r.patient || '', ...m.fields.map(f => r[f.label]), r.status || '']))}>Export</button>{' '}
         <button type="button" className="btn primary" onClick={() => setForm({ patient: '', status: m.status[0], ...(m.fields.some(f => f.label === 'Date') ? { Date: today() } : {}) })}>Add</button>
       </PageHead>
-      <nav className="hms-nav">
+      {!mod && <nav className="hms-nav">
         {[...new Set(mods.map(x => x.group))].map(g => (
           <div key={g}><small>{g}</small>{mods.filter(x => x.group === g).map(x => (
             <button type="button" key={x.key} className={x.key === key ? 'on' : ''} onClick={() => setParams({ m: x.key })}>{x.title} <b>{x.pending ? `${x.pending} new` : x.count}</b></button>))}</div>))}
-      </nav>
+      </nav>}
       <datalist id="hms-patients">{patients.map(p => <option key={p.label} value={p.label} />)}</datalist>
       {form && (
         <form className="card hms-form" onSubmit={submit}>
@@ -118,7 +142,11 @@ export default function Hms() {
           {line.rows.map(r => <p key={r.id}><b>{title(r.module)}</b> {r.Date || r['Admit date'] || ''} {r.status || ''}<br /><span className="muted">{r.Diagnosis || r.Result || r['Test name'] || r['Medicines and dosage'] || r.Details || r.Particulars || r.BP || r.Surgery || r['Medical history'] || ''}</span></p>)}
         </div>)}
       <div className="card">
-        <input type="search" placeholder="Search" aria-label="Search" value={q} onChange={e => setQ(e.target.value)} />
+        <div className="hms-nav"><div>
+          <input type="search" placeholder="Search" aria-label="Search" value={q} onChange={e => setQ(e.target.value)} />
+          {m.fields.some(f => f.label === 'Date') && <input type="date" aria-label="Filter by date" value={day} onChange={e => setDay(e.target.value)} />}
+          {m.status.length > 0 && ['', ...m.status].map(s => <button type="button" key={s} className={st === s ? 'on' : ''} onClick={() => setSt(s)}>{s || 'All'}</button>)}
+        </div></div>
         <div className="hms-scroll">
           <table>
             <thead><tr>{key === 'patients' && <th>UHID</th>}{m.patient && <th>Patient</th>}{cols.map(f => <th key={f.label}>{f.label}</th>)}{m.status.length > 0 && <th>Status</th>}<th>Actions</th></tr></thead>
@@ -135,7 +163,7 @@ export default function Hms() {
                     <button type="button" className="btn sm" onClick={() => setFiles(r)}>Files</button>
                     {(m.patient || key === 'patients') && <button type="button" className="btn sm" onClick={() => whatsapp(r)}>WhatsApp</button>}
                     {key === 'prescriptions' && !r.billed && <button type="button" className="btn sm tint" onClick={() => dispense(r)}>Dispense</button>}
-                    <button type="button" className="btn sm" onClick={() => del(r)}>Delete</button>
+                    {!desk && <button type="button" className="btn sm" onClick={() => del(r)}>Delete</button>}
                   </td>
                 </tr>))}
             </tbody>
@@ -143,7 +171,7 @@ export default function Hms() {
         </div>
         {!view.length && <p className="muted">No records yet.</p>}
       </div>
-      <Extras mods={mods} onSign={file => pickFile(file).then(signature => api('PUT', 'hms/settings', { signature })).then(() => { ui.toast('Signature saved'); load(); }).catch(fail)} />
+      {!desk && <Extras mods={mods} onSign={file => pickFile(file).then(signature => api('PUT', 'hms/settings', { signature })).then(() => { ui.toast('Signature saved'); load(); }).catch(fail)} />}
     </>
   );
 }

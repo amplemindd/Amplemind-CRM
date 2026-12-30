@@ -125,6 +125,7 @@ export default function App() {
       <Route path="/student-portal/:token" element={<StudentPortal />} />
       <Route path="/:slug" element={<RequireRole role="employee"><EmployeeLayout /></RequireRole>}>
         <Route path="hms" element={<Hms />} />
+        <Route path="hms/:mod" element={<Hms />} />
         <Route index element={<EmployeeDashboard />} />
         <Route path="tasks" element={<MyTasks />} />
         <Route path="leads" element={<MyLeads />} />

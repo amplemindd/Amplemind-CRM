@@ -7,9 +7,17 @@ const MODULES = require('../config/hospital');
 
 const CODE = { Doctors: 'D', 'Nursing Staff': 'N', 'Reception & Billing': 'R', Pharmacy: 'P', Laboratory: 'L' };
 const all = u => u.role === 'admin' || u.department === 'Hospital Administration';
+// Reception: sirf ye modules, aur inme doctor wali (clinical) / refund wali fields nahi. Admin ki permission setting bhi ise badha nahi sakti
+const DESK = 'Reception & Billing';
+const DESK_KEYS = ['patients', 'appointments', 'opdreg', 'admissions', 'beds', 'bills', 'insurance'];
+const HIDDEN = { patients: ['Medical history'], admissions: ['Reason', 'Discharge summary'], bills: ['Refund'] };
+const isDesk = u => u.role === 'employee' && u.department === DESK;
+const limit = m => ({ ...m, fields: m.fields.filter(f => !(HIDDEN[m.key] || []).includes(f.label)), status: m.status.filter(s => s !== 'Refunded') });
+const clean = (u, rows) => (isDesk(u) ? rows.map(r => { const c = { ...r }; (HIDDEN[r.module] || []).forEach(k => delete c[k]); return c; }) : rows);
+
 // Admin ne permission badli ho to wahi, warna default
-const allowed = (u, cfg = {}) => MODULES.filter(m => all(u) || ((cfg.access || {})[u.department]
-  ? cfg.access[u.department].includes(m.key) : CODE[u.department] && m.depts.includes(CODE[u.department])));
+const allowed = (u, cfg = {}) => (isDesk(u) ? MODULES.filter(m => DESK_KEYS.includes(m.key)).map(limit) : MODULES.filter(m => all(u) || ((cfg.access || {})[u.department]
+  ? cfg.access[u.department].includes(m.key) : CODE[u.department] && m.depts.includes(CODE[u.department]))));
 const me = u => (u.role === 'admin' ? 'admin' : `e${u.id}`);
 const audit = (req, action, module, id) => db.raw.query('INSERT INTO hms_audit (tenant_id,who,action,module,record_id,at) VALUES (?,?,?,?,?,NOW())', [tid(req), req.user.name || '', action, module, id]);
 const adminOnly = req => { if (!all(req.user)) throw wrap.err(403, 'Only the admin can do this'); };
@@ -45,9 +53,9 @@ router.get('/timeline', wrap(async (req, res) => {
   const keys = allowed(req.user, req.cfg).map(m => m.key);
   const uhid = (who.match(/UH\d+/) || [''])[0];
   const rows = uhid ? await rowsOf(req, "(patient=? OR (module='patients' AND data LIKE ?))", [who, `%"${uhid}"%`]) : await rowsOf(req, 'patient=?', [who]);
-  res.json(rows.filter(r => keys.includes(r.module)));
+  res.json(clean(req.user, rows.filter(r => keys.includes(r.module))));
 }));
-router.get('/r/:m', wrap(async (req, res) => res.json(await rowsOf(req, 'module=?', [moduleOf(req).key]))));
+router.get('/r/:m', wrap(async (req, res) => res.json(clean(req.user, await rowsOf(req, 'module=?', [moduleOf(req).key])))));
 
 const save = async (req, res) => {
   const m = moduleOf(req), b = req.body || {}, id = Number(req.params.id) || 0;
@@ -56,6 +64,7 @@ const save = async (req, res) => {
   const patient = m.patient ? String(b.patient || '').trim().slice(0, 160) : null;
   if (m.patient && !patient) throw wrap.err(400, 'Please choose a patient');
   if (!m.patient && !data[m.fields[0].label]) throw wrap.err(400, `Please fill ${m.fields[0].label}`);
+  if (isDesk(req.user) && m.key === 'bills' && Number(data.Discount) > 0.1 * (Number(data.Amount) || 0)) throw wrap.err(403, 'Discount above 10% needs the admin. Enter the Amount too.');
   const status = m.status.includes(b.status) ? b.status : m.status[0] || null;
   const who = req.user.name || '';
   let old = null;
@@ -65,6 +74,7 @@ const save = async (req, res) => {
     const before = JSON.parse(old.data);
     if (m.key === 'patients') data.UHID = before.UHID;
     if (before.Dispensed) data.Dispensed = before.Dispensed;
+    if (isDesk(req.user)) (HIDDEN[m.key] || []).forEach(k => { if (before[k] !== undefined) data[k] = before[k]; }); // chhupi fields mitni nahi chahiye
     await db.raw.query('UPDATE hms_records SET patient=?, status=?, data=? WHERE id=?', [patient, status, JSON.stringify(data), id]);
     await audit(req, `edited (${status || 'saved'})`, m.key, id);
     return res.json({ ok: true });
@@ -87,6 +97,7 @@ router.post('/r/:m', wrap(save));
 router.put('/r/:m/:id(\\d+)', wrap(save));
 router.delete('/r/:m/:id(\\d+)', wrap(async (req, res) => {
   const m = moduleOf(req), id = Number(req.params.id);
+  if (isDesk(req.user)) throw wrap.err(403, 'Reception cannot delete records. Please ask the admin.');
   if (m.key === 'bills') await db.raw.query('UPDATE hms_records SET billed_in=NULL WHERE billed_in=? AND tenant_id=?', [id, tid(req)]);
   const [[own]] = await db.raw.query('SELECT id FROM hms_records WHERE id=? AND tenant_id=? AND module=?', [id, tid(req), m.key]);
   if (!own) throw wrap.err(404, 'Record not found');
@@ -151,6 +162,16 @@ router.get('/report', wrap(async (req, res) => {
       ['Beds occupied', `${beds.filter(b => b.status === 'Occupied').length} of ${beds.length}`]],
     modules: MODULES.map(m => [m.title, rows.filter(r => r.module === m.key).length]).filter(x => x[1]),
   });
+}));
+router.get('/desk-report', wrap(async (req, res) => {
+  if (!isDesk(req.user) && !all(req.user)) throw wrap.err(403, 'Not allowed');
+  const day = /^\d{4}-\d\d-\d\d$/.test(req.query.day) ? req.query.day : new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const rows = await rowsOf(req, 'DATE(created_at)=?', [day]);
+  const n = k => rows.filter(r => r.module === k).length;
+  const bills = rows.filter(r => r.module === 'bills');
+  const sum = f => bills.reduce((s, r) => s + (Number(r[f]) || 0), 0);
+  res.json([['Patients registered', n('patients')], ['Appointments booked', n('appointments')], ['OPD registrations', n('opdreg')], ['IPD admissions', n('admissions')],
+    ['Bills made', bills.length], ['Collected on these bills', `₹${sum('Paid')}`], ['Pending on these bills', `₹${sum('Amount') - sum('Discount') - sum('Paid')}`]]);
 }));
 router.get('/audit', wrap(async (req, res) => {
   adminOnly(req);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Outlet, useLocation, useParams } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { capOf } from '../config';
 import { useAuth } from './AuthContext';
@@ -49,5 +49,13 @@ export default function EmployeeLayout() {
     return () => { stop = true; clearInterval(t); };
   }, []);
 
-  return <Shell portal={dept || 'Employee'} root={base} nav={navs[capOf(dept)] || navs._default} badges={badges} theme="employee"><Outlet /></Shell>;
+  // Hospital Reception: apna menu, dashboard nahi, aur menu ke bahar koi page nahi khulta
+  const desk = crm.industry === 'hospital' && dept === 'Reception & Billing';
+  const deskNav = [['Reception', [['register', 'Patient registration', 'user'], ['leads', 'Enquiry / Leads (CRM)', 'users'], ['hms/appointments', 'Appointments', 'calendar'],
+    ['hms/opdreg', 'OPD registration', 'id'], ['hms/admissions', 'IPD admission', 'box'], ['hms/beds', 'Bed availability', 'grid'], ['hms/bills', 'Billing & payments', 'rupee'],
+    ['hms/patients', 'Patient directory', 'team'], ['followups', 'Follow-up & reminders', 'mail', 'followups'], ['hms/reports', 'Reports (Reception)', 'print'],
+    ['messages', 'Notifications', 'bell', 'unread']].map(([to, ...rest]) => [`${base}/${to === 'register' ? 'hms/register' : to}`, ...rest])]];
+  if (desk && !new RegExp(`^${base}/(hms/[a-z]+|leads|followups|messages)/?$`).test(pathname)) return <Navigate to={`${base}/hms/register`} replace />;
+
+  return <Shell portal={dept || 'Employee'} root={base} nav={desk ? deskNav : navs[capOf(dept)] || navs._default} badges={badges} theme="employee"><Outlet /></Shell>;
 }

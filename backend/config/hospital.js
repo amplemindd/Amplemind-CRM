@@ -10,6 +10,7 @@ const P = (g, k, t, d, f, s) => M(g, k, t, d, f, s, true);
 module.exports = [
   M('Patients', 'patients', 'Patient registration', 'RDN', 'Name|Phone|Age:n|Gender=Male,Female,Other|Blood group=A+,A-,B+,B-,O+,O-,AB+,AB-|Address|Allergies|Medical history:a'),
   P('Patients', 'appointments', 'Appointments & tokens', 'RD', 'Date:d|Time:t|Doctor|Department|Token:n|Type=New,Follow-up', 'Booked,Checked in,Consulted,Checked out,Cancelled'),
+  P('Patients', 'opdreg', 'OPD registration', 'R', 'Date:d|Doctor|Department|Token:n|Type=New,Follow-up|Amount:n', 'Waiting,Completed'),
   P('Clinical', 'opd', 'OPD consultation', 'DR', 'Date:d|Doctor|Symptoms:a|Diagnosis:a|Treatment plan:a|Follow-up date:d|Amount:n', 'Waiting,Completed'),
   P('Clinical', 'prescriptions', 'Prescriptions', 'DPN', 'Date:d|Doctor|Medicines and dosage:a|Advice:a|Amount:n', 'Sent to pharmacy,Dispensed'),
   P('Clinical', 'admissions', 'IPD admission & discharge', 'RDN', 'Admit date:d|Doctor|Ward / room / bed|Reason:a|Discharge date:d|Discharge summary:a|Amount:n', 'Admitted,Discharge planned,Discharged'),
