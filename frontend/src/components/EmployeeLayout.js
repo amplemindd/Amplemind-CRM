@@ -23,11 +23,11 @@ export default function EmployeeLayout() {
   const [badges, setBadges] = useState({});
   const { pathname } = useLocation();
   const { slug } = useParams();
-  const { user } = useAuth();
+  const { user, crm } = useAuth();
   const dept = (user && user.department) || '';
   const base = '/' + slug;
   // Team chat sab ko, "My team" sirf Mentor ko: har department ke pehle group me jodo
-  const navs = Object.fromEntries(Object.entries(navFor(base)).map(([k, groups]) => [k, groups.map((g, i) => (i ? g : [g[0], [...g[1], [`${base}/chat`, 'Team chat', 'chat', 'teamChat'], ...(user && user.is_mentor ? [[`${base}/mentor`, 'My team', 'team']] : [])]]))]));
+  const navs = Object.fromEntries(Object.entries(navFor(base)).map(([k, groups]) => [k, groups.map((g, i) => (i ? g : [g[0], [...g[1], [`${base}/chat`, 'Team chat', 'chat', 'teamChat'], ...(crm.industry === 'hospital' ? [[`${base}/hms`, 'Hospital modules', 'box']] : []), ...(user && user.is_mentor ? [[`${base}/mentor`, 'My team', 'team']] : [])]]))]));
 
   useEffect(() => { api('GET', 'my/dashboard').then(d => setBadges(b => ({ ...b, openTasks: d.openTasks, followups: d.followups }))).catch(() => {}); }, [pathname]);
 

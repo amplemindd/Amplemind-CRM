@@ -17,7 +17,7 @@ const labelOf = row => {
   let r = row;
   if (r.data) { try { r = { ...r, ...JSON.parse(r.data) }; } catch (e) { /* JSON nahi hai */ } }
   const v = r.business || r.contact || r.fullName || r.name || r.title || r.candidate || r.client
-    || (r.employee && r.slip_month && `${r.employee} (${r.slip_month})`) || r.label || r.no || `#${r.id}`;
+    || (r.employee && r.slip_month && `${r.employee} (${r.slip_month})`) || r.label || r.no || r.patient || r.Name || `#${r.id}`;
   return String(v).slice(0, 250);
 };
 

@@ -38,6 +38,7 @@ import OfferLetters from './pages/admin/OfferLetters';
 import SalarySlips from './pages/admin/SalarySlips';
 import LeadLinks from './pages/admin/LeadLinks';
 import RecycleBin from './pages/admin/RecycleBin';
+import Hms from './pages/hospital/Hms';
 
 import EmployeeDashboard from './pages/employee/Dashboard';
 import MyTasks from './pages/employee/MyTasks';
@@ -112,6 +113,7 @@ export default function App() {
         <Route path="analytics" element={<Analytics />} />
         <Route path="settings" element={<Settings />} />
         <Route path="recycle-bin" element={<RecycleBin />} />
+        <Route path="hms" element={<Hms />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
 
@@ -122,6 +124,7 @@ export default function App() {
       <Route path="/student-portal" element={<StudentPortal />} />
       <Route path="/student-portal/:token" element={<StudentPortal />} />
       <Route path="/:slug" element={<RequireRole role="employee"><EmployeeLayout /></RequireRole>}>
+        <Route path="hms" element={<Hms />} />
         <Route index element={<EmployeeDashboard />} />
         <Route path="tasks" element={<MyTasks />} />
         <Route path="leads" element={<MyLeads />} />

@@ -9,7 +9,7 @@ import './recyclebin.css';
 const KINDS = {
   customers: 'Lead / customer', products: 'Product / course', quotations: 'Quotation', payments: 'Payment plan', payment_history: 'Receipt',
   employees: 'Employee', tasks: 'Task', campaigns: 'Campaign', salary_slips: 'Salary slip', offer_letters: 'Offer letter', announcements: 'Notice',
-  attendance: 'Attendance', lead_forms: 'Form link', students: 'Student', student_results: 'Result', assignments: 'Assignment', admissions: 'Admission', tc_rooms: 'Chat group',
+  attendance: 'Attendance', lead_forms: 'Form link', students: 'Student', student_results: 'Result', assignments: 'Assignment', admissions: 'Admission', tc_rooms: 'Chat group', hms_records: 'Hospital record',
 };
 const name = k => KINDS[k] || k;
 const initials = s => String(s || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
