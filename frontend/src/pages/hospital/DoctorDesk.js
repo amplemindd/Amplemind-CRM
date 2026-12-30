@@ -7,6 +7,7 @@ import { useUI } from '../../components/UI';
 import Icon from '../../components/Icon';
 import { pickFile, Files } from './HmsExtras';
 import printSlip from './printSlip';
+import MedPicker, { fromMaster } from './MedPicker';
 import './hms.css';
 
 const TIMES = ['Morning', 'Afternoon', 'Evening', 'Night'];
@@ -97,7 +98,8 @@ function Workspace({ onSaved }) {
     if (!file) return;
     const lines = (await file.text()).split(/\r?\n/).map(l => l.split(',').map(x => x.trim())).filter(x => x[0] && x[0].toLowerCase() !== 'name').slice(0, 200);
     let n = 0;
-    for (const [Name, Strength = '', Type = 'Tablet'] of lines) await api('POST', 'hms/r/medmaster', { Name, Strength, Type }).then(() => { n += 1; }).catch(() => {});
+    // CSV columns: Name, Strength, Type, Category, Dosage, Timing (Morning/Night), Days
+    for (const [Name, Strength = '', Type = 'Tablet', Category = '', Dosage = '', Timing = '', Days = ''] of lines) await api('POST', 'hms/r/medmaster', { Name, Strength, Type, Category, Dosage, Timing, Days }).then(() => { n += 1; }).catch(() => {});
     ui.toast(`${n} medicines imported`); load();
   };
   const field = (k, label, type = 'text') => <label>{label}<input type={type} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /></label>;
@@ -166,14 +168,15 @@ function Workspace({ onSaved }) {
           <header>New prescription</header>
           <div className="dx-body">
             <div className="hms-form">{field('complaint', 'Chief complaint *')}{field('diagnosis', 'Diagnosis *')}{field('notes', 'Clinical notes')}</div>
-            <div className="dx-head"><h3>Add medicines</h3><select aria-label="Add from favourite" value="" onChange={e => applyTemplate(e.target.value)}><option value="">★ Add from favourite</option>{lists.templates.map(t => <option key={t.id} value={t.id}>{t.Name}</option>)}</select></div>
+            <MedPicker master={lists.master} meds={meds} onChange={setMeds} reload={load} />
+            <div className="dx-head"><h3>Prescription</h3><select aria-label="Add from favourite" value="" onChange={e => applyTemplate(e.target.value)}><option value="">★ Add from favourite</option>{lists.templates.map(t => <option key={t.id} value={t.id}>{t.Name}</option>)}</select></div>
             <datalist id="rx-patients">{lists.patients.map(p => <option key={p.label} value={p.label} />)}</datalist>
             <datalist id="rx-meds">{lists.master.map(m => <option key={m.id} value={m.Name}>{m.Strength}</option>)}</datalist>
             <div className="hms-scroll"><table className="dx-meds">
               <thead><tr><th>#</th><th>Medicine</th><th>Strength</th><th>Dosage</th>{TIMES.map(t => <th key={t}>{t}<small>{CLOCK[t]}</small></th>)}<th>Days</th><th /></tr></thead>
               <tbody>{meds.map((m, i) => (
                 <tr key={i}><td>{i + 1}</td>
-                  <td><input className="wide" list="rx-meds" aria-label="Medicine" value={m.name} onChange={e => { const hit = lists.master.find(x => x.Name === e.target.value); setMed(i, { name: e.target.value, ...(hit ? { strength: hit.Strength } : {}) }); }} /></td>
+                  <td><input className="wide" list="rx-meds" aria-label="Medicine" value={m.name} onChange={e => { const hit = lists.master.find(x => x.Name === e.target.value); setMed(i, hit ? fromMaster(hit) : { name: e.target.value }); }} /></td>
                   <td><input aria-label="Strength" value={m.strength} onChange={e => setMed(i, { strength: e.target.value })} /></td>
                   <td><input aria-label="Dosage" value={m.dose} onChange={e => setMed(i, { dose: e.target.value })} /></td>
                   {TIMES.map(t => <td key={t}><input type="checkbox" aria-label={t} checked={m.times.includes(t)} onChange={e => setMed(i, { times: TIMES.filter(x => (x === t ? e.target.checked : m.times.includes(x))) })} /></td>)}
@@ -192,7 +195,7 @@ function Workspace({ onSaved }) {
       {docs && <Files mod="patients" row={docs} onClose={() => setDocs(null)} />}
       <div className="dx-three">
         <section className="dx-panel"><header>Medicine master</header><div className="dx-body">
-          <div className="dx-list">{lists.master.map(m => <button type="button" key={m.id} title="Add to prescription" onClick={() => setMeds([...filled, { ...blank, name: m.Name, strength: m.Strength }])}><span>{m.Name}</span><small>{m.Strength} {m.Type}</small><b>+</b></button>)}{!lists.master.length && <p className="hx-empty">No medicines yet.</p>}</div>
+          <div className="dx-list">{lists.master.map(m => <button type="button" key={m.id} title="Add to prescription" onClick={() => setMeds([...filled, fromMaster(m)])}><span>{m.Name}</span><small>{m.Strength} {m.Type}</small><b>+</b></button>)}{!lists.master.length && <p className="hx-empty">No medicines yet.</p>}</div>
           <label className="btn sm">Import (CSV)<input type="file" accept=".csv" hidden onChange={e => importCsv(e.target.files[0])} /></label> <Link className="btn sm" to="../medmaster" relative="path">Manage</Link>
         </div></section>
         <section className="dx-panel"><header>Favourite medicines</header><div className="dx-body">

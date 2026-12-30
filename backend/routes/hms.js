@@ -19,7 +19,7 @@ const isDoc = u => u.role === 'employee' && u.department === 'Doctors';
 const forDoctor = m => (READONLY[m.key] ? { ...m, status: [m.status[0]], fields: m.fields.map(f => ({ ...f, ro: READONLY[m.key].includes(f.label) })) } : m);
 const norm = s => String(s || '').toLowerCase().replace(/^dr\.?\s*/, '').trim();
 const own = (u, r) => !norm(r.Doctor) || norm(u.name).includes(norm(r.Doctor)) || norm(r.Doctor).includes(norm(u.name));
-const scope = (u, rows) => (!isDoc(u) ? rows : rows.filter(r => (r.module !== 'appointments' || own(u, r)) && (r.module !== 'templates' || r.demo || r.by === u.name)).map(r => {
+const scope = (u, rows) => (!isDoc(u) ? rows : rows.filter(r => (r.module !== 'appointments' || own(u, r)) && (!['templates', 'medmaster'].includes(r.module) || r.demo || r.by === u.name)).map(r => {
   if (!READONLY[r.module] || r.status === 'Approved') return r;
   const c = { ...r }; delete c.Result; delete c.Report; return c;
 }));
