@@ -55,7 +55,17 @@ export default function EmployeeLayout() {
     ['hms/opdreg', 'OPD registration', 'id'], ['hms/admissions', 'IPD admission', 'box'], ['hms/beds', 'Bed availability', 'grid'], ['hms/bills', 'Billing & payments', 'rupee'],
     ['hms/patients', 'Patient directory', 'team'], ['followups', 'Follow-up & reminders', 'mail', 'followups'], ['hms/reports', 'Reports (Reception)', 'print'],
     ['messages', 'Notifications', 'bell', 'unread']].map(([to, ...rest]) => [`${base}/${to === 'register' ? 'hms/register' : to}`, ...rest])]];
+  // Hospital Doctor ka menu
+  const doc = crm.industry === 'hospital' && dept === 'Doctors';
+  const link = list => list.map(([to, ...rest]) => [`${base}/${to}`, ...rest]);
+  const docNav = [['Doctor', link([['hms/home', 'Dashboard', 'grid'], ['hms/appointments', 'My appointments', 'calendar'], ['hms/patients', 'Patient directory', 'team'],
+    ['hms/opd', 'OPD consultation', 'user'], ['hms/admissions', 'IPD / admitted patients', 'box'], ['hms/history', 'Patient medical history', 'id']])],
+    ['Digital prescription', link([['hms/rx', 'New prescription', 'mail'], ['hms/prescriptions', 'My prescriptions', 'print'], ['hms/templates', 'Templates & favourites', 'check'], ['hms/medmaster', 'Medicine master', 'box']])],
+    ['Clinical', link([['hms/lab', 'Lab test requests', 'tasks'], ['hms/radiology', 'Radiology / imaging', 'grid'], ['hms/plans', 'Treatment plan', 'check'], ['hms/nursing', 'Nursing instructions', 'users'],
+      ['hms/vitals', 'Vitals & observations', 'bell'], ['hms/notes', 'Clinical notes', 'mail'], ['hms/followups', 'Follow-up management', 'calendar'], ['hms/discharge', 'Discharge summary', 'print'], ['hms/certificates', 'Medical certificates', 'id']])],
+    ['Me', link([['hms/schedule', 'My schedule', 'calendar'], ['hms/reports', 'Reports & analytics', 'tasks'], ['hms/signature', 'Profile & signature', 'user'], ['messages', 'Notifications', 'bell', 'unread']])]];
+  if (doc && !new RegExp(`^${base}/(hms/[a-z]+|messages)/?$`).test(pathname)) return <Navigate to={`${base}/hms/home`} replace />;
   if (desk && !new RegExp(`^${base}/(hms/[a-z]+|leads|followups|messages)/?$`).test(pathname)) return <Navigate to={`${base}/hms/register`} replace />;
 
-  return <Shell portal={dept || 'Employee'} root={base} nav={desk ? deskNav : navs[capOf(dept)] || navs._default} badges={badges} theme="employee"><Outlet /></Shell>;
+  return <Shell portal={dept || 'Employee'} root={base} nav={doc ? docNav : desk ? deskNav : navs[capOf(dept)] || navs._default} badges={badges} theme="employee"><Outlet /></Shell>;
 }

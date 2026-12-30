@@ -6,6 +6,7 @@ import { useAuth } from '../../components/AuthContext';
 import { useUI } from '../../components/UI';
 import { csvDownload } from '../../utils';
 import { brand } from '../../company';
+import { Dashboard, NewPrescription, Profile } from './DoctorDesk';
 import Extras, { Files, barcode, pickFile } from './HmsExtras';
 import './hms.css';
 
@@ -21,7 +22,7 @@ function DeskReport() {
   useEffect(() => { api('GET', `hms/desk-report?day=${day}`).then(setList).catch(e => ui.toast(e.message, 'err')); }, [day, ui]);
   return (
     <>
-      <PageHead title="Reception reports" desc="Records added on the selected day" />
+      <PageHead title="Reports" desc="Records added on the selected day" />
       <div className="card">
         <input type="date" aria-label="Report date" value={day} onChange={e => setDay(e.target.value)} />
         {list.map(([l, v]) => <p key={l}>{l}: <b>{v}</b></p>)}
@@ -46,7 +47,7 @@ export default function Hms() {
   const [q, setQ] = useState('');
   const [files, setFiles] = useState(null);
   const [sign, setSign] = useState('');
-  const want = mod === 'register' ? 'patients' : mod || params.get('m');
+  const want = { register: 'patients', history: 'patients', discharge: 'admissions' }[mod] || mod || params.get('m');
   const m = mods.find(x => x.key === want) || (mod ? undefined : mods[0]);
   const key = m && m.key;
   const fail = useCallback(e => ui.toast(e.message, 'err'), [ui]);
@@ -104,6 +105,9 @@ export default function Hms() {
   };
 
   if (mod === 'reports') return <DeskReport />;
+  if (mod === 'home') return <Dashboard name={user.name} />;
+  if (mod === 'rx') return <NewPrescription />;
+  if (mod === 'signature') return <Profile />;
   if (!m) return <PageHead title="Hospital modules" desc={mods.length ? 'You do not have access to this section.' : 'Loading…'} />;
   const cols = m.fields.filter(f => f.type !== 'area').slice(0, 5);
   const view = rows.filter(r => (!st || r.status === st) && (!day || r.Date === day) && JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
@@ -111,7 +115,7 @@ export default function Hms() {
 
   return (
     <>
-      <PageHead title={mod === 'register' ? 'Patient registration' : key === 'patients' ? 'Patient directory' : m.title} desc={desk ? 'Reception' : 'Hospital modules'}>
+      <PageHead title={mod === 'register' ? 'Patient registration' : key === 'patients' ? 'Patient directory' : m.title} desc={desk ? 'Reception' : user.department === 'Doctors' ? 'Doctor' : 'Hospital modules'}>
         <button type="button" className="btn" onClick={() => csvDownload(key, ['Patient', ...m.fields.map(f => f.label), 'Status'], view.map(r => [r.patient || '', ...m.fields.map(f => r[f.label]), r.status || '']))}>Export</button>{' '}
         <button type="button" className="btn primary" onClick={() => setForm({ patient: '', status: m.status[0], ...(m.fields.some(f => f.label === 'Date') ? { Date: today() } : {}) })}>Add</button>
       </PageHead>
@@ -125,7 +129,7 @@ export default function Hms() {
         <form className="card hms-form" onSubmit={submit}>
           {m.patient && <label>Patient<input list="hms-patients" required value={form.patient || ''} onChange={e => setForm({ ...form, patient: e.target.value })} placeholder="Search name or UHID" /></label>}
           {m.fields.map(f => {
-            const p = { value: form[f.label] || '', onChange: e => setForm({ ...form, [f.label]: e.target.value }) };
+            const p = { value: form[f.label] || '', onChange: e => setForm({ ...form, [f.label]: e.target.value }), disabled: f.ro };
             return (
               <label key={f.label} className={f.type === 'area' ? 'wide' : ''}>{f.label}
                 {f.type === 'area' ? <textarea rows="3" {...p} /> : f.type === 'select' ? <select {...p}><option value="">Select</option>{f.opts.map(o => <option key={o}>{o}</option>)}</select> : <input type={f.type} {...p} />}
@@ -163,7 +167,7 @@ export default function Hms() {
                     <button type="button" className="btn sm" onClick={() => setFiles(r)}>Files</button>
                     {(m.patient || key === 'patients') && <button type="button" className="btn sm" onClick={() => whatsapp(r)}>WhatsApp</button>}
                     {key === 'prescriptions' && !r.billed && <button type="button" className="btn sm tint" onClick={() => dispense(r)}>Dispense</button>}
-                    {!desk && <button type="button" className="btn sm" onClick={() => del(r)}>Delete</button>}
+                    {!desk && (user.department !== 'Doctors' || ['templates', 'medmaster', 'schedule'].includes(key)) && <button type="button" className="btn sm" onClick={() => del(r)}>Delete</button>}
                   </td>
                 </tr>))}
             </tbody>
@@ -171,7 +175,7 @@ export default function Hms() {
         </div>
         {!view.length && <p className="muted">No records yet.</p>}
       </div>
-      {!desk && <Extras mods={mods} onSign={file => pickFile(file).then(signature => api('PUT', 'hms/settings', { signature })).then(() => { ui.toast('Signature saved'); load(); }).catch(fail)} />}
+      {!desk && user.department !== 'Doctors' && <Extras mods={mods} onSign={file => pickFile(file).then(signature => api('PUT', 'hms/settings', { signature })).then(() => { ui.toast('Signature saved'); load(); }).catch(fail)} />}
     </>
   );
 }

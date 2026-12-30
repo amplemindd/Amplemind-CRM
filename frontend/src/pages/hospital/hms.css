@@ -7,3 +7,7 @@
 .hms-form label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:13px}
 .hms-form .wide{grid-column:1/-1}
 .hms-scroll{overflow-x:auto;margin-top:12px}.hms-acts{white-space:nowrap}.hms-alert td{background:var(--red-t)}
+.hms-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.hms-cards .card{margin:0;text-decoration:none;color:var(--text)}.hms-cards b{display:block;font-size:28px}.hms-cards span{color:var(--muted);font-size:13px}
+.hms-med{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.hms-med>input{flex:1 1 110px;min-width:0}.hms-med>input[type=number]{flex:0 0 80px}.hms-med span{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
