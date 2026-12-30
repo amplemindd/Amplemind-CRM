@@ -34,3 +34,28 @@
 .hx td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}.hx tbody tr:hover td{background:var(--gray-t)}
 .hx-med{background:var(--gray-t);border-radius:12px;border:0;padding:12px;margin-top:8px}
 @media(max-width:600px){.hx-hero{padding:18px}.hx-cta{width:100%;justify-content:center}}
+.hx-big{text-align:right}.hx-big b{display:block;font-size:34px;line-height:1}.hx-big span{opacity:.85;font-size:13px}
+.hx h3{margin:18px 0 10px}
+.hx-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.hx-tile{display:flex;gap:14px;align-items:center;text-align:left;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.hx-tile:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:#0f8a66}
+.hx-tile i{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,#0f8a66 14%,transparent);color:#0f8a66}
+.hx-tile div{flex:1;min-width:0}.hx-tile b{display:block;font-size:14px}.hx-tile span{font-size:12.5px;color:var(--muted)}
+.hx-tile em{font-style:normal;font-size:12px;font-weight:800;border-radius:99px;padding:3px 9px;background:#fff1cc;color:#8a5a0a}
+.hx-pill{display:inline-block;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+.hx-pill.ok{background:#dcf4e6;color:#146c3a}.hx-pill.bad{background:var(--red-t);color:var(--red)}.hx-pill.wait{background:#fff1cc;color:#8a5a0a}.hx-pill.info{background:var(--primary-t);color:var(--primary)}
+.hx-back{background:none;border:0;color:var(--primary);font-weight:700;cursor:pointer;padding:0;margin-bottom:10px}
+.hx-empty b{display:block;color:var(--text);font-size:15px}
+.hms-form h3{margin:0}.hms-acts .btn{margin-right:4px}
+@media(prefers-reduced-motion:reduce){.hx-tile{transition:none}}
+/* Stat cards: seedhi patti upar, label ek line me, number bada */
+.hx-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+.hx-stat{position:relative;overflow:hidden;flex-direction:column;align-items:flex-start;gap:12px;border-left:1px solid var(--line);padding:18px 16px 16px;transition:transform .15s,box-shadow .15s}
+.hx-stat::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--c)}
+.hx-stat:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--c)}
+.hx-stat>div{display:flex;flex-direction:column-reverse;gap:2px;width:100%;min-width:0}
+.hx-stat b{font-size:30px;line-height:1.1}
+.hx-stat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+@media(max-width:1350px){.hx-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.hx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hx-stat span{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.hx-stat{transition:none}}
