@@ -59,3 +59,12 @@
 @media(max-width:1350px){.hx-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.hx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hx-stat span{white-space:normal}}
 @media(prefers-reduced-motion:reduce){.hx-stat{transition:none}}
+/* Chhote stat cards: icon aur number ek hi line me */
+.hx-stats{gap:10px}
+.hx-stat{flex-direction:row;align-items:center;gap:10px;padding:12px;border-radius:12px}
+.hx-stat::before{height:3px}
+.hx-stat i{width:32px;height:32px;flex:none;border-radius:9px}
+.hx-stat i .ico{width:16px;height:16px}
+.hx-stat>div{gap:0;flex:1}
+.hx-stat b{font-size:20px}
+.hx-stat span{font-size:11.5px;white-space:normal;line-height:1.25}
