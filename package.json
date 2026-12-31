@@ -10,7 +10,8 @@
     "build": "npm --prefix frontend install --include=dev && CI=false DISABLE_ESLINT_PLUGIN=true GENERATE_SOURCEMAP=false npm --prefix frontend run build",
     "start": "node backend/server.js",
     "crm": "node backend/scripts/crm.js",
-    "vapid": "node backend/scripts/gen-vapid.js"
+    "vapid": "node backend/scripts/gen-vapid.js",
+    "dev": "node backend/server.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
