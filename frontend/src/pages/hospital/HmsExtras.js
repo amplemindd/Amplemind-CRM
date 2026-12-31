@@ -119,10 +119,10 @@ const save = (name, data) => {
   URL.revokeObjectURL(a.href);
 };
 
-export default function Extras({ mods, onSign }) {
+export default function Extras({ mods, onSign, initialTab }) {
   const ui = useUI();
   const [settings, setSettings] = useState(null);
-  const [tab, select] = useState('Reports');
+  const [tab, select] = useState(initialTab || 'Reports');
   const [range, setRange] = useState({ from: '', to: '' });
   const [data, setData] = useState(null);
   const [error, fail] = useState('');

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { csvDownload } from '../../utils';
+import PageHead from '../../components/PageHead';
 import Icon from '../../components/Icon';
 
 const money = (n) => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -124,6 +125,7 @@ const cost = [
 export default function Worklist({
   m,
   mode,
+  pageTitle,
   rows,
   edit,
   timeline,
@@ -228,6 +230,30 @@ export default function Worklist({
                 ['Fuel cost', number(view, 'Fuel cost')],
               ]
             : [];
+  const calendar = ['appointments', 'ot'].includes(k);
+  const [anchor, setAnchor] = useState(today);
+  const offset = (days) => {
+    const dt = new Date(anchor + 'T12:00:00');
+    dt.setDate(dt.getDate() + days);
+    return dt;
+  };
+  const move = (n) => {
+    const nextDate = offset(n).toLocaleDateString('en-CA');
+    setAnchor(nextDate);
+    if (date) filterDate(nextDate);
+  };
+  const first = (offset(0).getDay() + 6) % 7;
+  const month = offset(0).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  const week = calendar
+    ? Array.from({ length: 7 }, (_, i) => {
+        const dt = offset(i - first);
+        return {
+          key: dt.toLocaleDateString('en-CA'),
+          label: dt.toLocaleDateString('en-IN', { weekday: 'short' }),
+          num: dt.getDate(),
+        };
+      })
+    : [];
   const support = user.department === 'Support Staff';
   const patient = m.patient || k === 'patients';
   const columns = [
@@ -244,6 +270,7 @@ export default function Worklist({
   const clear = () => {
     search('');
     choose('');
+    setAnchor(today);
     filterDate('');
     select('');
     setGroup('');
@@ -252,33 +279,16 @@ export default function Worklist({
   };
   return (
     <>
-      <div className="hw-tools">
-        <input
-          type="search"
-          aria-label="Search records"
-          placeholder={'Search ' + (k === 'patients' ? 'name, UHID or phone' : m.title.toLowerCase())}
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-        {day && (
-          <label>
-            {day}
-            <input type="date" value={date} onChange={(e) => filterDate(e.target.value)} />
-          </label>
-        )}
-        {options?.length > 0 && facet !== day && (
-          <select aria-label={facet} value={choice} onChange={(e) => choose(e.target.value)}>
-            <option value="">All · {facet}</option>
-            {options.map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
-        )}
-        {(group || date || choice || query || status || alert) && (
-          <button className="btn sm" onClick={clear}>
-            Reset
-          </button>
-        )}
+      <PageHead
+        title={pageTitle}
+        desc={
+          m.group +
+          '  /  ' +
+          (loading
+            ? 'Loading…'
+            : rows.length.toLocaleString('en-IN') + ' ' + (rows.length === 1 ? 'record' : 'records'))
+        }
+      >
         <button
           className="btn"
           onClick={() =>
@@ -289,6 +299,7 @@ export default function Worklist({
             )
           }
         >
+          <Icon name="download" />
           Export CSV
         </button>
         {admin && link && (
@@ -297,11 +308,50 @@ export default function Worklist({
           </Link>
         )}
         {add && (
-          <button className="btn primary" onClick={add}>
-            ＋ {create}
+          <button className="btn primary" onClick={() => add(calendar ? date : undefined)}>
+            <Icon name="plus" />
+            {create}
           </button>
         )}
-      </div>
+      </PageHead>
+      {calendar && (
+        <div className="ha-week">
+          <button aria-label="Previous week" onClick={() => move(-7)}>
+            ‹
+          </button>
+          {week.map((d) => (
+            <button
+              key={d.key}
+              aria-pressed={date === d.key}
+              className={d.key === today ? 'is-today' : ''}
+              aria-label={d.key + ' · ' + rows.filter((r) => r.Date === d.key).length + ' bookings'}
+              onClick={() => {
+                setAnchor(d.key);
+                filterDate(date === d.key ? '' : d.key);
+              }}
+            >
+              <small>{d.label}</small>
+              <b>{d.num}</b>
+              <span>{rows.filter((r) => r.Date === d.key).length}</span>
+            </button>
+          ))}
+          <button aria-label="Next week" onClick={() => move(7)}>
+            ›
+          </button>
+          <label>
+            <span>{month}</span>
+            <input
+              type="date"
+              aria-label="Date"
+              value={date}
+              onChange={(e) => {
+                filterDate(e.target.value);
+                setAnchor(e.target.value || today);
+              }}
+            />
+          </label>
+        </div>
+      )}
       {!!totals.length && (
         <div className="hw-metrics">
           {totals.map(([label, n]) => (
@@ -336,6 +386,38 @@ export default function Worklist({
         </div>
       )}
       <section className="card hw-list">
+        <div className="hw-tools">
+          <div className="ha-search">
+            <Icon name="search" />
+            <input
+              type="search"
+              aria-label="Search records"
+              placeholder={'Search ' + (k === 'patients' ? 'name, UHID or phone' : m.title.toLowerCase())}
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          </div>
+          {day && !calendar && (
+            <label>
+              {day}
+              <input type="date" value={date} onChange={(e) => filterDate(e.target.value)} />
+            </label>
+          )}
+          {options?.length > 0 && facet !== day && (
+            <select aria-label={facet} value={choice} onChange={(e) => choose(e.target.value)}>
+              <option value="">All · {facet}</option>
+              {options.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          )}
+          {(group || date || choice || query || status || alert) && (
+            <button className="btn sm" onClick={clear}>
+              Reset
+            </button>
+          )}
+        </div>
+
         <div className="hw-tabs">
           {['', ...m.status].map((s) => (
             <button key={s} aria-pressed={s === status} onClick={() => select(s)}>
@@ -347,7 +429,7 @@ export default function Worklist({
               {a} · {rows.filter(alerts[a]).length}
             </button>
           ))}
-          <button onClick={reload} disabled={loading}>
+          <button className="ha-refresh" onClick={reload} disabled={loading}>
             ↻ Refresh
           </button>
         </div>
@@ -364,7 +446,7 @@ export default function Worklist({
               </button>
             ) : (
               add && (
-                <button className="btn" onClick={add}>
+                <button className="btn" onClick={() => add(calendar ? date : undefined)}>
                   {create}
                 </button>
               )
@@ -407,7 +489,18 @@ export default function Worklist({
               return (
                 <article key={r.id} className="hw-row">
                   <div className="hw-main">
-                    <div>
+                    <div className={k === 'patients' ? 'ha-identity' : ''}>
+                      {k === 'patients' && (
+                        <i aria-hidden="true">
+                          {String(r.Name || '?')
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((p) => p[0])
+                            .join('')
+                            .toUpperCase()}
+                        </i>
+                      )}
                       <small>
                         {k === 'patients'
                           ? r.UHID

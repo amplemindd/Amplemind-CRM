@@ -193,6 +193,8 @@ function ModulePage() {
     );
   const extras = (
     <Extras
+      key={params.get('tab') || 'default'}
+      initialTab={center && params.get('tab') === 'audit' ? 'Activity log' : 'Reports'}
       mods={mods}
       onSign={(file) =>
         pickFile(file)
@@ -245,11 +247,11 @@ function ModulePage() {
       fail(e);
     }
   };
-  const add = () =>
+  const add = (selectedDate) =>
     edit({
       patient: '',
       status: m.status[0],
-      ...(m.fields.some((f) => f.label === 'Date') ? { Date: today() } : {}),
+      ...(m.fields.some((f) => f.label === 'Date') ? { Date: selectedDate || today() } : {}),
       ...(key === 'admissions' ? { 'Admit date': today() } : {}),
     });
   const queue =
@@ -265,30 +267,28 @@ function ModulePage() {
       form.Doctor &&
       form.Doctor.trim().toLowerCase() === (r.Doctor || '').trim().toLowerCase(),
   );
+  const pageTitle =
+    { history: 'Patient medical history', discharge: 'Discharge summaries', register: 'Patient registration' }[mod] ||
+    (key === 'patients' ? 'Patient directory' : m.title);
   const title = (k) => (mods.find((x) => x.key === k) || {}).title || k;
 
   return (
     <div className="hx hw">
-      <PageHead
-        title={
-          mod === 'history'
-            ? 'Patient medical history'
-            : mod === 'discharge'
-              ? 'Discharge summaries'
-              : mod === 'register'
-                ? 'Patient registration'
-                : key === 'patients'
-                  ? 'Patient directory'
-                  : m.title
-        }
-        desc={m.group + '  /  ' + (desk ? 'Reception' : user.department || 'Hospital admin')}
-      >
-        {admin && (
-          <Link className="btn" to="/admin/hms/admin">
-            ← Overview
-          </Link>
-        )}
-      </PageHead>
+      {(form || files || line) && (
+        <PageHead title={pageTitle} desc={m.group}>
+          <button
+            className="btn"
+            disabled={saving}
+            onClick={() => {
+              setFiles(null);
+              setForm(null);
+              setLine(null);
+            }}
+          >
+            ← Back to list
+          </button>
+        </PageHead>
+      )}
       {!mod && !admin && (
         <nav className="hms-nav">
           {[...new Set(mods.map((x) => x.group))].map((g) => (
@@ -317,7 +317,7 @@ function ModulePage() {
       </datalist>
       {form && (
         <form className="card hms-form" onSubmit={submit}>
-          <h3 className="wide">
+          <h3 className="wide ha-formtitle">
             {form.id ? 'Update' : 'New'} · {m.title} {form.id ? '#' + form.id : ''}
           </h3>
           {form.id && m.status.length > 0 && rows.find((r) => r.id === form.id)?.status !== form.status && (
@@ -409,7 +409,7 @@ function ModulePage() {
           {key === 'bills' && !form.id && (
             <p className="wide muted">Leave Amount empty to add this patient’s unbilled charges automatically.</p>
           )}
-          <div className="wide">
+          <div className="wide ha-save">
             <button type="submit" disabled={saving} className="btn primary">
               {saving ? 'Saving…' : 'Save'}
             </button>{' '}
@@ -428,7 +428,7 @@ function ModulePage() {
           </button>
           {!line.rows.length && <p>No timeline entries for this patient.</p>}
           {line.rows.map((r) => (
-            <p key={r.id}>
+            <p className="ha-timeline" key={r.id}>
               <b>{title(r.module)}</b> {r.Date || r['Admit date'] || ''} {r.status || ''}
               <br />
               <span className="muted">
@@ -449,6 +449,7 @@ function ModulePage() {
       )}
       <div hidden={!!form || !!files || !!line}>
         <Worklist
+          pageTitle={pageTitle}
           mode={mod}
           m={m}
           rows={rows}
