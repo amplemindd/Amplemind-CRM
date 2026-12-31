@@ -28,6 +28,7 @@ const ALIAS = {
 const CONCURRENCY = 4;
 
 export default function ImportDrawer({ resource, cfg, rows: existing, onClose, onDone }) {
+  // eslint-disable-next-line no-unused-vars
   const ui = useUI();
   const imp = cfg.import || {};
   const fields = useMemo(() => (imp.fields || cfg.fields.filter(f => !SKIP.includes(f.type) && !f.lazy)).map(f => ({ type: 'text', ...f })), [cfg, imp.fields]);
@@ -69,7 +70,7 @@ export default function ImportDrawer({ resource, cfg, rows: existing, onClose, o
     });
     return m;
   };
-  const useData = rows => {
+  const loadRows = rows => {
     if (!rows.length) return setErr('No data found. The file looks empty.');
     const names = fields.flatMap(f => [f.label, f.name, ...(ALIAS[f.name] || [])]).map(norm);
     const header = rows[0].some(h => names.includes(norm(h)));
@@ -79,7 +80,7 @@ export default function ImportDrawer({ resource, cfg, rows: existing, onClose, o
   const pickFile = async e => {
     const file = e.target.files[0]; e.target.value = '';
     if (!file) return;
-    try { useData(await readFileRows(file)); } catch (er) { setErr(er.message); }
+    try { loadRows(await readFileRows(file)); } catch (er) { setErr(er.message); }
   };
 
   const sample = () => {
@@ -175,7 +176,7 @@ export default function ImportDrawer({ resource, cfg, rows: existing, onClose, o
               <div>
                 <label htmlFor="imp_paste" style={{ fontWeight: 700, display: 'block', marginBottom: 6 }}>Or paste copied cells</label>
                 <textarea id="imp_paste" rows={7} style={{ width: '100%' }} placeholder="Copy the cells (with the column names on top) in Excel or Google Sheets, then paste here" value={paste} onChange={e => setPaste(e.target.value)} />
-                <div style={{ marginTop: 8 }}><button className="btn" disabled={!paste.trim()} onClick={() => useData(parseDelimited(paste))}>Use pasted data</button></div>
+                <div style={{ marginTop: 8 }}><button className="btn" disabled={!paste.trim()} onClick={() => loadRows(parseDelimited(paste))}>Use pasted data</button></div>
               </div>
               {err && <div className="em">{err}</div>}
               <div className="hint">Columns we understand: {fields.map(f => f.label + (required.includes(f.name) ? '*' : '')).join(', ')}. Dates can be dd-mm-yyyy. * = required.</div>

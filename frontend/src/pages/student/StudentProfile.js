@@ -9,6 +9,7 @@ import { Loading, useData } from './shared';
 const Row = ({ k, v }) => <div className="stp-kv"><small>{k}</small><b className={v ? '' : 'na'}>{v || 'Not added'}</b></div>;
 
 export default function StudentProfile() {
+  // eslint-disable-next-line no-unused-vars
   const ui = useUI(), { logout, updateUser } = useAuth();
   const [d, err, load] = useData('student/profile');
   const [f, setF] = useState(null), [busy, setBusy] = useState(false), [pe, setPe] = useState('');

@@ -194,6 +194,7 @@ export function LiveProvider({ children }) {
         cleanup();
       }
     } catch (e) { /* network issue, agli baar */ } finally { R.polling = false; }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [R, cleanup, ui]);
 
   // target = { employee_id, name, video }

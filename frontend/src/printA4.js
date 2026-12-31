@@ -101,8 +101,10 @@ const QCSS = `
   .ft{background:#10241d;color:#fff;text-align:center;padding:2.2mm 4mm;margin-top:5mm;font-size:12px;line-height:1.55;page-break-inside:avoid}
 `;
 
+// eslint-disable-next-line no-unused-vars
 const header = (label, no, sub) => `<div class="head"><div><h1>${esc(brand().name)}</h1><small>${esc(sub)}</small></div>
   <div class="doc"><h2>${label}</h2><div>${esc(no || '')}</div></div></div>`;
+// eslint-disable-next-line no-unused-vars
 const kv = (k, v) => (v ? `<tr><td>${esc(k)}</td><td class="r">${esc(v)}</td></tr>` : '');
 
 

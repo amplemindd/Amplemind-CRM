@@ -256,6 +256,7 @@ export default function BuilderForm({ token, info, preview = false }) {
   });
   const asked = info.fields.filter(f => f.type !== 'section' && f.required && visible(f) && !isOther(f));
   const doneN = asked.filter(f => (f.type === 'file' ? files[f.id] : f.type === 'checkbox' ? (v[f.id] || []).length : String(v[f.id] || '').trim())).length;
+  // eslint-disable-next-line no-unused-vars
   const pct = asked.length ? Math.round((doneN / asked.length) * 100) : 0;
   const cur = Math.min(step, Math.max(groups.length - 1, 0));
   const last = cur >= groups.length - 1;

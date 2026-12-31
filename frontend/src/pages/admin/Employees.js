@@ -112,6 +112,7 @@ const make = (hr, depts, openLink, openView) => ({
 // Employee form link: ye link bhejo, employee khud apni details aur documents bhar deta hai
 function LinkModal({ close, base }) {
   const [token, setToken] = useState(null), [msg, setMsg] = useState('');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { api('GET', (base === 'employees' ? '' : 'hr/') + 'employee-form/link').then(r => setToken(r.token)).catch(e => setMsg(e.message)); }, []);
   const link = token ? `${window.location.origin}/employee-form/${token}` : '';
   const copy = () => navigator.clipboard.writeText(link).then(() => setMsg('Link copied')).catch(() => setMsg('Select the link and copy it'));

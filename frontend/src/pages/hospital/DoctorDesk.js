@@ -99,6 +99,7 @@ function Workspace({ onSaved }) {
     const lines = (await file.text()).split(/\r?\n/).map(l => l.split(',').map(x => x.trim())).filter(x => x[0] && x[0].toLowerCase() !== 'name').slice(0, 200);
     let n = 0;
     // CSV columns: Name, Strength, Type, Category, Dosage, Timing (Morning/Night), Days
+    // eslint-disable-next-line no-loop-func
     for (const [Name, Strength = '', Type = 'Tablet', Category = '', Dosage = '', Timing = '', Days = ''] of lines) await api('POST', 'hms/r/medmaster', { Name, Strength, Type, Category, Dosage, Timing, Days }).then(() => { n += 1; }).catch(() => {});
     ui.toast(`${n} medicines imported`); load();
   };
