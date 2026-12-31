@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { api } from '../../api';
-import PageHead from '../../components/PageHead';
+import { Hero, Panel, Row, Stat } from './DeskUI';
 import { useUI } from '../../components/UI';
-import './support.css';
 
 export default function SupportDesk({ name }) {
   const ui = useUI();
@@ -19,23 +18,27 @@ export default function SupportDesk({ name }) {
   }, [ui]);
   const now = att && att.today;
   const to = p => `/${slug}/${p}`;
-  const box = (title, link, rows, empty) => (
-    <section className="card">
-      <div className="sd-head"><b>{title}</b><Link to={to(link)}>View all</Link></div>
-      {rows.length ? rows : <p className="muted">{empty}</p>}
-    </section>
-  );
+  const ICONS = ['users', 'box', 'grid', 'check', 'bell'];
+  const none = text => <p className="muted">{text}</p>;
   return (
     <div className="sd">
-      <PageHead title={`Welcome, ${name}`} desc="Staff dashboard (support and operations)" />
-      <div className="sd-cards">
-        {d.cards.map(([l, n, k]) => <Link key={l} to={to(`hms/${k}`)} className="card"><span>{l}</span><b>{n}</b></Link>)}
+      <Hero title={`Welcome, ${name}`} sub="Staff dashboard: patient support and ward work" />
+      <div className="sd-stats">
+        {d.cards.map(([l, n, k], i) => <Stat key={l} i={i} icon={ICONS[i]} label={l} value={n} to={to(`hms/${k}`)} />)}
       </div>
       <div className="sd-grid">
-        {box('My tasks', 'tasks', tasks.map(t => <p key={t.id}><span>{t.title}</span><em>{t.status}</em></p>), 'No pending tasks')}
-        {box('Assigned patients', 'hms/support', d.patients.map(p => <p key={p.id}><span>{p.patient} · {p.room} · {p.type}</span><em>{p.status}</em></p>), 'No patients assigned')}
-        {box('Service requests', 'hms/service', d.requests.map(r => <p key={r.id}><span>{r.title} · {r.room}</span><em className={`sd-${r.priority}`}>{r.priority}</em></p>), 'No open requests')}
-        {box('My attendance', 'attendance', [<p key="a"><span>Today</span><em>{now && now.check_in ? 'Present' : 'Not marked'}</em></p>], '')}
+        <Panel title="My tasks" to={to('tasks')}>
+          {tasks.length ? tasks.map(t => <Row key={t.id} main={t.title} tag={t.status} />) : none('No pending tasks')}
+        </Panel>
+        <Panel title="Assigned patients" to={to('hms/support')}>
+          {d.patients.length ? d.patients.map(p => <Row key={p.id} main={p.patient} sub={`${p.room} · ${p.type}`} tag={p.status} />) : none('No patients assigned')}
+        </Panel>
+        <Panel title="Service requests" to={to('hms/service')}>
+          {d.requests.length ? d.requests.map(r => <Row key={r.id} main={r.title} sub={r.room} tag={r.priority} tone={r.priority} />) : none('No open requests')}
+        </Panel>
+        <Panel title="My attendance" to={to('attendance')}>
+          <Row main="Today" tag={now && now.check_in ? 'Present' : 'Not marked'} tone={now && now.check_in ? 'Low' : 'Medium'} />
+        </Panel>
       </div>
     </div>
   );

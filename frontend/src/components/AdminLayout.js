@@ -27,7 +27,7 @@ const hospitalNav = crm => [
   ['Departments', [H('hms/medicines', 'Pharmacy', 'box'), H('hms/lab', 'Laboratory', 'tasks'), H('hms/radiology', 'Radiology / imaging', 'grid'), H('hms/ot', 'Operation theatre', 'check'),
     H('hms/emergency', 'Emergency', 'bell'), H('hms/blood', 'Blood bank', 'box'), H('hms/ambulance', 'Ambulance', 'box'), H('hms/inventory', 'Inventory & stores', 'box')]],
   ['Accounts & admin', [H('hms/bills', 'Billing', 'rupee'), H('hms/accounts', 'Income & expenses', 'wallet'), H('hms/insurance', 'Insurance / TPA', 'shield'),
-    H('employee-logins', 'Users & doctor logins', 'key'), H('attendance', 'Attendance', 'calendar'), H('hms', 'Reports, audit, backup & permissions', 'chart'), H('settings', 'Admin login', 'shield')]],
+    H('employee-logins', 'Users & doctor logins', 'key'), H('attendance', 'Attendance', 'calendar'), H('hms/control', 'Reports & settings', 'chart'), H('settings', 'Admin login', 'shield')]],
   ...makeNav(crm).map(([t, items]) => [t === 'Menu' ? 'CRM' : t, items.filter(i => !['/admin/dashboard', '/admin/hms', '/admin/employee-logins', '/admin/settings'].includes(i[0]))]).filter(g => g[1].length),
 ];
 

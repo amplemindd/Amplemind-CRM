@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import PageHead from '../../components/PageHead';
 import { useAuth } from '../../components/AuthContext';
 import { useUI } from '../../components/UI';
-import { csvDownload } from '../../utils';
+import Worklist from './Worklist';
+import './workspace.css';
 import printSlip from './printSlip';
 import { Dashboard, NewPrescription, Profile } from './DoctorDesk';
 import Extras, { Files, pickFile } from './HmsExtras';
@@ -13,168 +14,472 @@ import AdminDesk from './AdminDesk';
 import './hms.css';
 
 const today = () => new Date().toLocaleDateString('en-CA');
-const low = r => r['Reorder level'] && Number(r.Quantity) <= Number(r['Reorder level']);
-const expired = r => r.Expiry && r.Expiry <= today();
-
 function DeskReport() {
   const ui = useUI();
   const [day, setDay] = useState(today());
   const [list, setList] = useState([]);
-  useEffect(() => { api('GET', `hms/desk-report?day=${day}`).then(setList).catch(e => ui.toast(e.message, 'err')); }, [day, ui]);
+  useEffect(() => {
+    api('GET', `hms/desk-report?day=${day}`)
+      .then(setList)
+      .catch((e) => ui.toast(e.message, 'err'));
+  }, [day, ui]);
   return (
     <>
       <PageHead title="Reports" desc="Records added on the selected day" />
       <div className="card">
-        <input type="date" aria-label="Report date" value={day} onChange={e => setDay(e.target.value)} />
-        {list.map(([l, v]) => <p key={l}>{l}: <b>{v}</b></p>)}
+        <input type="date" aria-label="Report date" value={day} onChange={(e) => setDay(e.target.value)} />
+        {list.map(([l, v]) => (
+          <p key={l}>
+            {l}: <b>{v}</b>
+          </p>
+        ))}
       </div>
     </>
   );
 }
 
 export default function Hms() {
+  const { mod } = useParams();
+  const [params] = useSearchParams();
+  if (mod === 'admin') return <AdminDesk />;
+  return <ModulePage key={JSON.stringify([mod, params.get('m')])} />;
+}
+
+function ModulePage() {
   const ui = useUI();
   const { crm, user } = useAuth();
   const desk = user && user.role === 'employee' && user.department === 'Reception & Billing';
   const { mod } = useParams();
-  const [st, setSt] = useState('');
-  const [day, setDay] = useState('');
+  const [loading, busy] = useState(true);
+  const [error, setError] = useState('');
+  const [saving, lock] = useState(false);
   const [params, setParams] = useSearchParams();
   const [mods, setMods] = useState([]);
   const [rows, setRows] = useState([]);
   const [patients, setPatients] = useState([]);
   const [form, setForm] = useState(null);
   const [line, setLine] = useState(null);
-  const [q, setQ] = useState('');
+
   const [files, setFiles] = useState(null);
   const [sign, setSign] = useState('');
   const want = { register: 'patients', history: 'patients', discharge: 'admissions' }[mod] || mod || params.get('m');
-  const m = mods.find(x => x.key === want) || (mod ? undefined : mods[0]);
+  const admin = user.role === 'admin';
+  const center = admin && (mod === 'control' || !want);
+  const m = center ? null : mods.find((x) => x.key === want) || (want ? undefined : mods[0]);
   const key = m && m.key;
-  const fail = useCallback(e => ui.toast(e.message, 'err'), [ui]);
+  const fail = useCallback((e) => ui.toast(e.message, 'err'), [ui]);
   const load = useCallback(() => {
-    api('GET', 'hms/modules').then(setMods).catch(fail);
+    setError('');
+    api('GET', 'hms/modules')
+      .then(setMods)
+      .catch((e) => setError(e.message));
+    if (center || !key) return;
     api('GET', 'hms/patients').then(setPatients).catch(fail);
-    api('GET', 'hms/settings').then(s => setSign(s.signature)).catch(() => {});
-    if (key) api('GET', `hms/r/${key}`).then(setRows).catch(fail);
-  }, [key, fail]);
-  useEffect(() => { setRows([]); setForm(null); setFiles(null); setQ(''); setSt(''); setDay(''); load(); }, [load, mod]);
+    api('GET', 'hms/settings')
+      .then((s) => setSign(s.signature))
+      .catch(() => {});
+    if (key) {
+      busy(true);
+      api('GET', `hms/r/${key}`)
+        .then(setRows)
+        .catch((e) => setError(e.message))
+        .finally(() => busy(false));
+    }
+  }, [key, fail, center]);
+  useEffect(() => {
+    setRows([]);
+    setForm(null);
+    setFiles(null);
+    load();
+  }, [load, mod]);
   // "Patient Registration" menu: form seedha khula mile
-  useEffect(() => { if (mod === 'register' && key) setForm({ patient: '' }); }, [mod, key]);
+  useEffect(() => {
+    if (mod === 'register' && key) setForm({ patient: '' });
+  }, [mod, key]);
   // Department alert: har 20 sec me naya pending kaam aaya to message
   useEffect(() => {
-    const t = setInterval(() => !document.hidden && api('GET', 'hms/modules').then(next => setMods(old => {
-      next.forEach(n => { const o = old.find(x => x.key === n.key); if (o && n.pending > o.pending) ui.toast(`New in ${n.title}`); });
-      return next;
-    })).catch(() => {}), 20000);
+    const t = setInterval(
+      () =>
+        !document.hidden &&
+        api('GET', 'hms/modules')
+          .then((next) =>
+            setMods((old) => {
+              next.forEach((n) => {
+                const o = old.find((x) => x.key === n.key);
+                if (o && n.pending > o.pending) ui.toast(`New in ${n.title}`);
+              });
+              return next;
+            }),
+          )
+          .catch(() => {}),
+      20000,
+    );
     return () => clearInterval(t);
   }, [ui]);
-  const dispense = async r => {
+  const dispense = async (r) => {
     try {
       const meds = await api('GET', 'hms/r/medicines');
-      const name = x => `${x.Name} ${x.Batch || ''} (stock ${x.Quantity || 0}) #${x.id}`;
+      const name = (x) => `${x.Name} ${x.Batch || ''} (stock ${x.Quantity || 0}) #${x.id}`;
       if (!meds.length) return ui.toast('Add medicines in Medicine stock first', 'err');
-      const v = await ui.ask(`Dispense for ${r.patient}`, [{ name: 'm', label: 'Medicine', opts: meds.map(name), def: name(meds[0]) }, { name: 'qty', label: 'Quantity' }], 'Dispense');
+      const v = await ui.ask(
+        `Dispense for ${r.patient}`,
+        [
+          { name: 'm', label: 'Medicine', opts: meds.map(name), def: name(meds[0]) },
+          { name: 'qty', label: 'Quantity' },
+        ],
+        'Dispense',
+      );
       if (!v) return null;
       await api('POST', `hms/r/prescriptions/${r.id}/dispense`, { medicine: v.m.split('#').pop(), qty: v.qty });
       return load();
-    } catch (x) { return fail(x); }
+    } catch (x) {
+      return fail(x);
+    }
   };
-  const whatsapp = r => {
-    const p = patients.find(x => x.label === (r.patient || `${r.Name} (${r.UHID})`));
+  const whatsapp = (r) => {
+    const p = patients.find((x) => x.label === (r.patient || `${r.Name} (${r.UHID})`));
     const phone = String((p && p.phone) || '').replace(/\D/g, '');
     if (!phone) return ui.toast('No phone number for this patient', 'err');
     const msg = `Dear ${p.label.split(' (')[0]}, this is a message from ${crm.name || 'our hospital'} about your ${m.title.toLowerCase()}${r.Date ? ` dated ${r.Date}` : ''}${r['Follow-up date'] ? `. Follow-up: ${r['Follow-up date']}` : ''}.`;
-    return window.open(`https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    return window.open(
+      `https://wa.me/${phone.length === 10 ? '91' + phone : phone}?text=${encodeURIComponent(msg)}`,
+      '_blank',
+    );
   };
 
-  const submit = async e => {
+  const submit = async (e) => {
     e.preventDefault();
-    try { await api(form.id ? 'PUT' : 'POST', `hms/r/${key}${form.id ? '/' + form.id : ''}`, form); ui.toast('Saved'); setForm(null); load(); } catch (x) { fail(x); }
+    if (saving) return;
+    lock(true);
+    try {
+      await api(form.id ? 'PUT' : 'POST', `hms/r/${key}${form.id ? '/' + form.id : ''}`, form);
+      ui.toast('Saved');
+      setForm(null);
+      load();
+    } catch (x) {
+      fail(x);
+    } finally {
+      lock(false);
+    }
   };
-  const del = async r => {
+  const del = async (r) => {
     if (!(await ui.confirm('Delete this record? It will move to Recently deleted for 30 days.', 'Delete'))) return;
-    try { await api('DELETE', `hms/r/${key}/${r.id}`); load(); } catch (x) { fail(x); }
+    try {
+      await api('DELETE', `hms/r/${key}/${r.id}`);
+      load();
+    } catch (x) {
+      fail(x);
+    }
   };
-  const print = r => {
-    const p = patients.find(x => x.label === r.patient);
-    if (!printSlip({ mod: key, title: m.title, fields: m.fields, r, p, sign, crm })) ui.toast('Please allow pop-ups to print', 'err');
+  const print = (r) => {
+    const p = patients.find((x) => x.label === r.patient);
+    if (!printSlip({ mod: key, title: m.title, fields: m.fields, r, p, sign, crm }))
+      ui.toast('Please allow pop-ups to print', 'err');
   };
 
-  if (mod === 'admin') return <AdminDesk />;
   if (mod === 'desk') return <SupportDesk name={user.name} />;
   if (mod === 'reports') return <DeskReport />;
   if (mod === 'home') return <Dashboard name={user.name} />;
   if (mod === 'rx') return <NewPrescription />;
   if (mod === 'signature') return <Profile />;
-  if (!m) return <PageHead title="Hospital modules" desc={mods.length ? 'You do not have access to this section.' : 'Loading…'} />;
-  const cols = m.fields.filter(f => f.type !== 'area').slice(0, 5);
-  const view = rows.filter(r => (!st || r.status === st) && (!day || r.Date === day) && JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
-  const title = k => (mods.find(x => x.key === k) || {}).title || k;
+  if (error)
+    return (
+      <div className="card" role="alert">
+        {error}{' '}
+        <button className="btn" onClick={load}>
+          Retry
+        </button>
+      </div>
+    );
+  const extras = (
+    <Extras
+      mods={mods}
+      onSign={(file) =>
+        pickFile(file)
+          .then((signature) => api('PUT', 'hms/settings', { signature }))
+          .then(() => {
+            ui.toast('Signature saved');
+            load();
+          })
+          .catch(fail)
+      }
+    />
+  );
+  if (center)
+    return (
+      <div className="hx hw">
+        <PageHead title="Reports & settings" desc="Hospital administration" />
+        {extras}
+        <details className="card">
+          <summary>All hospital modules</summary>
+          <div className="hw-tools">
+            {mods.map((x) => (
+              <Link key={x.key} className="btn" to={'/admin/hms/' + x.key}>
+                {x.title} · {x.count}
+              </Link>
+            ))}
+          </div>
+        </details>
+      </div>
+    );
+  if (!m)
+    return (
+      <PageHead title="Hospital modules" desc={mods.length ? 'You do not have access to this section.' : 'Loading…'} />
+    );
+  const top = () => window.scrollTo(0, 0);
+  const edit = (r) => {
+    setFiles(null);
+    setLine(null);
+    setForm(r);
+    top();
+  };
+  const timeline = async (r) => {
+    const who = r.patient || `${r.Name} (${r.UHID})`;
+    try {
+      const records = await api('GET', `hms/timeline?patient=${encodeURIComponent(who)}`);
+      setLine({ who, rows: records });
+      setFiles(null);
+      setForm(null);
+      top();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const add = () =>
+    edit({
+      patient: '',
+      status: m.status[0],
+      ...(m.fields.some((f) => f.label === 'Date') ? { Date: today() } : {}),
+      ...(key === 'admissions' ? { 'Admit date': today() } : {}),
+    });
+  const queue =
+    form && ['appointments', 'opdreg'].includes(key) && form.Date
+      ? rows.filter((r) => r.Date === form.Date && r.id !== form.id)
+      : null;
+  const nextToken = queue ? Math.max(0, ...queue.map((r) => Number(r.Token) || 0)) + 1 : 0;
+  const collision = queue?.some(
+    (r) =>
+      r.status !== 'Cancelled' &&
+      form.Time &&
+      form.Time === r.Time &&
+      form.Doctor &&
+      form.Doctor.trim().toLowerCase() === (r.Doctor || '').trim().toLowerCase(),
+  );
+  const title = (k) => (mods.find((x) => x.key === k) || {}).title || k;
 
   return (
-    <div className="hx">
-      <PageHead title={mod === 'register' ? 'Patient registration' : key === 'patients' ? 'Patient directory' : m.title} desc={desk ? 'Reception' : user.department === 'Doctors' ? 'Doctor' : 'Hospital modules'}>
-        <button type="button" className="btn" onClick={() => csvDownload(key, ['Patient', ...m.fields.map(f => f.label), 'Status'], view.map(r => [r.patient || '', ...m.fields.map(f => r[f.label]), r.status || '']))}>Export</button>{' '}
-        {!(key === 'beds' && user.department === 'Support Staff') && <button type="button" className="btn primary" onClick={() => setForm({ patient: '', status: m.status[0], ...(m.fields.some(f => f.label === 'Date') ? { Date: today() } : {}) })}>Add</button>}
+    <div className="hx hw">
+      <PageHead
+        title={
+          mod === 'history'
+            ? 'Patient medical history'
+            : mod === 'discharge'
+              ? 'Discharge summaries'
+              : mod === 'register'
+                ? 'Patient registration'
+                : key === 'patients'
+                  ? 'Patient directory'
+                  : m.title
+        }
+        desc={m.group + '  /  ' + (desk ? 'Reception' : user.department || 'Hospital admin')}
+      >
+        {admin && (
+          <Link className="btn" to="/admin/hms/admin">
+            ← Overview
+          </Link>
+        )}
       </PageHead>
-      {!mod && <nav className="hms-nav">
-        {[...new Set(mods.map(x => x.group))].map(g => (
-          <div key={g}><small>{g}</small>{mods.filter(x => x.group === g).map(x => (
-            <button type="button" key={x.key} className={x.key === key ? 'on' : ''} onClick={() => setParams({ m: x.key })}>{x.title} <b>{x.pending ? `${x.pending} new` : x.count}</b></button>))}</div>))}
-      </nav>}
-      <datalist id="hms-patients">{patients.map(p => <option key={p.label} value={p.label} />)}</datalist>
+      {!mod && !admin && (
+        <nav className="hms-nav">
+          {[...new Set(mods.map((x) => x.group))].map((g) => (
+            <div key={g}>
+              <small>{g}</small>
+              {mods
+                .filter((x) => x.group === g)
+                .map((x) => (
+                  <button
+                    type="button"
+                    key={x.key}
+                    className={x.key === key ? 'on' : ''}
+                    onClick={() => setParams({ m: x.key })}
+                  >
+                    {x.title} <b>{x.pending ? `${x.pending} new` : x.count}</b>
+                  </button>
+                ))}
+            </div>
+          ))}
+        </nav>
+      )}
+      <datalist id="hms-patients">
+        {patients.map((p) => (
+          <option key={p.label} value={p.label} />
+        ))}
+      </datalist>
       {form && (
         <form className="card hms-form" onSubmit={submit}>
-          {m.patient && <label>Patient<input list="hms-patients" required value={form.patient || ''} onChange={e => setForm({ ...form, patient: e.target.value })} placeholder="Search name or UHID" /></label>}
-          {m.fields.map(f => {
-            const p = { value: form[f.label] || '', onChange: e => setForm({ ...form, [f.label]: e.target.value }), disabled: f.ro };
+          <h3 className="wide">
+            {form.id ? 'Update' : 'New'} · {m.title} {form.id ? '#' + form.id : ''}
+          </h3>
+          {form.id && m.status.length > 0 && rows.find((r) => r.id === form.id)?.status !== form.status && (
+            <div className="wide hw-change">
+              Status on save ·{' '}
+              <b>
+                {rows.find((r) => r.id === form.id)?.status} → {form.status}
+              </b>
+            </div>
+          )}
+          {queue && !loading && (
+            <div className="wide hw-change">
+              {queue.length} other bookings on {form.Date} ·{' '}
+              <button type="button" className="btn sm" onClick={() => setForm({ ...form, Token: String(nextToken) })}>
+                Use suggested token {nextToken}
+              </button>
+              {collision && <p role="alert">This doctor already has a booking at this time.</p>}
+              {form.Token && queue.some((r) => Number(r.Token) === Number(form.Token)) && (
+                <p role="alert">This token is already in use for this date.</p>
+              )}
+            </div>
+          )}
+          {key === 'bills' && form.Amount && (
+            <div className="wide hw-change">
+              Balance due · ₹
+              {Math.max(
+                0,
+                Number(form.Amount) - (Number(form.Discount) || 0) - (Number(form.Paid) || 0),
+              ).toLocaleString('en-IN')}
+            </div>
+          )}
+          {['medicines', 'inventory'].includes(key) && form.id && (
+            <div className="wide hw-change">
+              Previous count · {rows.find((r) => r.id === form.id)?.Quantity || '—'} · Enter the new total in Quantity.
+            </div>
+          )}
+          {m.patient && (
+            <label>
+              Patient
+              <input
+                list="hms-patients"
+                required
+                value={form.patient || ''}
+                onChange={(e) => setForm({ ...form, patient: e.target.value })}
+                placeholder="Search name or UHID"
+              />
+            </label>
+          )}
+          {m.fields.map((f) => {
+            const p = {
+              value: form[f.label] ?? '',
+              step: f.type === 'number' ? 'any' : undefined,
+              onChange: (e) => setForm({ ...form, [f.label]: e.target.value }),
+              disabled: f.ro,
+            };
             return (
-              <label key={f.label} className={f.type === 'area' ? 'wide' : ''}>{f.label}
-                {f.type === 'area' ? <textarea rows="3" {...p} /> : f.type === 'select' ? <select {...p}><option value="">Select</option>{f.opts.map(o => <option key={o}>{o}</option>)}</select> : <input type={f.type} {...p} />}
-              </label>);
+              <label key={f.label} className={f.type === 'area' ? 'wide' : ''}>
+                {f.label}
+                {f.type === 'area' ? (
+                  <textarea rows="3" {...p} />
+                ) : f.type === 'select' ? (
+                  <select {...p}>
+                    <option value="">Select</option>
+                    {f.opts.map((o) => (
+                      <option key={o}>{o}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input type={f.type} {...p} />
+                )}
+              </label>
+            );
           })}
-          {m.status.length > 0 && <label>Status<select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })}>{m.status.map(s => <option key={s}>{s}</option>)}</select></label>}
-          {key === 'bills' && !form.id && <p className="wide muted">Leave Amount empty to add this patient’s unbilled charges automatically.</p>}
-          <div className="wide"><button type="submit" className="btn primary">Save</button> <button type="button" className="btn" onClick={() => setForm(null)}>Cancel</button></div>
-        </form>)}
+          {m.status.length > 0 && (
+            <label>
+              Status
+              <select
+                disabled={m.status.length === 1 && !!form.id}
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+              >
+                {form.status && !m.status.includes(form.status) && <option>{form.status}</option>}
+                {m.status.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {key === 'bills' && !form.id && (
+            <p className="wide muted">Leave Amount empty to add this patient’s unbilled charges automatically.</p>
+          )}
+          <div className="wide">
+            <button type="submit" disabled={saving} className="btn primary">
+              {saving ? 'Saving…' : 'Save'}
+            </button>{' '}
+            <button type="button" className="btn" onClick={() => setForm(null)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
       {files && <Files mod={key} row={files} onClose={() => setFiles(null)} />}
       {line && (
         <div className="card">
-          <b>Patient timeline: {line.who}</b> <button type="button" className="btn sm" onClick={() => setLine(null)}>Close</button>
-          {line.rows.map(r => <p key={r.id}><b>{title(r.module)}</b> {r.Date || r['Admit date'] || ''} {r.status || ''}<br /><span className="muted">{r.Diagnosis || r.Result || r['Test name'] || r['Medicines and dosage'] || r.Details || r.Particulars || r.BP || r.Surgery || r['Medical history'] || ''}</span></p>)}
-        </div>)}
-      <div className="card">
-        <div className="hms-nav"><div>
-          <input type="search" placeholder="Search" aria-label="Search" value={q} onChange={e => setQ(e.target.value)} />
-          {m.fields.some(f => f.label === 'Date') && <input type="date" aria-label="Filter by date" value={day} onChange={e => setDay(e.target.value)} />}
-          {m.status.length > 0 && ['', ...m.status].map(s => <button type="button" key={s} className={st === s ? 'on' : ''} onClick={() => setSt(s)}>{s || 'All'}</button>)}
-        </div></div>
-        <div className="hms-scroll">
-          <table>
-            <thead><tr>{key === 'patients' && <th>UHID</th>}{m.patient && <th>Patient</th>}{cols.map(f => <th key={f.label}>{f.label}</th>)}{m.status.length > 0 && <th>Status</th>}<th>Actions</th></tr></thead>
-            <tbody>
-              {view.map(r => (
-                <tr key={r.id} className={low(r) || expired(r) || r.Critical === 'Yes' ? 'hms-alert' : ''}>
-                  {key === 'patients' && <td>{r.UHID}</td>}{m.patient && <td><b>{r.patient}</b></td>}
-                  {cols.map(f => <td key={f.label}>{r[f.label]}</td>)}
-                  {m.status.length > 0 && <td><span className="pill">{r.status}</span></td>}
-                  <td className="hms-acts">
-                    {(m.patient || key === 'patients') && <button type="button" className="btn sm" onClick={() => { const who = r.patient || `${r.Name} (${r.UHID})`; api('GET', `hms/timeline?patient=${encodeURIComponent(who)}`).then(x => setLine({ who, rows: x })).catch(fail); }}>Timeline</button>}
-                    <button type="button" className="btn sm" onClick={() => { setForm(r); window.scrollTo(0, 0); }}>Edit</button>
-                    <button type="button" className="btn sm" onClick={() => print(r)}>Print</button>
-                    <button type="button" className="btn sm" onClick={() => setFiles(r)}>Files</button>
-                    {(m.patient || key === 'patients') && <button type="button" className="btn sm" onClick={() => whatsapp(r)}>WhatsApp</button>}
-                    {key === 'prescriptions' && !r.billed && <button type="button" className="btn sm tint" onClick={() => dispense(r)}>Dispense</button>}
-                    {!desk && (user.department !== 'Doctors' || r.demo || ['templates', 'medmaster', 'schedule'].includes(key)) && <button type="button" className="btn sm" onClick={() => del(r)}>Delete</button>}
-                  </td>
-                </tr>))}
-            </tbody>
-          </table>
+          <b>Patient timeline: {line.who}</b>{' '}
+          <button type="button" className="btn sm" onClick={() => setLine(null)}>
+            Close
+          </button>
+          {!line.rows.length && <p>No timeline entries for this patient.</p>}
+          {line.rows.map((r) => (
+            <p key={r.id}>
+              <b>{title(r.module)}</b> {r.Date || r['Admit date'] || ''} {r.status || ''}
+              <br />
+              <span className="muted">
+                {r.Diagnosis ||
+                  r.Result ||
+                  r['Test name'] ||
+                  r['Medicines and dosage'] ||
+                  r.Details ||
+                  r.Particulars ||
+                  r.BP ||
+                  r.Surgery ||
+                  r['Medical history'] ||
+                  ''}
+              </span>
+            </p>
+          ))}
         </div>
-        {!view.length && <p className="muted">No records yet.</p>}
+      )}
+      <div hidden={!!form || !!files || !!line}>
+        <Worklist
+          mode={mod}
+          m={m}
+          rows={rows}
+          loading={loading}
+          admin={admin}
+          today={today()}
+          user={user}
+          reload={load}
+          edit={edit}
+          timeline={timeline}
+          files={(r) => {
+            setFiles(r);
+            top();
+          }}
+          print={print}
+          whatsapp={whatsapp}
+          remove={desk ? null : del}
+          dispense={dispense}
+          add={
+            ['discharge', 'history'].includes(mod) || (key === 'beds' && user.department === 'Support Staff')
+              ? null
+              : add
+          }
+        />
       </div>
-      {!desk && user.department !== 'Doctors' && <Extras mods={mods} onSign={file => pickFile(file).then(signature => api('PUT', 'hms/settings', { signature })).then(() => { ui.toast('Signature saved'); load(); }).catch(fail)} />}
+      {!mod && !admin && !desk && user.department !== 'Doctors' && (
+        <details className="card">
+          <summary>Hospital settings</summary>
+          {extras}
+        </details>
+      )}
     </div>
   );
 }
