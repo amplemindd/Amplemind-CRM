@@ -249,7 +249,7 @@ router.get('/desk-report', wrap(async (req, res) => {
     ['Bills made', bills.length], ['Collected on these bills', `₹${sum('Paid')}`], ['Pending on these bills', `₹${sum('Amount') - sum('Discount') - sum('Paid')}`]]);
 }));
 router.get('/support-dashboard', wrap(async (req, res) => {
-  if (!isSupport(req.user) && !all(req.user)) throw wrap.err(403, 'Not allowed');
+  if (!isSupport(req.user) && req.user.department !== 'Nursing Staff' && !all(req.user)) throw wrap.err(403, 'Not allowed');
   const rows = await rowsOf(req, "module IN ('beds','support','housekeeping','service')", [], 1000000);
   const of = k => rows.filter(r => r.module === k);
   const mine = r => !norm(r['Assigned to']) || norm(r['Assigned to']) === norm(req.user.name);

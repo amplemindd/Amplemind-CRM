@@ -71,7 +71,10 @@ export default function EmployeeLayout() {
   const support = crm.industry === 'hospital' && dept === 'Support Staff';
   const supportNav = [['Support', link([['hms/desk', 'Dashboard', 'grid'], ['hms/support', 'Patient support', 'users'], ['hms/beds', 'Ward / bed status', 'box'], ['hms/housekeeping', 'Housekeeping', 'check'], ['hms/service', 'Service requests', 'bell']])],
     ...(navs._default || []).map(([t, items]) => [t, items.filter(i => i[0] !== base && i[0] !== `${base}/hms`)])];
-  if (support && (pathname === base || pathname === `${base}/`)) return <Navigate to={`${base}/hms/desk`} replace />;
+  // Nursing Staff: wahi dashboard aur ward ke kaam, saath me nursing ke clinical page
+  const nurse = crm.industry === 'hospital' && dept === 'Nursing Staff';
+  const nurseNav = [supportNav[0], ['Nursing', link([['hms/vitals', 'Vitals', 'bell'], ['hms/nursing', 'Nursing notes & medication', 'mail'], ['hms/handover', 'Shift handover', 'calendar'], ['hms', 'All hospital modules', 'box']])], ...supportNav.slice(1)];
+  if ((support || nurse) && (pathname === base || pathname === `${base}/`)) return <Navigate to={`${base}/hms/desk`} replace />;
 
-  return <Shell portal={dept || 'Employee'} root={base} nav={support ? supportNav : doc ? docNav : desk ? deskNav : navs[capOf(dept)] || navs._default} badges={badges} theme="employee"><Outlet /></Shell>;
+  return <Shell portal={dept || 'Employee'} root={base} nav={nurse ? nurseNav : support ? supportNav : doc ? docNav : desk ? deskNav : navs[capOf(dept)] || navs._default} badges={badges} theme="employee"><Outlet /></Shell>;
 }
