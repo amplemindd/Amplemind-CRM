@@ -7,3 +7,8 @@
 .sd-High { color: #c62828; }
 .sd-Medium { color: #b26a00; }
 .sd-Low { color: #0f8a4b; }
+.sd-bar { display: grid; grid-template-columns: 80px 1fr auto; gap: 8px; align-items: center; margin: 8px 0; }
+.sd-bar div { display: flex; height: 12px; }
+.sd-bar i { background: #0f8a4b; }
+.sd-bar i + i { background: #1e6fd9; }
+.sd-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }

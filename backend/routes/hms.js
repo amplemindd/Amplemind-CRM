@@ -263,6 +263,28 @@ router.get('/support-dashboard', wrap(async (req, res) => {
     requests: open.slice(0, 6).map(r => ({ id: r.id, title: r.Request, room: r['Room / area'], priority: r.Priority })),
   });
 }));
+router.get('/admin-dashboard', wrap(async (req, res) => {
+  adminOnly(req);
+  const rows = await rowsOf(req, '1=1', [], 1000000);
+  const of = k => rows.filter(r => r.module === k);
+  const num = v => Number(v) || 0;
+  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() - (6 - i) * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
+  const today = days[6];
+  const money = d => of('bills').filter(r => r.Date === d).reduce((s, r) => s + num(r.Paid) - num(r.Refund), 0);
+  const [emps] = await db.pool.query("SELECT department FROM employees WHERE COALESCE(status,'')<>'Inactive'");
+  const beds = of('beds'), used = beds.filter(b => b.status === 'Occupied').length, free = beds.filter(b => b.status === 'Available').length;
+  const [log] = await db.raw.query("SELECT who, action, module, DATE_FORMAT(at,'%d %b, %h:%i %p') AS at FROM hms_audit WHERE tenant_id=? ORDER BY id DESC LIMIT 6", [tid(req)]);
+  res.json({
+    cards: [['Total patients', of('patients').length, 'patients'], ['Today’s appointments', of('appointments').filter(r => r.Date === today).length, 'appointments'],
+      ['Total doctors', emps.filter(e => e.department === 'Doctors').length, ''], ['Total staff', emps.length, ''],
+      ['IPD patients', of('admissions').filter(r => r.status !== 'Discharged').length, 'admissions'], ['Available beds', free, 'beds'], ['Today’s revenue (₹)', money(today), 'bills']],
+    trend: days.map(d => [d.slice(5), of('opd').filter(r => r.Date === d).length, of('admissions').filter(r => r['Admit date'] === d).length]),
+    revenue: days.map(d => [d.slice(5), money(d)]),
+    departments: [['OPD', 'opd'], ['IPD', 'admissions'], ['Lab', 'lab'], ['Radiology', 'radiology'], ['Pharmacy', 'prescriptions']].map(([l, k]) => [l, of(k).length]),
+    beds: [beds.length, used, free],
+    activity: log.map(a => ({ ...a, title: (MODULES.find(m => m.key === a.module) || {}).title || a.module })),
+  });
+}));
 router.get('/audit', wrap(async (req, res) => {
   adminOnly(req);
   res.json((await db.raw.query("SELECT who, action, module, record_id, DATE_FORMAT(at,'%d %b %Y, %h:%i %p') at FROM hms_audit WHERE tenant_id=? ORDER BY id DESC LIMIT 300", [tid(req)]))[0]);

@@ -9,6 +9,7 @@ import printSlip from './printSlip';
 import { Dashboard, NewPrescription, Profile } from './DoctorDesk';
 import Extras, { Files, pickFile } from './HmsExtras';
 import SupportDesk from './SupportDesk';
+import AdminDesk from './AdminDesk';
 import './hms.css';
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -100,6 +101,7 @@ export default function Hms() {
     if (!printSlip({ mod: key, title: m.title, fields: m.fields, r, p, sign, crm })) ui.toast('Please allow pop-ups to print', 'err');
   };
 
+  if (mod === 'admin') return <AdminDesk />;
   if (mod === 'desk') return <SupportDesk name={user.name} />;
   if (mod === 'reports') return <DeskReport />;
   if (mod === 'home') return <Dashboard name={user.name} />;

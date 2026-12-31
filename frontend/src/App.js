@@ -114,6 +114,7 @@ export default function App() {
         <Route path="settings" element={<Settings />} />
         <Route path="recycle-bin" element={<RecycleBin />} />
         <Route path="hms" element={<Hms />} />
+        <Route path="hms/:mod" element={<Hms />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
 

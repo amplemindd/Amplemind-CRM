@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from './AuthContext';
 import Shell from './Shell';
@@ -18,6 +18,18 @@ const makeNav = (crm) => {
     ['Admin Login', [['/admin/settings', 'Admin login', 'shield']]],
   ];
 };
+
+// Hospital CRM ka admin menu: hospital ke kaam upar, baaki CRM pages neeche
+const H = (to, label, icon) => [`/admin/${to}`, label, icon];
+const hospitalNav = crm => [
+  ['Hospital', [H('hms/admin', 'Dashboard', 'grid'), H('hms/patients', 'Patient management', 'team'), H('hms/appointments', 'Appointments', 'calendar'), H('hms/opd', 'OPD management', 'user'),
+    H('hms/admissions', 'IPD (admission & ward)', 'box'), H('hms/beds', 'Ward & bed management', 'grid')]],
+  ['Departments', [H('hms/medicines', 'Pharmacy', 'box'), H('hms/lab', 'Laboratory', 'tasks'), H('hms/radiology', 'Radiology / imaging', 'grid'), H('hms/ot', 'Operation theatre', 'check'),
+    H('hms/emergency', 'Emergency', 'bell'), H('hms/blood', 'Blood bank', 'box'), H('hms/ambulance', 'Ambulance', 'box'), H('hms/inventory', 'Inventory & stores', 'box')]],
+  ['Accounts & admin', [H('hms/bills', 'Billing', 'rupee'), H('hms/accounts', 'Income & expenses', 'wallet'), H('hms/insurance', 'Insurance / TPA', 'shield'),
+    H('employee-logins', 'Users & doctor logins', 'key'), H('attendance', 'Attendance', 'calendar'), H('hms', 'Reports, audit, backup & permissions', 'chart'), H('settings', 'Admin login', 'shield')]],
+  ...makeNav(crm).map(([t, items]) => [t === 'Menu' ? 'CRM' : t, items.filter(i => !['/admin/dashboard', '/admin/hms', '/admin/employee-logins', '/admin/settings'].includes(i[0]))]).filter(g => g[1].length),
+];
 
 export default function AdminLayout() {
   const { crm } = useAuth();
@@ -44,5 +56,8 @@ export default function AdminLayout() {
     return () => { stop = true; clearInterval(t); };
   }, []);
 
-  return <Shell portal="Admin" root="/admin" nav={makeNav(crm)} badges={badges}><Outlet /></Shell>;
+  const hospital = crm.industry === 'hospital';
+  if (hospital && /^\/admin(\/dashboard)?\/?$/.test(pathname)) return <Navigate to="/admin/hms/admin" replace />;
+
+  return <Shell portal="Admin" root="/admin" nav={hospital ? hospitalNav(crm) : makeNav(crm)} badges={badges}><Outlet /></Shell>;
 }
