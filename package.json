@@ -4,7 +4,7 @@
   "private": true,
   "description": "Amplemind CRM - React frontend + Express/MySQL backend (single Node app)",
   "engines": {
-    "node": ">=18"
+    "node": "20.x"
   },
   "scripts": {
     "build": "npm --prefix frontend install --include=dev && CI=false DISABLE_ESLINT_PLUGIN=true GENERATE_SOURCEMAP=false npm --prefix frontend run build",
