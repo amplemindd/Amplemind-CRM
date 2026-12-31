@@ -30,7 +30,7 @@ const BY_INDUSTRY = {
   coaching: ['Coaching Administration|hr', 'Faculty', 'Admission Counsellor|sales', 'Study Material & Exams', 'Front Desk'],
 
   // ---------- Healthcare ----------
-  hospital: ['Hospital Administration|hr', 'Doctors', 'Nursing Staff', 'Reception & Billing|sales', 'Pharmacy', 'Laboratory'],
+  hospital: ['Hospital Administration|hr', 'Doctors', 'Nursing Staff', 'Reception & Billing|sales', 'Pharmacy', 'Laboratory', 'Support Staff'],
   clinic: ['Clinic Administration|hr', 'Doctors', 'Nursing Staff', 'Reception & Appointments|sales', 'Pharmacy'],
   diagnostic: ['Centre Administration|hr', 'Lab Technicians', 'Radiology & Imaging', 'Sample Collection', 'Reception & Reports|sales'],
   dental: ['Clinic Administration|hr', 'Dentists', 'Dental Assistants', 'Reception & Appointments|sales'],

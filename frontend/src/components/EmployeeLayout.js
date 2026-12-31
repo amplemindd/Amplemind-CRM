@@ -67,5 +67,11 @@ export default function EmployeeLayout() {
   if (doc && !new RegExp(`^${base}/(hms/[a-z]+|messages)/?$`).test(pathname)) return <Navigate to={`${base}/hms/home`} replace />;
   if (desk && !new RegExp(`^${base}/(hms/[a-z]+|leads|followups|messages)/?$`).test(pathname)) return <Navigate to={`${base}/hms/register`} replace />;
 
-  return <Shell portal={dept || 'Employee'} root={base} nav={doc ? docNav : desk ? deskNav : navs[capOf(dept)] || navs._default} badges={badges} theme="employee"><Outlet /></Shell>;
+  // Hospital Support Staff: apna dashboard + normal employee menu
+  const support = crm.industry === 'hospital' && dept === 'Support Staff';
+  const supportNav = [['Support', link([['hms/desk', 'Dashboard', 'grid'], ['hms/support', 'Patient support', 'users'], ['hms/beds', 'Ward / bed status', 'box'], ['hms/housekeeping', 'Housekeeping', 'check'], ['hms/service', 'Service requests', 'bell']])],
+    ...(navs._default || []).map(([t, items]) => [t, items.filter(i => i[0] !== base && i[0] !== `${base}/hms`)])];
+  if (support && (pathname === base || pathname === `${base}/`)) return <Navigate to={`${base}/hms/desk`} replace />;
+
+  return <Shell portal={dept || 'Employee'} root={base} nav={support ? supportNav : doc ? docNav : desk ? deskNav : navs[capOf(dept)] || navs._default} badges={badges} theme="employee"><Outlet /></Shell>;
 }

@@ -8,6 +8,7 @@ import { csvDownload } from '../../utils';
 import printSlip from './printSlip';
 import { Dashboard, NewPrescription, Profile } from './DoctorDesk';
 import Extras, { Files, pickFile } from './HmsExtras';
+import SupportDesk from './SupportDesk';
 import './hms.css';
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -99,6 +100,7 @@ export default function Hms() {
     if (!printSlip({ mod: key, title: m.title, fields: m.fields, r, p, sign, crm })) ui.toast('Please allow pop-ups to print', 'err');
   };
 
+  if (mod === 'desk') return <SupportDesk name={user.name} />;
   if (mod === 'reports') return <DeskReport />;
   if (mod === 'home') return <Dashboard name={user.name} />;
   if (mod === 'rx') return <NewPrescription />;
@@ -112,7 +114,7 @@ export default function Hms() {
     <div className="hx">
       <PageHead title={mod === 'register' ? 'Patient registration' : key === 'patients' ? 'Patient directory' : m.title} desc={desk ? 'Reception' : user.department === 'Doctors' ? 'Doctor' : 'Hospital modules'}>
         <button type="button" className="btn" onClick={() => csvDownload(key, ['Patient', ...m.fields.map(f => f.label), 'Status'], view.map(r => [r.patient || '', ...m.fields.map(f => r[f.label]), r.status || '']))}>Export</button>{' '}
-        <button type="button" className="btn primary" onClick={() => setForm({ patient: '', status: m.status[0], ...(m.fields.some(f => f.label === 'Date') ? { Date: today() } : {}) })}>Add</button>
+        {!(key === 'beds' && user.department === 'Support Staff') && <button type="button" className="btn primary" onClick={() => setForm({ patient: '', status: m.status[0], ...(m.fields.some(f => f.label === 'Date') ? { Date: today() } : {}) })}>Add</button>}
       </PageHead>
       {!mod && <nav className="hms-nav">
         {[...new Set(mods.map(x => x.group))].map(g => (
