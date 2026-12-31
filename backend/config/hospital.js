@@ -15,7 +15,7 @@ module.exports = [
   P('Clinical', 'prescriptions', 'Prescriptions', 'DPN', 'Date:d|Doctor|Chief complaint|Diagnosis|Clinical notes:a|Medicines and dosage:a|Advice:a|Follow-up date:d|Amount:n', 'Sent to pharmacy,Dispensed'),
   P('Clinical', 'admissions', 'IPD admission & discharge', 'RDN', 'Admit date:d|Doctor|Ward / room / bed|Reason:a|Discharge date:d|Discharge summary:a|Amount:n', 'Admitted,Discharge planned,Discharged'),
   P('Clinical', 'certificates', 'Medical certificates', 'D', 'Date:d|Doctor|Type=Fitness,Sick leave,Birth,Death,Other|Details:a'),
-  M('Doctor', 'medmaster', 'Medicine master', 'D', 'Name|Strength|Type=Tablet,Capsule,Syrup,Injection,Ointment,Drops'),
+  M('Doctor', 'medmaster', 'Medicine master', 'D', 'Name|Strength|Type=Tablet,Capsule,Syrup,Injection,Ointment,Drops|Category|Dosage|Timing|Days'),
   M('Doctor', 'templates', 'Templates & favourites', 'D', 'Name|Medicines:a|Instructions:a'),
   P('Doctor', 'plans', 'Treatment plans', 'D', 'Date:d|Plan:a|Goal', 'Active,Completed'),
   P('Doctor', 'notes', 'Clinical notes', 'D', 'Date:d|Notes:a'),
