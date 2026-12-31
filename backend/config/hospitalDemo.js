@@ -23,8 +23,8 @@ module.exports = doctor => {
     ['plans', b, 'Active', { Date: day(0), Plan: 'Diet, exercise, review monthly', Goal: 'HbA1c below 7' }],
     ['notes', c, null, { Date: day(0), Notes: 'Patient stable, continue monitoring' }],
     ['followups', b, 'Pending', { Date: day(0), Reason: 'Sugar review' }],
-    ['medmaster', null, null, { Name: 'Demo Paracetamol', Strength: '650 mg', Type: 'Tablet', Category: 'Fever', Dosage: '1 Tablet', Timing: 'Morning, Evening', Days: '5' }],
-    ['medmaster', null, null, { Name: 'Demo Pantoprazole', Strength: '40 mg', Type: 'Tablet', Category: 'Acidity', Dosage: '1 Tablet', Timing: 'Morning', Days: '5' }],
+    ['medmaster', null, null, { Name: 'Demo Paracetamol', Strength: '650 mg', Type: 'Tablet' }],
+    ['medmaster', null, null, { Name: 'Demo Pantoprazole', Strength: '40 mg', Type: 'Tablet' }],
     ['templates', null, null, { Name: 'Demo fever kit', Medicines: 'Demo Paracetamol 650 mg | 1 Tablet | Morning, Evening | 5 days\nDemo Pantoprazole 40 mg | 1 Tablet | Morning | 5 days', Instructions: 'Rest and fluids' }],
     ['schedule', null, 'Available', { Day: 'Monday', From: '10:00', To: '14:00' }],
   ];

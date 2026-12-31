@@ -92,14 +92,3 @@
 .dx-list small{grid-column:1;color:var(--muted);font-size:12px}.dx-list b{grid-area:1/2/3;align-self:center;color:#0f8a66;font-size:18px}
 .dx-time{display:flex;gap:12px;align-items:center}.dx-time i{font-style:normal;font-size:20px}.dx-time small{display:block;color:var(--muted)}
 @media(max-width:1200px){.dx-grid,.dx-three{grid-template-columns:minmax(0,1fr)}}
-/* Category wise medicine picker */
-.mp{display:flex;flex-direction:column;gap:10px;background:var(--gray-t);border-radius:12px;padding:12px}
-.mp-cats{display:flex;gap:6px;flex-wrap:wrap}
-.mp-cats button{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer}
-.mp-cats button.on{background:#0b5c46;border-color:#0b5c46;color:#fff}
-.mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-height:260px;overflow:auto}
-.mp-grid button{text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer}
-.mp-grid b{display:block;font-size:13px}.mp-grid small{font-size:11.5px;color:var(--muted)}
-.mp-grid button.on{border-color:#0f8a66;background:#dcf4e6;color:#0b4f3d}.mp-grid button.on small{color:#2f6b55}
-.mp-grid .mp-new{border-style:dashed;color:#0f8a66;font-weight:800;text-align:center}
-.mp-form{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.mp-form .hms-form{width:100%}
