@@ -86,14 +86,6 @@ const hospitalNav = (crm) => [
       H('settings', 'Admin login', 'shield'),
     ],
   ],
-  ...makeNav(crm)
-    .map(([t, items]) => [
-      t === 'Menu' ? 'CRM' : t,
-      items.filter(
-        (i) => !['/admin/dashboard', '/admin/hms', '/admin/employee-logins', '/admin/settings'].includes(i[0]),
-      ),
-    ])
-    .filter((g) => g[1].length),
 ];
 
 function HospitalBar({ nav }) {

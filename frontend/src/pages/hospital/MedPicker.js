@@ -8,10 +8,10 @@ const same = (a, b) => a.name === b.Name && a.strength === (b.Strength || '');
 // Saved medicine -> prescription ki line (dose, timing, days pehle se bhare)
 export const fromMaster = m => {
   const times = TIMES.filter(t => String(m.Timing || '').toLowerCase().includes(t.toLowerCase()));
-  return { name: m.Name, strength: m.Strength || '', dose: m.Dosage || '1 Tablet', times: times.length ? times : ['Morning'], days: m.Days || '5' };
+  return { name: m.Name, strength: m.Strength || '', dose: m.Dosage || '1 Tablet', times: times.length ? times : ['Morning'], days: m.Days || '5', food: m.Food || 'After food', note: m.Instructions || '' };
 };
 
-const EMPTY = { Name: '', Strength: '', Type: 'Tablet', Category: '', Dosage: '1 Tablet', times: ['Morning'], Days: '5' };
+const EMPTY = { Name: '', Strength: '', Type: 'Tablet', Category: '', Dosage: '1 Tablet', times: ['Morning'], Days: '5', Food: 'After food', Instructions: '' };
 
 export default function MedPicker({ master, meds, onChange, reload }) {
   const ui = useUI();
@@ -51,7 +51,8 @@ export default function MedPicker({ master, meds, onChange, reload }) {
       {add && (
         <div className="mp-form">
           <div className="hms-form">
-            {input('Category', 'Category (e.g. Fever)', 'mp-catlist')}{input('Name', 'Medicine name')}{input('Strength', 'Strength')}{input('Dosage', 'Dosage')}{input('Days', 'Days')}
+            {input('Category', 'Category (e.g. Fever)', 'mp-catlist')}{input('Name', 'Medicine name')}{input('Strength', 'Strength')}{input('Dosage', 'Dosage')}{input('Days', 'Days')}{input('Instructions', 'Instructions')}
+            <label>Food<select value={add.Food} onChange={e => setAdd({ ...add, Food: e.target.value })}><option>After food</option><option>Before food</option></select></label>
           </div>
           <datalist id="mp-catlist">{cats.map(c => <option key={c} value={c} />)}</datalist>
           <div className="dx-orders">{TIMES.map(t => <label className="dx-check" key={t}><input type="checkbox" checked={add.times.includes(t)} onChange={e => setAdd({ ...add, times: TIMES.filter(x => (x === t ? e.target.checked : add.times.includes(x))) })} />{t}</label>)}</div>

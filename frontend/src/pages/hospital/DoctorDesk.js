@@ -16,7 +16,7 @@ const TABS = [['opd', 'Consultation', 'id'], ['patients', 'Medical history', 'fi
 const summary = r => [r.Symptoms, r.Diagnosis, r['Medical history'], r.Allergies, r.BP && `BP ${r.BP}`, r.Pulse && `Pulse ${r.Pulse}`, r.Temperature && `Temp ${r.Temperature}`, r.SpO2 && `SpO2 ${r.SpO2}`, r['Test name'], r.Scan, r.Result, r.Report, r['Medicines and dosage']].filter(Boolean).join(' · ');
 const today = () => new Date().toLocaleDateString('en-CA');
 const blank = { name: '', strength: '', dose: '1 Tablet', times: ['Morning'], days: '5' };
-const lineOf = m => `${m.name} ${m.strength} | ${m.dose} | ${m.times.join(', ')} | ${m.days} days`;
+const lineOf = m => `${m.name} ${m.strength} | ${m.dose} | ${m.times.join(', ')} | ${m.days} days | ${m.food || 'After food'} | ${String(m.note || '').replace(/[|\n]/g, ' ')}`;
 
 export function Dashboard({ name }) {
   const ui = useUI();
@@ -113,8 +113,8 @@ function Workspace({ onSaved }) {
     const t = lists.templates.find(x => String(x.id) === id);
     if (!t) return;
     const rows = String(t.Medicines || '').split('\n').filter(Boolean).map(l => {
-      const [name, dose = '1 Tablet', times = 'Morning', days = '5'] = l.split('|').map(x => x.trim());
-      return { name, strength: '', dose, times: times.split(', '), days: days.replace(/\D/g, '') };
+      const [name, dose = '1 Tablet', times = 'Morning', days = '5', food = 'After food', note = ''] = l.split('|').map(x => x.trim());
+      return { name, strength: '', dose, times: times.split(', '), days: days.replace(/\D/g, ''), food, note };
     });
     setMeds([...filled, ...rows]);
     if (t.Instructions) setF(x => ({ ...x, advice: t.Instructions }));
@@ -174,7 +174,7 @@ function Workspace({ onSaved }) {
             <datalist id="rx-patients">{lists.patients.map(p => <option key={p.label} value={p.label} />)}</datalist>
             <datalist id="rx-meds">{lists.master.map(m => <option key={m.id} value={m.Name}>{m.Strength}</option>)}</datalist>
             <div className="hms-scroll"><table className="dx-meds">
-              <thead><tr><th>#</th><th>Medicine</th><th>Strength</th><th>Dosage</th>{TIMES.map(t => <th key={t}>{t}<small>{CLOCK[t]}</small></th>)}<th>Days</th><th /></tr></thead>
+              <thead><tr><th>#</th><th>Medicine</th><th>Strength</th><th>Dosage</th>{TIMES.map(t => <th key={t}>{t}<small>{CLOCK[t]}</small></th>)}<th>Days</th><th>Food</th><th>Instructions</th><th /></tr></thead>
               <tbody>{meds.map((m, i) => (
                 <tr key={i}><td>{i + 1}</td>
                   <td><input className="wide" list="rx-meds" aria-label="Medicine" value={m.name} onChange={e => { const hit = lists.master.find(x => x.Name === e.target.value); setMed(i, hit ? fromMaster(hit) : { name: e.target.value }); }} /></td>
@@ -182,6 +182,8 @@ function Workspace({ onSaved }) {
                   <td><input aria-label="Dosage" value={m.dose} onChange={e => setMed(i, { dose: e.target.value })} /></td>
                   {TIMES.map(t => <td key={t}><input type="checkbox" aria-label={t} checked={m.times.includes(t)} onChange={e => setMed(i, { times: TIMES.filter(x => (x === t ? e.target.checked : m.times.includes(x))) })} /></td>)}
                   <td><input type="number" min="1" aria-label="Days" value={m.days} onChange={e => setMed(i, { days: e.target.value })} /></td>
+                  <td><select aria-label="Before or after food" value={m.food || 'After food'} onChange={e => setMed(i, { food: e.target.value })}><option>After food</option><option>Before food</option></select></td>
+                  <td><input aria-label="Instructions" value={m.note || ''} onChange={e => setMed(i, { note: e.target.value })} /></td>
                   <td><button type="button" className="dx-x" aria-label="Remove medicine" onClick={() => setMeds(meds.filter((_, j) => j !== i))}>✕</button></td></tr>))}</tbody>
             </table></div>
             <button type="button" className="btn sm tint" onClick={() => setMeds([...meds, { ...blank }])}>+ Add medicine</button>
