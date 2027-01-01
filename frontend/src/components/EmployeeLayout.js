@@ -51,9 +51,9 @@ export default function EmployeeLayout() {
 
   // Hospital Reception: apna menu, dashboard nahi, aur menu ke bahar koi page nahi khulta
   const desk = crm.industry === 'hospital' && dept === 'Reception & Billing';
-  const deskNav = [['Reception', [['register', 'Patient registration', 'user'], ['leads', 'Enquiry / Leads (CRM)', 'users'], ['hms/appointments', 'Appointments', 'calendar'],
+  const deskNav = [['Reception', [['register', 'Patient registration', 'user'], ['hms/appointments', 'Appointments', 'calendar'],
     ['hms/opdreg', 'OPD registration', 'id'], ['hms/admissions', 'IPD admission', 'box'], ['hms/beds', 'Bed availability', 'grid'], ['hms/bills', 'Billing & payments', 'rupee'],
-    ['hms/patients', 'Patient directory', 'team'], ['followups', 'Follow-up & reminders', 'mail', 'followups'], ['hms/reports', 'Reports (Reception)', 'print'],
+    ['hms/patients', 'Patient directory', 'team'], ['hms/reports', 'Reports (Reception)', 'print'],
     ['messages', 'Notifications', 'bell', 'unread']].map(([to, ...rest]) => [`${base}/${to === 'register' ? 'hms/register' : to}`, ...rest])]];
   // Hospital Doctor ka menu
   const doc = crm.industry === 'hospital' && dept === 'Doctors';
@@ -64,8 +64,13 @@ export default function EmployeeLayout() {
     ['Clinical', link([['hms/lab', 'Lab test requests', 'tasks'], ['hms/radiology', 'Radiology / imaging', 'grid'], ['hms/plans', 'Treatment plan', 'check'], ['hms/nursing', 'Nursing instructions', 'users'],
       ['hms/vitals', 'Vitals & observations', 'bell'], ['hms/notes', 'Clinical notes', 'mail'], ['hms/followups', 'Follow-up management', 'calendar'], ['hms/discharge', 'Discharge summary', 'print'], ['hms/certificates', 'Medical certificates', 'id']])],
     ['Me', link([['hms/schedule', 'My schedule', 'calendar'], ['hms/reports', 'Reports & analytics', 'tasks'], ['hms/signature', 'Profile & signature', 'user'], ['messages', 'Notifications', 'bell', 'unread']])]];
-  if (doc && !new RegExp(`^${base}/(hms/[a-z]+|messages)/?$`).test(pathname)) return <Navigate to={`${base}/hms/home`} replace />;
-  if (desk && !new RegExp(`^${base}/(hms/[a-z]+|leads|followups|messages)/?$`).test(pathname)) return <Navigate to={`${base}/hms/register`} replace />;
+  // Sabhi ke liye: tasks, attendance, salary slip, profile, team chat
+  const common = ['Me', link([['tasks', 'My tasks', 'tasks'], ['attendance', 'My attendance', 'calendar'], ['salary', 'My salary slips', 'rupee'], ['profile', 'My profile', 'user'], ['chat', 'Team chat', 'chat', 'teamChat']])];
+  deskNav.push(common); docNav.push(common);
+  if (crm.industry === 'hospital' && dept === 'Hospital Administration' && navs._default && !navs._default[0][1].some(i => i[0] === `${base}/hms/reports`)) navs._default[0][1].push([`${base}/hms/reports`, 'Hospital reports', 'chart']);
+  if (crm.industry === 'hospital' && dept === 'Hospital Administration') Object.values(navs).forEach(g => g.forEach(group => { group[1] = group[1].filter(i => !/\/(salary-slips|offer-letters)$/.test(i[0])); }));
+  if (doc && !new RegExp(`^${base}/(hms/[a-z]+|messages|tasks|attendance|salary|profile|chat)/?$`).test(pathname)) return <Navigate to={`${base}/hms/home`} replace />;
+  if (desk && !new RegExp(`^${base}/(hms/[a-z]+|messages|tasks|attendance|salary|profile|chat)/?$`).test(pathname)) return <Navigate to={`${base}/hms/register`} replace />;
 
   // Hospital Support Staff: apna dashboard + normal employee menu
   const support = crm.industry === 'hospital' && dept === 'Support Staff';

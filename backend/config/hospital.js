@@ -32,7 +32,7 @@ module.exports = [
   M('Laboratory', 'tests', 'Test catalogue', 'L', 'Name|Category|Price:n|Normal range'),
   M('Pharmacy', 'medicines', 'Medicine stock', 'PD', 'Name|Generic name|Category|Batch|Expiry:d|Quantity:n|Reorder level:n|Price:n'),
   M('Pharmacy', 'purchases', 'Purchases & suppliers', 'P', 'Date:d|Supplier|Items:a|Invoice no|Amount:n', 'Ordered,Received,Returned'),
-  P('Billing', 'bills', 'Patient bills', 'R', 'Date:d|Particulars:a|Amount:n|Discount:n|Paid:n|Mode=Cash,UPI,Card,Insurance|Refund:n', 'Pending,Partly paid,Paid,Refunded'),
+  P('Billing', 'bills', 'Patient bills', 'R', 'Date:d|Particulars:a|Amount:n|Discount:n|Paid:n|Discount requested:n|Refund requested:n|Request reason|Mode=Cash,UPI,Card,Insurance|Refund:n', 'Pending,Partly paid,Paid,Refunded'),
   P('Billing', 'insurance', 'Insurance / TPA claims', 'R', 'Company|Policy no|Pre-auth no|Claim amount:n|Approved amount:n|Notes:a', 'Registered,Pre-authorised,Approved,Rejected,Settled'),
   // Support staff: patient ki sirf naam / room wali jaankari, koi medical detail nahi
   P('Support', 'support', 'Patient support', 'SN', 'Date:d|Type=Transfer,Wheelchair,Assistance,Mobility,Bed care|Room / bed|Assigned to', 'Pending,Done'),

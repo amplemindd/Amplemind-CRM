@@ -4,6 +4,12 @@ const db = require('../config/db');
 const wrap = require('../utils/wrap');
 const DOCS = ['aadhaar_photo', 'passbook_photo', 'address_proof', 'resume', 'offer_letter', 'degree', 'other_doc', 'signature'];
 const { requireHrSignature, hrSignatures } = require('../utils/hrSignature');
+// Hospital Administration: staff list aur attendance hi. Salary slip / offer letter / staff badalna ya delete sirf main admin
+router.use((req, res, next) => {
+  const hospital = (req.tenant || db.MAIN).industry === 'hospital';
+  if (hospital && (/^\/(salary_slips|offer_letters)/.test(req.path) || (req.path.startsWith('/employees') && (req.method !== 'GET' || /documents/.test(req.path))))) return res.status(403).send('Only the admin can do this');
+  next();
+});
 router.get('/employees/signatures', wrap(hrSignatures));
 router.get('/employees/:id/documents', wrap(async (req, res) => {
   const [[e]] = await db.pool.query(`SELECT ${DOCS.join(',')} FROM employees WHERE id=?`, [req.params.id]);

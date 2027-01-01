@@ -24,16 +24,11 @@ export function Dashboard({ name }) {
   const [d, setD] = useState({ cards: [], appts: [] });
   const load = () => api('GET', 'hms/doctor-dashboard').then(setD).catch(e => ui.toast(e.message, 'err'));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const demo = async method => {
-    if (method === 'DELETE' && !(await ui.confirm('Remove all demo records? Your own records stay. Demo records you edited are removed too.', 'Remove demo'))) return;
-    try { await api(method, 'hms/demo'); ui.toast(method === 'POST' ? 'Demo data added' : 'Demo data removed'); load(); } catch (e) { ui.toast(e.message, 'err'); }
-  };
   const ICONS = ['clock', 'users', 'box', 'tasks', 'file', 'bell'];
   return (
     <div className="hx">
       <section className="hx-hero">
         <div><small>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</small><h1>Welcome, {name} 👋</h1><p>Doctor dashboard</p></div>
-        <p className="hx-demo"><button type="button" onClick={() => demo('POST')}>Add demo data</button><button type="button" onClick={() => demo('DELETE')}>Remove demo data</button></p>
       </section>
       <div className="hx-stats">{d.cards.map(([l, n, to], k) => <Link className={`hx-stat c${k}`} key={l} to={`/${slug}/hms/${to}`}><i><Icon name={ICONS[k]} /></i><div><span>{l}</span><b>{n}</b></div></Link>)}</div>
       <Workspace onSaved={load} />

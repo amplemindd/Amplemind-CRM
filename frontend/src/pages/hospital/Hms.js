@@ -11,6 +11,7 @@ import { Dashboard, NewPrescription, Profile } from './DoctorDesk';
 import Extras, { Files, pickFile } from './HmsExtras';
 import SupportDesk from './SupportDesk';
 import AdminDesk from './AdminDesk';
+import Notices from './Notices';
 import './hms.css';
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -177,9 +178,9 @@ function ModulePage() {
       ui.toast('Please allow pop-ups to print', 'err');
   };
 
-  if (mod === 'desk') return <SupportDesk name={user.name} />;
+  if (mod === 'desk') return <><Notices /><SupportDesk name={user.name} /></>;
   if (mod === 'reports') return <DeskReport />;
-  if (mod === 'home') return <Dashboard name={user.name} />;
+  if (mod === 'home') return <><Notices /><Dashboard name={user.name} /></>;
   if (mod === 'rx') return <NewPrescription />;
   if (mod === 'signature') return <Profile />;
   if (error)
@@ -469,7 +470,7 @@ function ModulePage() {
           remove={desk ? null : del}
           dispense={dispense}
           add={
-            ['discharge', 'history'].includes(mod) || (key === 'beds' && user.department === 'Support Staff')
+            ['discharge', 'history'].includes(mod) || m.canAdd === false
               ? null
               : add
           }

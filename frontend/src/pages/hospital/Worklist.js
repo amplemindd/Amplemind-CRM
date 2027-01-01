@@ -542,9 +542,9 @@ export default function Worklist({
                     </div>
                     <div className="hw-actions">
                       {r.status && <span className={'hw-tag ' + (colors[r.status] || '')}>{r.status}</span>}
-                      <button className="btn sm" onClick={focus}>
+                      {(focus !== editRow || m.canEdit !== false) && <button className="btn sm" onClick={focus}>
                         {label}
-                      </button>
+                      </button>}
                       <button
                         aria-label="More actions"
                         aria-expanded={open === r.id}
@@ -557,7 +557,7 @@ export default function Worklist({
                   </div>
                   {open === r.id && (
                     <div className="hw-tools">
-                      {focus !== editRow && (
+                      {focus !== editRow && m.canEdit !== false && (
                         <button className="btn sm" onClick={editRow}>
                           Edit
                         </button>
@@ -580,16 +580,12 @@ export default function Worklist({
                           WhatsApp
                         </button>
                       )}
-                      {k === 'prescriptions' && !r.billed && r.status !== 'Dispensed' && (
+                      {k === 'prescriptions' && (admin || ['Pharmacy', 'Hospital Administration'].includes(user.department)) && !r.billed && r.status !== 'Dispensed' && (
                         <button className="btn sm" onClick={() => dispense(r)}>
                           Dispense
                         </button>
                       )}
-                      {remove &&
-                        !support &&
-                        (user.department !== 'Doctors' ||
-                          r.demo ||
-                          ['templates', 'medmaster', 'schedule'].includes(k)) && (
+                      {remove && m.canDelete && (
                           <button className="btn sm red" onClick={() => remove(r)}>
                             Delete
                           </button>
