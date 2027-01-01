@@ -1,4 +1,3 @@
-// Form builder: fields ki list check / saaf karna (admin save) aur client ke jawab check karna (public submit).
 // Ek field = { id, type, label, help, required, options[], map }
 const wrap = require('./wrap');
 
@@ -6,7 +5,6 @@ const TYPES = ['section', 'text', 'textarea', 'phone', 'email', 'number', 'date'
 const CHOICE = ['select', 'radio', 'checkbox'];
 const MAX_FIELDS = 40, MAX_FILES = 8, MAX_OPTIONS = 30;
 
-// "Save answer to" - lead ke kaunse column me jawab jayega
 const MAPS = {
   business: 'Business / company name', contact: 'Contact person name', phone: 'Phone number', whatsapp: 'WhatsApp number',
   email: 'Email', city: 'City', state: 'State', address: 'Address', designation: 'Designation', gst_no: 'GST number',
@@ -14,9 +12,8 @@ const MAPS = {
   budget: 'Budget', timeline: 'Timeline', best_time: 'Best time to call', referred_by: 'Referred by',
   stage: 'Stage', temperature: 'Temperature', lead_source: 'Lead source', value: 'Lead value', due: 'Amount due',
   followup_date: 'Next follow-up', renewal_date: 'Renewal date', notes: 'Notes',
-  ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['ex' + (i + 1), 'Extra field ' + (i + 1)])), // business ke hisaab se extra sawal
+  ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['ex' + (i + 1), 'Extra field ' + (i + 1)])),
 };
-// Kis type ke field ko kahan map kar sakte hain
 const OK_TYPES = {
   phone: ['phone', 'text'], whatsapp: ['phone', 'text'], email: ['email', 'text'],
   product: ['select', 'radio', 'checkbox', 'text', 'textarea'],
@@ -30,7 +27,6 @@ const mapAllowed = (map, type) => {
 
 const clean = (v, max) => String(v === undefined || v === null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max);
 
-// Admin ne jo fields bheje unhe check karke saaf list banao
 const sanitizeFields = raw => {
   if (!Array.isArray(raw) || !raw.length) throw wrap.err(400, 'Please add at least one question to the form');
   if (raw.length > MAX_FIELDS) throw wrap.err(400, `A form can have up to ${MAX_FIELDS} questions`);
@@ -44,7 +40,6 @@ const sanitizeFields = raw => {
     if (!id || ids.has(id)) id = 'q' + Date.now().toString(36) + i;
     ids.add(id);
     const o = { id, type, label, help: clean(f && f.help, 300), required: type !== 'section' && !!(f && f.required), options: [], map: '' };
-    // showWhen = { id, value }: ye sawal tabhi dikhta hai jab pehle wale sawal (id) me value chuni gayi ho (e.g. Product = Others)
     if (f && f.showWhen && typeof f.showWhen === 'object') {
       const src = built.find(x => x.id === clean(f.showWhen.id, 24).replace(/[^a-zA-Z0-9_-]/g, ''));
       const val = clean(f.showWhen.value, 120);
@@ -71,15 +66,12 @@ const sanitizeFields = raw => {
   return out;
 };
 
-// Fields JSON (DB se) ko array banao
 const parseFields = s => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
 
-// Client ke jawab check karo. fileCheck = file ko verify karne wala function (publicForm se aata hai)
 // Return: { lead: {column: value}, extra: [{q, a}], docs: [..] }
 const readAnswers = (fields, answers, fileCheck) => {
   const ans = answers && typeof answers === 'object' ? answers : {};
   const lead = {}, extra = [], docs = [];
-  // showWhen wale sawal tabhi maane jaate hain jab trigger wala jawab mila ho (hidden sawal ka jawab / required ignore)
   const shown = f => {
     if (!f.showWhen) return true;
     const p = ans[f.showWhen.id];

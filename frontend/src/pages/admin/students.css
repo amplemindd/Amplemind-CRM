@@ -41,7 +41,7 @@
 .stu-clist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.stu-clist li{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #e3e8f1;border-radius:12px;padding:9px 12px}.stu-clist span{font-weight:600;overflow-wrap:anywhere}
 
 /* ================= Students page (sx-): proper layout ================= */
-.sx{padding-bottom:96px} /* neeche chat button ke peeche kuch na chhupe */
+.sx{padding-bottom:96px} 
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .sx .btn .ico{width:16px;height:16px;margin-right:6px;vertical-align:-3px}.sx .btn.sm{padding:7px 12px;font-size:13.5px}.sx .btn.sm .ico{margin-right:5px}
 .sx .btn summary,.sx summary.btn{display:inline-flex;align-items:center}.sx summary.btn .ico{margin:0}
@@ -126,7 +126,7 @@
   .stu-toast{bottom:84px}
 }
 
-/* ===== Table fix: actions cell ab table-cell hai (flex hone se columns bigad rahe the) + profile photo ===== */
+
 .stu-who img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:#e4ecff}
 .sx-tw .stu-who>div{min-width:0}.sx-tw .stu-who small{display:block;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx-acts{display:flex;gap:6px;justify-content:flex-end;align-items:center;white-space:nowrap}
@@ -140,15 +140,15 @@
   .sx-acts>.btn,.sx-acts>.sx-pres{flex:1 1 auto;justify-content:center}.sx-acts>.stu-more{flex:none}
 }
 
-/* ===== Icons ke peeche ka background nahi (sirf rang wale icons) ===== */
+
 .sx-ti,.sx-ic,.sx-pend .sx-ic,.sx-empty>span,.sx-tile.green .sx-ti,.sx-tile.amber .sx-ti{background:none;width:auto;height:auto;border-radius:0}
 .sx-ti .ico{width:30px;height:30px}.sx-ic .ico{width:24px;height:24px}.sx-empty>span .ico{width:40px;height:40px}
 
-/* ===== Mobile student cards (700px aur chhote): ab screen se bahar nahi jaate, sab kuch card ke andar aata hai ===== */
+
 @media(max-width:700px){
   .sx,.sx-tw{min-width:0;max-width:100%}
   .stu-seg{display:flex;width:100%}.stu-seg button{flex:1;min-width:0;padding:9px 6px}.stu-seg button em{margin-left:5px;padding:1px 6px}
-  .sx-tw table{min-width:0!important} /* ui.css ka table{min-width:560px} mobile par table ko screen se chaudha kar deta tha */
+  .sx-tw table{min-width:0!important} 
   .sx-tw tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 14px;padding:14px}
   .sx-tw td{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;padding:0;margin:0;text-align:left;min-width:0}
   .sx-tw td::before{font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:#8592a8}
@@ -175,7 +175,7 @@
   .sx-tw tr{padding:12px;gap:10px}.sx-tile b{font-size:21px}.sx-digits b{width:36px;height:44px;font-size:24px}
 }
 
-/* tablet: table screen me fit ho, Actions bahar na jaye */
+
 @media(min-width:701px) and (max-width:1100px){
   .sx-tw table{table-layout:auto}
   .sx-tw th:nth-child(4),.sx-tw td[data-l="This month"]{display:none}
@@ -187,7 +187,7 @@
   .sx-tw th:nth-child(2),.sx-tw td[data-l="Course"]{display:none}
 }
 
-/* "More" button: dots hamesha dikhe; mobile par menu bottom-sheet */
+
 .sx-dots{fill:#3a475c;flex:none}.sx-mlbl{display:none}
 .stu-more summary{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:700px){

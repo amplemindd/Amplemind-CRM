@@ -1,9 +1,3 @@
-// Pipeline ke stages: har BUSINESS TYPE ke apne stages hote hain (School = Enquiry > Counselling > Campus Visit ...).
-// Har list me EXACT 6 naam, is order me:
-//   [0] naya lead / enquiry   [1] [2] [3] beech ke steps   [4] JEET (admission / booking / sale ...)   [5] HAAR (Lost)
-// Purane CRM me stages 'Lead, Contacted, Quotation, Negotiation, Customer, Lost' the. Purana data kharab na ho isliye
-// purana naam apne aap isi position ke naye naam me badal ke dikhta hai (Lead -> [0], Customer -> [4] ...).
-// Kisi business ke stages badalne ho to neeche us business ki line badlo (6 hi rakhna, aur pehle / aakhri ka matlab na badalna).
 const LEGACY = ['Lead', 'Contacted', 'Quotation', 'Negotiation', 'Customer', 'Lost'];
 
 const BY_INDUSTRY = {
@@ -81,7 +75,6 @@ const first = i => forIndustry(i)[0];
 const won = i => forIndustry(i)[4];
 const lost = i => forIndustry(i)[5];
 
-// Purana ya khali stage -> is business ka stage (naya naam ho to jaisa hai waisa)
 const normalize = (industry, stage) => {
   const list = forIndustry(industry);
   const s = String(stage == null ? '' : stage);
@@ -91,19 +84,16 @@ const normalize = (industry, stage) => {
   return k >= 0 ? list[k] : s;
 };
 
-// SQL ke tukde. Purane naam (Customer / Lost) bhi jod diye hain, taaki purana data bhi sahi gine
 const q = v => "'" + String(v).replace(/'/g, "''") + "'";
 const closedList = i => [...new Set([won(i), lost(i), 'Customer', 'Lost'])].map(q).join(',');
 const openSql = (i, col = 'stage') => `${col} NOT IN (${closedList(i)})`;
 const wonSql = (i, col = 'stage') => `${col} IN (${[...new Set([won(i), 'Customer'])].map(q).join(',')})`;
 
-// API ke jawab me customers ke stage naye naam me badal do (list ya ek record)
 const fixRows = (industry, body) => {
   const fix = r => (r && typeof r === 'object' && 'stage' in r ? { ...r, stage: normalize(industry, r.stage) } : r);
   return Array.isArray(body) ? body.map(fix) : fix(body);
 };
 
-// Naam + number ke hisaab se rows jod do (e.g. 'Lead' aur naya 'Enquiry' ek hi bar me aaye)
 const mergeByStage = (industry, rows, numKeys) => {
   const out = new Map();
   (rows || []).forEach(r => {

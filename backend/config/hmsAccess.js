@@ -1,4 +1,3 @@
-// Hospital ke har login ka access. Jo yahan nahi likha, wo band hai.
 const MODULES = require('./hospital');
 const L = s => s.split(' ').filter(Boolean);
 const money = keys => Object.fromEntries(L(keys).map(k => [k, ['Amount']]));
@@ -14,14 +13,13 @@ const POLICY = {
   Laboratory: { write: L('lab radiology tests'), hide: money('lab radiology') },
   'Support Staff': { write: L('support housekeeping service'), status: ['beds'], hide: { beds: ['Charge per day'] } },
 };
-// Doctor ko lab / radiology me status aur result sirf padhna hai
 const LOCKED = { Doctors: ['lab', 'radiology'] };
 
 function allowed(user, cfg = {}) {
   if (user.role === 'admin') return MODULES.map(m => ({ ...m, canAdd: true, canEdit: true, canDelete: true }));
   const d = user.department, p = POLICY[d];
   if (!p) return [];
-  const extra = cfg.access && cfg.access[d]; // admin permission ghata sakta hai, badha nahi sakta
+  const extra = cfg.access && cfg.access[d];
   return MODULES.flatMap(m => {
     const write = (p.write || []).includes(m.key), read = (p.read || []).includes(m.key), statusOnly = (p.status || []).includes(m.key);
     if (!(write || read || statusOnly) || (extra && d !== 'Hospital Administration' && !extra.includes(m.key))) return [];

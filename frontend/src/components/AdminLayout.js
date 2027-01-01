@@ -6,7 +6,6 @@ import { useAuth } from './AuthContext';
 import Shell from './Shell';
 import { payOf, termsOf } from '../industry';
 
-// Admin ka sidebar. Aur page chahiye to yahan ek line add karo (route App.js me pehle se hai).
 const makeNav = (crm) => {
   const t = crm.terms,
     g = crm.general,
@@ -47,7 +46,6 @@ const makeNav = (crm) => {
   ];
 };
 
-// Hospital CRM ka admin menu: hospital ke kaam upar, baaki CRM pages neeche
 const H = (to, label, icon) => [`/admin/${to}`, label, icon];
 const hospitalNav = (crm) => [
   [
@@ -182,7 +180,6 @@ export default function AdminLayout() {
       .catch(() => {});
   }, [pathname]);
 
-  // Har 10 sec me: naye messages, task complete alerts, payment reminders
   useEffect(() => {
     let stop = false;
     const tick = async () => {
@@ -198,7 +195,6 @@ export default function AdminLayout() {
           paymentReminders: s.paymentReminders,
           teamChat: c.unread,
         }));
-        // Toast + sound ab LiveProvider (Shell) dikhata hai, yahan sirf badges update hote hain
       } catch (e) {
         /* network issue, agli baar */
       }

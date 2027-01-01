@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { openDataUrl } from './FilePick';
 import './imgpicker.css';
 
-// Photo ko chhota (max 1400px JPEG) karke data URL banata hai taaki upload halka rahe
 const shrink = file => new Promise((ok, no) => {
   const r = new FileReader();
   r.onerror = () => no(new Error('Could not read the photo'));
@@ -22,7 +21,6 @@ const shrink = file => new Promise((ok, no) => {
 
 export const MAX_PICS = 6;
 
-// old = purani saved photos [{id,name,data}], fresh = nayi [{name,data}]
 export function ImgPicker({ old = [], setOld, fresh, setFresh, onError }) {
   const ref = useRef(null), cam = useRef(null), [busy, setBusy] = useState(false);
   const total = old.length + fresh.length;

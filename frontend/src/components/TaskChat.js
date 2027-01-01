@@ -1,7 +1,6 @@
 import { api } from '../api';
 import Chat from './Chat';
 
-// Ek task ki chat. who = 'admin' ya 'employee'
 export default function TaskChat({ taskId, who, height = 280 }) {
   const base = who === 'admin' ? 'messages' : 'my/messages';
   return (

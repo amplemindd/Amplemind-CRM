@@ -1,5 +1,3 @@
-// Chat ke attachment (photo / audio / document) ko check karta hai.
-// Frontend data-URL (base64) bhejta hai, wahi DB me messages.attach column me save hota hai (photos ki tarah).
 const wrap = require('./wrap');
 
 const RULES = {
@@ -8,7 +6,6 @@ const RULES = {
   file:  { re: /^data:[a-z0-9.+\/-]+(;[a-z0-9=.,+-]+)*;base64,/i, max: 5e6, label: 'Document' },
 };
 
-// req.body se { attach, attach_type, attach_name } nikalo (attachment nahi hai to sab null)
 module.exports = body => {
   const type = body.attach_type, data = body.attach;
   if (!type || !data) return { attach: null, attach_type: null, attach_name: null };

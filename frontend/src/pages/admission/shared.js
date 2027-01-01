@@ -26,7 +26,6 @@ export const TERMS = [
   ['Dispute Resolution', 'Any disputes will be resolved under the jurisdiction of Nagpur, Maharashtra, and Indian laws will apply.'],
 ];
 
-// Quotation wala header. Amplemind ke account me hamesha company ki ye hi details; baaki clients me unki Settings wali.
 const AMPLE = { name: 'Amplemind Technologies Pvt Ltd', tagline: 'Technologies.Pvt.Ltd', lines: ['contact@amplemindtechnologies.com', 'amplemindtechnologies.com'] };
 export function Head({ c }) {
   const own = /ample\s*mind/i.test(c.name);
@@ -39,7 +38,6 @@ export function Head({ c }) {
       <address><strong>{h.name}</strong>{h.lines.map(l => <div key={l}>{l}</div>)}</address>
     </header>);
 }
-// Documents upload (sab optional). values: { slot: dataUrl | '' }  existing: pehle se saved docs (admin edit me)
 export function DocFields({ slots = [], values, onChange, existing = [], onOpen }) {
   return (
     <section><h2>Documents</h2>

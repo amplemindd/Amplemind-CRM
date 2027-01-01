@@ -1,10 +1,8 @@
-// Sirf HR department ke routes: employees, team attendance, salary slips
 const router = require('express').Router();
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
 const DOCS = ['aadhaar_photo', 'passbook_photo', 'address_proof', 'resume', 'offer_letter', 'degree', 'other_doc', 'signature'];
 const { requireHrSignature, hrSignatures } = require('../utils/hrSignature');
-// Hospital Administration: staff list aur attendance hi. Salary slip / offer letter / staff badalna ya delete sirf main admin
 router.use((req, res, next) => {
   const hospital = (req.tenant || db.MAIN).industry === 'hospital';
   if (hospital && (/^\/(salary_slips|offer_letters)/.test(req.path) || (req.path.startsWith('/employees') && (req.method !== 'GET' || /documents/.test(req.path))))) return res.status(403).send('Only the admin can do this');

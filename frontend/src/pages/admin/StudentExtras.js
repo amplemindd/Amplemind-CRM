@@ -19,7 +19,6 @@ const Modal = ({ title, sub, close, children }) => {
     </div>, document.body);
 };
 
-// Student ki details badlo
 export function EditStudent({ s, courses, close, saved }) {
   const [f, setF] = useState({ name: s.name || '', phone: s.phone || '', course: s.course || '', email: s.email || '', address: s.address || '' });
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false);
@@ -47,7 +46,6 @@ export function EditStudent({ s, courses, close, saved }) {
 
 const blankSub = () => ({ subject: '', marks: '', max: '100' });
 
-// Student ke results: dekho, naya exam jodo, hatao
 export function StudentResults({ s, close }) {
   const [rows, setRows] = useState(null), [err, setErr] = useState('');
   const [exam, setExam] = useState(''), [date, setDate] = useState(''), [remarks, setRemarks] = useState(''), [subs, setSubs] = useState([blankSub()]), [busy, setBusy] = useState(false);

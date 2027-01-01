@@ -1,12 +1,9 @@
-// Platform (owner) panel ke liye record: registration kahan se hua aur kisne kab login kiya.
-// Ye sab background me chalta hai, isliye kuch fail bhi ho to login / registration par asar nahi padta.
 const db = require('../config/db');
 
-const cache = new Map(); // ip -> { at, geo }  (ek ip ka baar-baar lookup na ho)
+const cache = new Map();
 const isPrivate = ip => !ip || /^(::1|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|fc|fd|fe80)/i.test(ip);
 const cleanIp = ip => String(ip || '').replace(/^::ffff:/, '');
 
-// IP se approximate sheher / desh (free ip-api.com). Na mile to khali. Cloudflare ho to uska country header pehle liya jata hai.
 const geoOf = async (req, ip) => {
   const cf = req.headers['cf-ipcountry'];
   const hit = cache.get(ip);
@@ -17,14 +14,13 @@ const geoOf = async (req, ip) => {
       const r = await fetch(`http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,regionName,city`, { signal: AbortSignal.timeout(3000) });
       const j = await r.json();
       if (j && j.status === 'success') geo = { country: j.country || geo.country, region: j.regionName || '', city: j.city || '' };
-    } catch (e) { /* lookup na ho paya, koi baat nahi */ }
+    } catch (e) { }
   }
   cache.set(ip, { at: Date.now(), geo });
   if (cache.size > 2000) cache.clear();
   return geo;
 };
 
-// User-Agent se chhota naam: "Chrome · Android"
 const deviceOf = ua => {
   ua = String(ua || '');
   const os = /android/i.test(ua) ? 'Android' : /iphone|ipad|ios/i.test(ua) ? 'iPhone/iPad' : /windows/i.test(ua) ? 'Windows' : /mac os/i.test(ua) ? 'Mac' : /linux/i.test(ua) ? 'Linux' : '';
@@ -34,7 +30,6 @@ const deviceOf = ua => {
 
 const who = req => { const ip = cleanIp(req.ip || (req.headers['x-forwarded-for'] || '').split(',')[0]); return { ip, device: deviceOf(req.headers['user-agent']) }; };
 
-// Kisi ne login kiya (admin ya employee)
 exports.login = (req, tenant, role, row) => {
   if (!req || !tenant) return;
   const { ip, device } = who(req);
@@ -44,7 +39,6 @@ exports.login = (req, tenant, role, row) => {
     .catch(e => console.log('platform log skip:', e.message));
 };
 
-// Naya CRM register hua: kahan se (IP, sheher, device, kis page se aaya)
 exports.registered = (req, tenantId) => {
   if (!req || !tenantId) return;
   const { ip, device } = who(req);

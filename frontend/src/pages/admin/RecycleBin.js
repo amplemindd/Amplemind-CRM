@@ -5,7 +5,6 @@ import { useUI } from '../../components/UI';
 import { csvDownload } from '../../utils';
 import './recyclebin.css';
 
-// Table ka naam -> user ko dikhne wala naam
 const KINDS = {
   customers: 'Lead / customer', products: 'Product / course', quotations: 'Quotation', payments: 'Payment plan', payment_history: 'Receipt',
   employees: 'Employee', tasks: 'Task', campaigns: 'Campaign', salary_slips: 'Salary slip', offer_letters: 'Offer letter', announcements: 'Notice',
@@ -30,11 +29,10 @@ export default function RecycleBin() {
   const all = rows || [];
   const text = q.trim().toLowerCase();
   const view = all.filter(r => (!kind || r.kind === kind) && [r.label, r.deleted_by, ...(r.info || []).map(x => x[1])].join(' ').toLowerCase().includes(text)).sort(SORTS[sort][1]);
-  const chosen = view.filter(r => picked.includes(r.id)); // sirf wahi jo screen par dikh rahe hain
+  const chosen = view.filter(r => picked.includes(r.id));
   const soon = all.filter(r => r.days_left <= 5).length;
   const week = all.filter(r => r.days_left >= 23).length;
 
-  // Ek ya kai items par kaam. Results aakhir me, taaki unka student pehle wapas aa jaye
   const run = async (list, method, path, done) => {
     setBusy(true);
     let ok = 0; const notes = [];

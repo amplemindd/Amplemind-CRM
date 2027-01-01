@@ -9,7 +9,7 @@ export default function StudentFees() {
   return (
     <>
       <div className="stp-pagehead"><h1>Payments</h1><p>Your fees, instalments and receipts.</p></div>
-      {!d.plans.length ? <Empty icon="💳" title="No fee plan linked yet">Your fee details will appear here once the institute adds your fee plan. If you have already paid, please ask the institute to check that your phone number is the same in both places.</Empty> : <>
+      {!d.plans.length ? <Empty icon="wallet" title="No fee plan linked yet">Your fee details will appear here once the institute adds your fee plan. If you have already paid, please ask the institute to check that your phone number is the same in both places.</Empty> : <>
         <div className="stp-stats4 three stp-card">
           <div><b>{inr(d.total)}</b><span>Total fees</span></div>
           <div><b className="ok">{inr(d.paid)}</b><span>Paid</span></div>

@@ -7,7 +7,6 @@ import { useUI } from './UI';
 
 const slug = s => String(s || 'form').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'form';
 
-// QR code (poore QR ke peeche company ka halka logo) + Download button. logo = alag logo dena ho to (Settings ke preview me), nahi to company ka QR logo
 export function QrPanel({ url, title, logo, size = 220, compact = false }) {
   const ref = useRef(null);
   const [err, setErr] = useState('');
@@ -40,11 +39,10 @@ export function QrPanel({ url, title, logo, size = 220, compact = false }) {
   );
 }
 
-// Poori screen par QR dikhao: scan karte hi wahi form khulta hai
 export default function QrModal({ url, title, onClose }) {
   const ui = useUI();
   const [saved, setSaved] = useState(false);
-  const [noLogo, setNoLogo] = useState(false);        // is QR se logo hatao (sirf isi QR ke liye)
+  const [noLogo, setNoLogo] = useState(false);
   const hasLogo = !!brand().qrLogo;
   useEffect(() => {
     const k = e => e.key === 'Escape' && onClose();

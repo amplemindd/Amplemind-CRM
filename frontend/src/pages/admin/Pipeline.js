@@ -9,14 +9,13 @@ import PageHead from '../../components/PageHead';
 import StatCards from '../../components/StatCards';
 import { useUI } from '../../components/UI';
 
-// Har stage me deal ke jeetne ka andaaza (weighted value ke liye): position ke hisaab se (pehla 10%, ... jeet 100%, haar 0%)
 const PROB_BY_POS = [0.1, 0.25, 0.5, 0.75, 1, 0];
 
 export default function Pipeline() {
   const ui = useUI();
   const nav = useNavigate();
   const { crm } = useAuth();
-  const st = stageInfo(crm), STAGES = st.all; // is business ke stages
+  const st = stageInfo(crm), STAGES = st.all;
   const PROB = Object.fromEntries(STAGES.map((s, i) => [s, PROB_BY_POS[i] || 0]));
   const [rows, setRows] = useState(null);
   const [over, setOver] = useState('');

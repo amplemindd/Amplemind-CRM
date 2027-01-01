@@ -18,9 +18,9 @@ export default function LeadLinks() {
   const nav = useNavigate();
   const [rows, setRows] = useState(null);
   const [emps, setEmps] = useState([]);
-  const [edit, setEdit] = useState(null);   // null = list, {} = naya form, row = edit
-  const [fresh, setFresh] = useState(null); // abhi save hua form ka link
-  const [qr, setQr] = useState(null);       // QR code dikhane wala form { url, title }
+  const [edit, setEdit] = useState(null);
+  const [fresh, setFresh] = useState(null);
+  const [qr, setQr] = useState(null);
 
   const load = useCallback(() => api('GET', 'lead_forms').then(setRows).catch(e => { setRows([]); ui.toast(e.message, 'err'); }), [ui]);
   useEffect(() => { load(); api('GET', 'employees').then(l => setEmps(l.filter(e => e.status !== 'Inactive'))).catch(() => {}); }, [load]);

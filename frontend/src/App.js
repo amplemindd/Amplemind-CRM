@@ -51,27 +51,22 @@ import MyMessages from './pages/employee/MyMessages';
 import { useAuth } from './components/AuthContext';
 import { capOf } from './config';
 
-// Sirf us power (cap) wali department ko dikhao: 'hr' (staff manage), 'marketing' (campaigns). Baaki ko apne dashboard par bhejo.
 function OnlyCap({ cap, children }) {
   const { user } = useAuth();
   const { slug } = useParams();
   return user && capOf(user.department) === cap ? children : <Navigate to={'/' + slug} replace />;
 }
-// Sirf Mentor (Team leader) ko dikhao
 function OnlyMentor({ children }) {
   const { user } = useAuth();
   const { slug } = useParams();
   return user && user.is_mentor ? children : <Navigate to={'/' + slug} replace />;
 }
-// Employee panel ke andar galat page -> apna dashboard
 function ToHome() { const { slug } = useParams(); return <Navigate to={'/' + slug} replace />; }
-// Purane links (/login/hr, /admin/login, /employee) naye saaf links par
 function OldLogin() { const { slug } = useParams(); return <Navigate to={'/' + slug} replace />; }
 
 export default function App() {
   return (
     <Routes>
-      {/* Public: / par Login page, /register par Registration. Har role ka apna link: /admin aur har department ka link (/hr, /doctor, /teaching-staff ...) */}
       <Route path="/" element={<Welcome />} />
       <Route path="/register" element={<Navigate to="/" replace />} />
       <Route path="/login" element={<Welcome />} />
@@ -80,7 +75,6 @@ export default function App() {
       <Route path="/admission/:token" element={<AdmissionForm />} />
       <Route path="/employee-form/:token" element={<EmployeeForm />} />
       <Route path="/form/:token" element={<LeadForm />} />
-      {/* Owner console: sirf aapke liye, apna alag login. Kahin link nahi diya gaya. */}
       <Route path="/platform" element={<PlatformApp />} />
 
       {/* Admin panel */}

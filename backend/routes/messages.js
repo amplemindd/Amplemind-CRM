@@ -1,14 +1,11 @@
-// Admin ki chat: employee ke saath seedhi baat-cheet + task ki chat
 const router = require('express').Router();
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
 const chatAttach = require('../utils/chatAttach');
 const notify = require('../utils/notify');
 
-// List me attachment ka bhaari data nahi bhejte (sirf type). Photo / audio alag se /:id/file se aata hai
 const COLS = 'id, task_id, employee_id, sender, sender_name, body, read_admin, read_employee, attach_type, attach_name, created_at';
 
-// Har employee ka thread: aakhri message + kitne unread
 router.get('/threads', wrap(async (req, res) => {
   const [rows] = await db.pool.query(`SELECT e.id, e.name, e.role, e.department, e.status, e.photo,
       (SELECT body FROM messages m WHERE m.employee_id=e.id AND m.task_id IS NULL ORDER BY m.id DESC LIMIT 1) AS last_body,
@@ -20,7 +17,6 @@ router.get('/threads', wrap(async (req, res) => {
   res.json(rows);
 }));
 
-// Ek chat ke messages (task_id nahi to seedhi chat). Khulte hi admin ke liye "read" ho jate hain
 router.get('/', wrap(async (req, res) => {
   const { employee_id, task_id } = req.query;
   if (!employee_id && !task_id) throw wrap.err(400, 'Chat not found');
@@ -30,7 +26,6 @@ router.get('/', wrap(async (req, res) => {
   res.json((await db.pool.query(`SELECT ${COLS} FROM messages WHERE ${where} ORDER BY id`, [arg]))[0]);
 }));
 
-// Ek message ka attachment (photo / audio / document)
 router.get('/:id(\\d+)/file', wrap(async (req, res) => {
   const [[m]] = await db.pool.query('SELECT attach, attach_type, attach_name FROM messages WHERE id=? AND attach_type IS NOT NULL', [req.params.id]);
   if (!m) throw wrap.err(404, 'File not found');
@@ -50,13 +45,11 @@ router.post('/', wrap(async (req, res) => {
   }
   if (!employee_id) throw wrap.err(400, 'Choose an employee');
   const [x] = await db.pool.query('INSERT INTO messages SET ?', [{ task_id, employee_id, sender: 'admin', sender_name: req.user.name, body: body.slice(0, 2000), read_admin: 1, read_employee: 0, ...att }]);
-  // Employee ko notification + sound
   await notify({ to_role: 'employee', to_id: employee_id, kind: 'message',
     title: task_id ? `Admin wrote on task: ${taskTitle}` : `New message from ${req.user.name}`, body: notify.preview(body, att.attach_type), link: '/employee' });
   res.json({ id: x.insertId });
 }));
 
-// Navbar / sidebar ke liye: unread messages + naye alerts (har 10 sec me poll hota hai)
 router.get('/summary', wrap(async (req, res) => {
   const [[m]] = await db.pool.query("SELECT COUNT(*) n FROM messages WHERE sender='employee' AND read_admin=0");
   const [[t]] = await db.pool.query("SELECT COUNT(*) n FROM notifications WHERE is_read=0 AND kind='task_done'");

@@ -1,8 +1,4 @@
-/* =====================================================================
-   theme.css - Standard icon colours poore CRM me: sirf Grey, White, Black.
-   (index.css aur ui.css ke baad load hoti hai, isliye purane rang yahan override hote hain)
-   Light background par: grey / black icon.  Dark background (sidebar, primary button): white icon.
-   ===================================================================== */
+
 :root{--ico-grey:#5f6878;--ico-black:#1a1d24;--ico-bg:#eceff3}
 
 /* ---------- Login password eye button ---------- */
@@ -12,9 +8,9 @@
 .pw .btn:hover{color:var(--ico-black)}
 .pw .btn:active:not(:disabled){transform:none!important}
 .pw .btn .ico{width:19px;height:19px}
-input::-ms-reveal,input::-ms-clear{display:none} /* Edge ka apna eye hata do, dono eye na dikhein */
+input::-ms-reveal,input::-ms-clear{display:none} 
 
-/* ---------- Stat / attention icons: sab grey box + black icon ---------- */
+
 .sico,.sico.blue,.sico.green,.sico.amber,.sico.red,.sico.violet{background:var(--ico-bg);color:var(--ico-black)}
 .portal .pi{background:var(--ico-bg);color:var(--ico-black)}
 .auth-badge{background:var(--ico-bg);color:var(--ico-black)}
@@ -91,7 +87,7 @@ table.rt .acts .btn.icon.del{background:var(--ico-bg);color:var(--ico-grey)}
   .qcard{padding:14px 14px 16px;border-radius:16px;margin-bottom:12px}
   .qcard h3{font-size:15px;margin-bottom:10px}
 
-  /* chhote fields 2 columns me, bade fields poori chaudai me */
+  
   .qcard .fg{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
   .qcard .fg>.w,.qcard .fg>div:nth-child(2),.qcard .fg>div:nth-child(5){grid-column:1/-1}
   .qcard .fg label,.qcard .fg .chk{font-size:12.5px;margin-bottom:5px;color:#3a4252}
@@ -119,15 +115,11 @@ table.rt .acts .btn.icon.del{background:var(--ico-bg);color:var(--ico-grey)}
   .page{padding-bottom:110px}
 }
 
-/* WhatsApp button bhi neutral (grey/white/black) */
+
 .btn.wa,.btn.wa:hover{background:#fff;color:#1a1d24;border-color:var(--line)}
 .btn.wa:hover{background:var(--ico-bg)}
 
-/* =====================================================================
-   FIX: mobile par page screen se chauda ho jata tha (right side kat jati thi)
-   Wajah: grid column "1fr" andar ke lambe content (dropdown / date) ke hisaab se failta hai.
-   minmax(0,1fr) + min-width:0 se column kabhi screen se bada nahi hoga.
-   ===================================================================== */
+
 @media (max-width:1100px){
   .qgrid{grid-template-columns:minmax(0,1fr)}
 }

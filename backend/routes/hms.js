@@ -1,4 +1,3 @@
-// Sirf Hospital CRM: ek table me sabhi hospital modules ka data (har CRM ka tenant_id alag)
 const router = require('express').Router();
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
@@ -7,7 +6,7 @@ const MODULES = require('../config/hospital');
 
 const { allowed, DEPARTMENTS } = require('../config/hmsAccess');
 const all = u => u.role === 'admin' || u.department === 'Hospital Administration';
-const owner = u => u.role === 'admin'; // permission, backup, activity log, demo sirf main admin
+const owner = u => u.role === 'admin';
 const isDesk = u => u.role === 'employee' && u.department === 'Reception & Billing';
 const isDoc = u => u.role === 'employee' && u.department === 'Doctors';
 const isSupport = u => u.role === 'employee' && u.department === 'Support Staff';
@@ -19,7 +18,6 @@ const scope = (u, rows) => (!isDoc(u) ? rows : rows.filter(r => (r.module !== 'a
   const c = { ...r }; delete c.Result; delete c.Report; return c;
 }));
 const mine = (u, r) => !norm(r['Assigned to']) || norm(r['Assigned to']) === norm(u.name);
-// Har role ko sirf uske kaam ki rows aur fields milti hain
 const clean = (req, rows) => {
   const u = req.user, mods = allowed(u, req.cfg);
   let list = scope(u, rows);
@@ -76,7 +74,7 @@ router.get('/timeline', wrap(async (req, res) => {
 router.get('/r/:m', wrap(async (req, res) => {
   const key = moduleOf(req).key;
   let rows = await rowsOf(req, 'module=?', [key]);
-  if (isNurse(req.user) && key === 'patients') { // nurse ko sirf admitted patients
+  if (isNurse(req.user) && key === 'patients') {
     const ids = (await rowsOf(req, "module='admissions'", [])).filter(a => a.status !== 'Discharged').map(a => (String(a.patient).match(/UH\d+/) || [''])[0]);
     rows = rows.filter(p => ids.includes(p.UHID));
   }
@@ -85,7 +83,6 @@ router.get('/r/:m', wrap(async (req, res) => {
 
 const save = async (req, res) => {
   const m = moduleOf(req), b = req.body || {}, id = Number(req.params.id) || 0;
-  // Support staff bed add nahi kar sakta, sirf status badalta hai (baaki details jaisi hain waisi)
   if (m.readOnly) throw wrap.err(403, 'You can only view this section');
   if (m.statusOnly) {
     if (!id || !m.status.includes(b.status)) throw wrap.err(403, 'You can only change the bed status');
@@ -95,7 +92,7 @@ const save = async (req, res) => {
     return res.json({ ok: true });
   }
   const data = {};
-  const keep = [...(m.hidden || []), ...m.fields.filter(f => f.ro).map(f => f.label)]; // jo ye role badal nahi sakta
+  const keep = [...(m.hidden || []), ...m.fields.filter(f => f.ro).map(f => f.label)];
   m.fields.forEach(f => { data[f.label] = String(b[f.label] == null ? '' : b[f.label]).slice(0, 5000); });
   const patient = m.patient ? String(b.patient || '').trim().slice(0, 160) : null;
   if (m.patient && !patient) throw wrap.err(400, 'Please choose a patient');
@@ -118,7 +115,6 @@ const save = async (req, res) => {
     await audit(req, `edited (${status || 'saved'})`, m.key, id);
     return res.json({ ok: true });
   }
-  // Naya bill aur Amount khali: patient ke baaki (unbilled) charges apne aap jud jate hain
   let charges = [];
   if (m.key === 'bills' && !data.Amount) {
     charges = (await rowsOf(req, "patient=? AND billed_in IS NULL AND module<>'bills'", [patient]))
@@ -149,7 +145,6 @@ router.delete('/r/:m/:id(\\d+)', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Record dekhne ki permission ho tabhi uske documents
 const record = async req => {
   const m = moduleOf(req);
   const [[r]] = await db.raw.query('SELECT * FROM hms_records WHERE id=? AND tenant_id=? AND module=?', [Number(req.params.id), tid(req), m.key]);
@@ -169,7 +164,6 @@ router.post('/r/:m/:id(\\d+)/files', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Medicine dena: stock ghatta hai aur amount prescription me judta hai
 router.post('/r/:m/:id(\\d+)/dispense', wrap(async (req, res) => {
   if (!all(req.user) && req.user.department !== 'Pharmacy') throw wrap.err(403, 'Only the pharmacy can dispense medicines');
   const r = await record(req), qty = Math.floor(Number(req.body.qty));
@@ -207,7 +201,6 @@ router.get('/report', wrap(async (req, res) => {
     modules: MODULES.map(m => [m.title, rows.filter(r => r.module === m.key).length]).filter(x => x[1]),
   });
 }));
-// Demo data: har record par demo=true, taaki asli data ko chhue bina hataya ja sake
 const demoRows = async req => (await db.raw.query('SELECT id, data FROM hms_records WHERE tenant_id=?', [tid(req)]))[0].filter(r => JSON.parse(r.data).demo);
 const demoUser = adminOnly;
 router.post('/demo', wrap(async (req, res) => {
@@ -219,7 +212,7 @@ router.post('/demo', wrap(async (req, res) => {
     if (module === 'patients') {
       const uhid = 'UH' + String(x.insertId).padStart(6, '0');
       await db.raw.query('UPDATE hms_records SET data=? WHERE id=?', [JSON.stringify({ ...data, demo: true, UHID: uhid }), x.insertId]);
-      data.ref.name = `${data.Name} (${uhid})`; // baaki demo records isi patient se judte hain
+      data.ref.name = `${data.Name} (${uhid})`;
     }
   }
   await audit(req, 'added demo data', 'demo', 0);

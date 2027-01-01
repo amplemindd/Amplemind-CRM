@@ -1,4 +1,3 @@
-// Demo records: [module, patient, status, data]. Sab naam nakli hain.
 module.exports = doctor => {
   const day = n => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const [a, b, c] = [{}, {}, {}];

@@ -10,7 +10,6 @@ import { F, fmtDate, inr, today } from '../../utils';
 const STATUS = ['Draft', 'Sent', 'Accepted', 'Declined'];
 const thisMonth = () => today().slice(0, 7);
 
-// Email button: offer letter me jo email likha hai usi ko compose window khulti hai (phone me mail app, computer par Gmail)
 const emailOffer = (r, ui) => {
   const to = String(r.email || '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return ui.toast('No valid email is added in this offer letter. Click Edit and add the candidate email.', 'err');
@@ -24,7 +23,6 @@ const emailOffer = (r, ui) => {
   ui.toast('Email opened. Click Print > Save as PDF and attach the offer letter before sending.');
 };
 
-// base = 'offer_letters' (admin) ya 'hr/offer_letters' (HR login)
 const make = (hr = false, me = '', depts = []) => ({
   noun: 'offer letter', primary: 'candidate', secondary: r => r.designation, required: ['candidate', 'designation'],
   title: 'Offer letters', desc: 'Create offer letters for new joiners and print them as PDF.', addLabel: 'Create offer letter',

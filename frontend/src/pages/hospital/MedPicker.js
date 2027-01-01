@@ -5,7 +5,6 @@ import { useUI } from '../../components/UI';
 const TIMES = ['Morning', 'Afternoon', 'Evening', 'Night'];
 const same = (a, b) => a.name === b.Name && a.strength === (b.Strength || '');
 
-// Saved medicine -> prescription ki line (dose, timing, days pehle se bhare)
 export const fromMaster = m => {
   const times = TIMES.filter(t => String(m.Timing || '').toLowerCase().includes(t.toLowerCase()));
   return { name: m.Name, strength: m.Strength || '', dose: m.Dosage || '1 Tablet', times: times.length ? times : ['Morning'], days: m.Days || '5', food: m.Food || 'After food', note: m.Instructions || '' };
@@ -37,7 +36,6 @@ export default function MedPicker({ master, meds, onChange, reload }) {
   const input = (k, label, list) => <label>{label}<input list={list} value={add[k]} onChange={e => setAdd({ ...add, [k]: e.target.value })} /></label>;
 
   return (
-    // Yahan Enter dabane se poori prescription finalize nahi honi chahiye
     <div className="mp" onKeyDown={e => e.key === 'Enter' && e.target.tagName === 'INPUT' && e.preventDefault()}>
       <div className="dx-head"><h3>My medicines · tap to add</h3><input type="search" aria-label="Search medicine" placeholder="Search medicine" value={q} onChange={e => setQ(e.target.value)} /></div>
       <div className="mp-cats">{['', ...cats].map(c => <button type="button" key={c} className={!q && cat === c ? 'on' : ''} onClick={() => { setCat(c); setQ(''); }}>{c || 'All'} <small>{c ? master.filter(m => catOf(m) === c).length : master.length}</small></button>)}</div>

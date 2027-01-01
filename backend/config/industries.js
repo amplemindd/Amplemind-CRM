@@ -1,12 +1,6 @@
-// Registration par jo "kis business ke liye CRM" chunte hain uski list.
-// Har business ke liye: kisko "lead" bolenge (Student / Patient / Guest ...), "product" ko kya bolenge (Course / Treatment / Room ...),
-// form me kaunse sawal aayenge, aur Products page me pehle se kya-kya bhara hoga.
-// Naya business jodna ho to neeche ek line add karo (key unique rakho). Server restart ke baad registration me dikhega.
 //
 // ind(key, group, emoji, name, [lead, leads], [item, items], whoLabel, contactLabel|null, [seed items], [extra sawal])
 // Extra sawal: T = text, A = lambi text, N = number, D = date, S = dropdown, C = multi-select, F = file upload
-//   map = lead ke kis column me jawab jaye (budget, timeline, best_time, address, gst_no, business_type, designation, website, referred_by, value)
-//   map na do to jawab lead ke "Form answers" me question ke naam ke saath dikhta hai.
 const T = (label, map) => ({ type: 'text', label, map });
 const A = (label, map) => ({ type: 'textarea', label, map });
 const N = (label, map) => ({ type: 'number', label, map });
@@ -22,7 +16,6 @@ const list = [];
 const ind = (key, group, emoji, name, lead, item, who, contact, items, extras) =>
   list.push({ key, group, emoji, name, lead, item, who, contact, items, extras: extras || [] });
 
-// ---------- Default (purana "Business" CRM) ----------
 const GENERAL = { key: 'general', group: 'Business', emoji: '💼', name: 'General Business CRM', lead: ['Customer', 'Customers'], item: ['Product', 'Products'],
   who: 'Business name', contact: 'Full name', items: [], extras: [], general: true };
 
@@ -201,8 +194,6 @@ ind('ngo', 'Local Services', '🤝', 'NGO Management CRM', ['Donor / Volunteer',
 
 
 // =====================================================================================================================
-// Har business ke hisaab se: Quotation ka naam, Payments ke naam + plan, Item (Course / Treatment ...) ke extra fields,
-// aur Enquiry form ke sawal. Jo business yahan nahi likha, usse apne group ka default milta hai.
 // =====================================================================================================================
 const Q = (one, many) => [one, many || one + 's'];
 const GROUP_QUOTE = {
@@ -217,7 +208,6 @@ const QUOTE = {
   'hr-mgmt': Q('Service Quotation'), 'digital-marketing': Q('Marketing Proposal'), advertising: Q('Campaign Quotation'), software: Q('Project Quotation'),
 };
 
-// Payments: page ka naam, button, "kiske liye" ke naam aur payment plan ke options
 const PAY = {
   Education: { title: 'Fees & installments', history: 'Fee payment history', add: 'Add fee plan', noun: 'fee plan', client: 'Student', forWhat: 'Course', total: 'Total course fees ₹',
     plan: 'Fee plan', plans: ['Full payment (one time)', '2 installments', '3 installments', 'Monthly installments', 'Custom plan'],
@@ -255,8 +245,6 @@ const PAY_OVERRIDE = {
 const PAY_GENERAL = { title: 'Payments', history: 'Payment history', add: 'Add payment plan', noun: 'payment plan', client: 'Client', forWhat: 'For (e.g. Website)', total: 'Total ₹',
   plan: 'Payment plan', plans: ['Full payment', 'Advance + balance', 'Installments', 'Custom plan'], desc: 'Track customer payments and instalments. Auto reminders tell you when an instalment is due.' };
 
-// Item (Course / Treatment / Room ...) ke extra fields. Ye products table ke f1..f6 columns me jaate hain.
-// code = "SKU / code" ka naam, fees = price ka naam, status = status ka naam + options, noStock = stock ka box nahi dikhega
 const T_ = (label, hint) => ({ label, type: 'text', hint });
 const S_ = (label, options) => ({ label, type: 'select', options });
 const ITEM = {
@@ -301,16 +289,11 @@ const itemSpec = i => {
 const payInfo = i => (i.general ? PAY_GENERAL : { ...(PAY[i.group] || PAY['Local Services']), ...(PAY_OVERRIDE[i.key] || {}) });
 const quoteInfo = i => (i.general ? Q('Quotation') : QUOTE[i.key] || GROUP_QUOTE[i.group] || Q('Quotation'));
 
-// ---------- Enquiry form (link wala form + "Add" wala form dono yahi sawal use karte hain) ----------
-// Ek sawal: { id, type, label, help, required, options, map }.  map = lead ke kis column me jawab jaye.
-// Jin sawalo ka column nahi hai unhe ex1..ex12 (custom columns) me save karte hain, taaki Add form me bhi dikhe aur edit ho sake.
-// product ka sawal (map 'product') ke options Products / Courses page se aate hain.
 const sec = (id, label, help) => ({ id: 's_' + id, type: 'section', label, help: help || '', required: false, options: [], map: '' });
 const qn = (map, type, label, x = {}) => ({ id: 'f_' + map, type, label, help: '', required: false, options: [], map, ...x });
 const HOW = ['Google search', 'Instagram', 'Facebook', 'YouTube', 'WhatsApp', 'Friend / relative', 'Walk-in', 'Banner / poster', 'Newspaper / pamphlet', 'Other'];
 const years = () => { const y = new Date().getFullYear(); return Array.from({ length: 19 }, (_, n) => String(y + 3 - n)); };
 
-// IT Training Institute: aapka bataya hua Enquiry Form (12 sawal)
 const itSpec = () => [
   qn('business', 'text', 'Full name', { required: true, help: 'Example: Rahul Sharma' }),
   qn('phone', 'phone', 'Mobile number', { required: true, help: 'We will call or WhatsApp you on this number.' }),
@@ -353,22 +336,19 @@ const enquiryFields = i => {
 const ALL = [GENERAL, ...list];
 const byKey = Object.fromEntries(ALL.map(i => [i.key, i]));
 
-// Wo business jiski key mile; nahi mile to General (purana CRM)
 const get = key => byKey[key] || GENERAL;
 const exists = key => !!byKey[key];
 
-// Registration page ko bhejne wali list
 const publicList = () => list.map(i => ({ key: i.key, group: i.group, emoji: i.emoji, name: i.name, lead: i.lead[0], item: i.item[0] }));
 
-// Logged-in CRM ke liye: terms + form ke sawal (frontend inhe screens aur form me lagata hai)
 const crmInfo = key => {
   const i = get(key);
   return {
     industry: i.key, label: i.name, emoji: i.emoji, general: !!i.general,
     terms: { lead: i.lead[0], leads: i.lead[1], item: i.item[0], items: i.item[1], who: i.who, contact: i.contact, quote: quoteInfo(i)[0], quotes: quoteInfo(i)[1] },
-    pay: payInfo(i),            // Payments page ke naam + payment plan
-    itemSpec: itemSpec(i),      // Course / Treatment ... ke extra fields (null = purana Products page)
-    enquiry: enquiryFields(i),  // Enquiry form + Add form ke sawal (null = purana 7 sawal wala form)
+    pay: payInfo(i),
+    itemSpec: itemSpec(i),
+    enquiry: enquiryFields(i),
     form: {
       title: i.general ? 'Business enquiry form' : `${i.lead[0]} enquiry form`,
       intro: i.general ? 'Please share a few details about your business and what you need. Our team will contact you shortly.'
@@ -379,7 +359,6 @@ const crmInfo = key => {
   };
 };
 
-// Naye CRM me Products page ke liye pehle se bhare items
 const seedItems = key => get(key).items.map(name => ({ name, category: get(key).item[1], status: 'Active' }));
 
 module.exports = { GENERAL, get, exists, publicList, crmInfo, seedItems, count: list.length };

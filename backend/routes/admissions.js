@@ -1,4 +1,3 @@
-// Admission (registration) form: public link se student khud bharta hai, admin list / print dekhta hai.
 const express = require('express');
 const crypto = require('crypto');
 const db = require('../config/db');
@@ -8,14 +7,12 @@ const recycle = require('../utils/recycle');
 
 const FIELDS = ['fullName', 'phone', 'dob', 'birthPlace', 'email', 'nationality', 'gender', 'parentPhone', 'marital', 'aadhaar', 'country', 'startTime',
   'permanentAddress', 'address', 'college', 'grade', 'stream', 'university', 'course', 'batch', 'father', 'mother', 'fatherJob', 'motherJob'];
-// Student ke documents (har ek optional): photo ya PDF / Word, max 3 MB
 const SLOTS = { photo: 'Passport size photo', aadhaar: 'Aadhaar card', marksheet: 'Last qualification marksheet / degree', address: 'Address proof', other: 'Other document' };
 const MAX_FILE = 3 * 1024 * 1024;
 const MIME = {
   'application/pdf': [0x25, 0x50, 0x44, 0x46], 'image/jpeg': [0xff, 0xd8, 0xff], 'image/png': [0x89, 0x50, 0x4e, 0x47],
   'application/msword': [0xd0, 0xcf, 0x11, 0xe0], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': [0x50, 0x4b],
 };
-// Data URL asli file hai ya nahi (type + shuru ke bytes match hone chahiye)
 const checkFile = (slot, url) => {
   const m = /^data:([a-z0-9.+\/-]+);base64,([A-Za-z0-9+\/=]+)$/.exec(String(url || ''));
   if (!m || !MIME[m[1]]) throw wrap.err(400, `${SLOTS[slot]}: only photo (JPG / PNG), PDF or Word file is allowed`);
@@ -26,7 +23,6 @@ const checkFile = (slot, url) => {
   return { file_type: m[1], file_size: buf.length, data: m[0] };
 };
 const docsOf = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).filter(k => SLOTS[k]) : []);
-// Naye / badle hue documents rakho (khali string = hata do). Pehle sab check, phir save.
 const saveDocs = async (tid, admId, o) => {
   const keys = docsOf(o), ready = {};
   for (const k of keys) if (o[k]) ready[k] = checkFile(k, o[k]);
@@ -42,7 +38,6 @@ const setup = () => ready || (ready = (async () => {
   await db.raw.query('CREATE TABLE IF NOT EXISTS admission_docs (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL, admission_id INT NOT NULL, slot VARCHAR(30) NOT NULL, file_name VARCHAR(160) NULL, file_type VARCHAR(100) NULL, file_size INT NULL, data LONGTEXT NOT NULL, KEY(admission_id), KEY(tenant_id))');
 })().catch(e => { ready = null; throw e; }));
 
-// Header ke liye wahi logo / details jo Settings (quotation) me hain
 const companyOf = async t => {
   const [[c]] = await db.runAs(t, () => db.pool.query('SELECT * FROM company_profile ORDER BY id LIMIT 1'));
   const p = c || {}, out = { name: p.name || (t.id ? t.name : 'Amplemind') };
@@ -57,7 +52,7 @@ const byToken = async token => {
   if (!t) throw wrap.err(404, 'This link is not valid.');
   return t;
 };
-const hits = new Map(); // ek IP se ghante me max 30 submit (institute ka ek hi WiFi hota hai)
+const hits = new Map();
 open.get('/:token', wrap(async (req, res) => {
   const t = await byToken(req.params.token);
   const [p] = await db.runAs(t, () => db.pool.query(`SELECT name FROM products WHERE COALESCE(status,'Active') <> 'Inactive' ORDER BY id`));
@@ -74,11 +69,11 @@ open.post('/:token', wrap(async (req, res) => {
   if (!d.fullName || !d.course) throw wrap.err(400, 'Enter your name and course');
   if (!/^\+?[\d ]{10,15}$/.test(d.phone)) throw wrap.err(400, 'Enter a valid contact number');
   const files = docsOf(b.docs).filter(k => b.docs[k]);
-  files.forEach(k => checkFile(k, b.docs[k])); // galat file ho to admission save hi na ho
+  files.forEach(k => checkFile(k, b.docs[k]));
   const [x] = await db.raw.query('INSERT INTO admissions (tenant_id,data) VALUES (?,?)', [t.id, JSON.stringify(d)]);
   await saveDocs(t.id, x.insertId, b.docs);
-  wa.admissionThanks(t, { name: d.fullName, phone: d.phone, course: d.course }); // WhatsApp (ON ho tabhi)
-  wa.adminAlert(t, { name: d.fullName, phone: d.phone, about: 'Admission: ' + d.course }); // admin ko alert
+  wa.admissionThanks(t, { name: d.fullName, phone: d.phone, course: d.course });
+  wa.adminAlert(t, { name: d.fullName, phone: d.phone, about: 'Admission: ' + d.course });
   res.json({ ok: true });
 }));
 
@@ -94,7 +89,6 @@ admin.get('/', wrap(async (req, res) => {
   dr.forEach(x => { (docs[x.admission_id] = docs[x.admission_id] || []).push({ id: x.id, slot: x.slot, label: SLOTS[x.slot] || x.slot, size: x.file_size }); });
   res.json({ company: await companyOf(req.tenant), token: l.token, docSlots: Object.entries(SLOTS), courses: [...new Set(pr.map(x => x.name).filter(Boolean))], rows: rows.map(r => ({ ...JSON.parse(r.data), id: r.id, date: r.date, docs: docs[r.id] || [] })) });
 }));
-// Ek student ke saare documents (View screen par photo ke saath dikhane ke liye)
 admin.get('/:id/docs', wrap(async (req, res) => {
   await setup();
   const [rows] = await db.raw.query('SELECT id, slot, file_type, file_size, data FROM admission_docs WHERE admission_id=? AND tenant_id=? ORDER BY id', [Number(req.params.id), req.tenant.id || 0]);
@@ -107,7 +101,6 @@ admin.get('/doc/:id', wrap(async (req, res) => {
   if (!d) throw wrap.err(404, 'Document not found');
   res.json({ ...d, label: SLOTS[d.slot] || d.slot });
 }));
-// Admin edit: koi galti ho to record sudhaar sakte hain (date aur terms acceptance wahi rehte hain)
 admin.put('/:id', wrap(async (req, res) => {
   await setup();
   const b = req.body || {}, d = {};

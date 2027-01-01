@@ -8,14 +8,12 @@ import { useAuth } from '../../components/AuthContext';
 import { copyText, fmtDate } from '../../utils';
 
 const ALL = 'All';
-// Login link hamesha site ke root se banta hai (e.g. https://site.com/hr)
 const loginLink = slug => window.location.origin + '/' + slug;
 
-// Admin yahin se apne business ki departments (School = Teaching Staff ..., Hospital = Doctors ...) ke login banata hai
 export default function EmployeeLogins() {
   const ui = useUI();
   const { crm } = useAuth();
-  const DEPARTMENTS = crm.departments; // sirf isi business ki departments
+  const DEPARTMENTS = crm.departments;
   const [rows, setRows] = useState(null);
   const [dept, setDept] = useState(ALL);
   const load = useCallback(() => api('GET', 'employees').then(setRows).catch(e => { setRows([]); ui.toast(e.message, 'err'); }), [ui]);

@@ -2,7 +2,6 @@ const db = require('../config/db');
 const wrap = require('../utils/wrap');
 const calc = require('../utils/quoteCalc');
 
-// Quotation number auto: QT-0001. Items se total / GST server par dobara nikalte hain (galat total save na ho)
 module.exports = require('../utils/crud')('quotations', {
   readonly: ['subtotal', 'gst_amount', 'total', 'items'],
   beforeSave: async d => {

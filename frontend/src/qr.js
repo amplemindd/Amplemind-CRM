@@ -1,4 +1,3 @@
-// QR code banane ka apna code (koi library install nahi karni). Byte mode, error correction H (logo ke liye sabse mazboot).
 // makeQr(text) -> { size, modules[y][x] (true = kala) }     drawQr(canvas, text, { logo, caption }) -> PNG jaisa canvas
 // Based on the public-domain algorithm of QR Code (ISO/IEC 18004).
 
@@ -171,7 +170,6 @@ export const makeQr = (text, level = 'H') => {
   return { size, version: ver, level: ecl, modules: mod };
 };
 
-// ---------- Canvas par banana (logo beech me) ----------
 const loadImage = src => new Promise(resolve => {
   if (!src) return resolve(null);
   const img = new Image();
@@ -180,7 +178,6 @@ const loadImage = src => new Promise(resolve => {
   img.src = src;
 });
 
-// opts: { logo (data URL), px (QR ki chaudai), caption, sub, color, watermark (0.05 - 0.5, logo kitna dikhe; default 0.55, max 0.65 - isse zyada dark karne par scan fail hone lagta hai) }
 export const drawQr = async (canvas, text, opts = {}) => {
   const { logo, px = 900, caption = '', sub = '', color = '#0f1b33' } = opts;
   const qr = makeQr(text, 'H');
@@ -191,21 +188,18 @@ export const drawQr = async (canvas, text, opts = {}) => {
   const c = canvas.getContext('2d');
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
 
-  // 1) Logo poore QR ke peeche halka watermark (beech me dabba nahi). Dark squares uske upar aate hain, isliye scan pakka rehta hai.
   const img = await loadImage(logo);
-  const left = pad + quiet * cell, top = pad + quiet * cell, area = qr.size * cell; // sirf QR ka hissa (kinare ki khali jagah chhodkar)
+  const left = pad + quiet * cell, top = pad + quiet * cell, area = qr.size * cell;
   if (img) {
     const s = Math.min(area / img.width, area / img.height), w = img.width * s, h = img.height * s;
     c.save(); c.globalAlpha = Math.min(0.65, Math.max(0.05, opts.watermark || 0.55));
     c.drawImage(img, left + (area - w) / 2, top + (area - h) / 2, w, h);
     c.restore();
-    // teen kone ke finder squares saaf safed rakho (scanner inhi se QR pehchanta hai)
     c.fillStyle = '#ffffff';
     const f = 8 * cell;
     [[0, 0], [qr.size - 8, 0], [0, qr.size - 8]].forEach(([fx, fy]) => c.fillRect(left + fx * cell, top + fy * cell, f, f));
   }
 
-  // 2) QR ke dark squares sabse upar
   c.fillStyle = color;
   for (let y = 0; y < qr.size; y++) for (let x = 0; x < qr.size; x++) if (qr.modules[y][x]) c.fillRect(left + x * cell, top + y * cell, cell, cell);
   if (head) {

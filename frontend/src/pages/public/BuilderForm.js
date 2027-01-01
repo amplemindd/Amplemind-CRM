@@ -1,4 +1,3 @@
-// Form builder wala form: public link par client ko dikhta hai, aur admin ke builder me "Preview" me bhi yahi dikhta hai.
 import { useRef, useState } from 'react';
 import { LOGO } from '../../brand';
 import { API_BASE, COMPANY, EMAIL, WEBSITE } from '../../config';
@@ -14,7 +13,6 @@ const readAsDataUrl = file => new Promise((resolve, reject) => {
   r.onerror = () => reject(new Error('Could not read this file'));
   r.readAsDataURL(file);
 });
-// Photo chhoti ho kar JPG banti hai, PDF / Word jaisi hai waisi (max 3 MB)
 const toData = async file => {
   if (/^image\//.test(file.type)) return fileToDataUrl(file, 1600, 0.78);
   const ext = (file.name.split('.').pop() || '').toLowerCase();
@@ -26,7 +24,6 @@ const toData = async file => {
 
 const INPUT_TYPE = { text: 'text', phone: 'tel', email: 'email', number: 'text', date: 'date' };
 
-// company = { name, logo, phone, email, website } us CRM ki apni branding. Na ho to Amplemind ka logo / naam.
 export const Head = ({ company }) => {
   const own = !!(company && (company.name || company.logo));
   const name = own ? company.name || '' : COMPANY, logo = own ? company.logo : LOGO;
@@ -50,7 +47,6 @@ const IC = {
   globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20',
 };
 
-// Pura page: left me company ka brand panel, right me form (mobile par brand panel upar chhota ho jata hai)
 function Shell({ company, title, intro, children, top }) {
   const own = !!(company && (company.name || company.logo));
   const name = own ? company.name || '' : COMPANY, logo = own ? company.logo : LOGO;
@@ -90,17 +86,15 @@ export default function BuilderForm({ token, info, preview = false }) {
   const [busy, setBusy] = useState(false);
   const [sendErr, setSendErr] = useState('');
   const [done, setDone] = useState(false);
-  const [page, setPage] = useState('main'); // 'main' = poora form, 'others' = "Others" chunne par khula alag khali page
+  const [page, setPage] = useState('main');
   const [step, setStep] = useState(0);      // wizard: abhi kaun sa section (0, 1, 2 ...)
   const top = useRef();
 
-  // showWhen wale sawal tabhi dikhte hain jab trigger wala option chuna ho (e.g. Product = Others)
   const visible = f => {
     if (!f.showWhen) return true;
     const p = v[f.showWhen.id];
     return Array.isArray(p) ? p.includes(f.showWhen.value) : p === f.showWhen.value;
   };
-  // "Others" wale sawal alag page par dikhte hain, main form me nahi
   const isOther = f => !!(f.showWhen && f.showWhen.value === 'Others');
   const otherFields = info.fields.filter(isOther);
   const trigger = otherFields.length ? otherFields[0].showWhen.id : null;
@@ -174,7 +168,6 @@ export default function BuilderForm({ token, info, preview = false }) {
 
   const renderField = f => {
     const val = v[f.id];
-            // help me "Example: ..." ho to wo input ke andar halke example ki tarah dikhta hai
             const ex = /\s*Example:\s*(.+)$/i.exec(f.help || '');
             const ph = ex ? 'e.g. ' + ex[1].trim() : undefined;
             const hint = ex ? (f.help || '').slice(0, ex.index).trim() : f.help;
@@ -215,7 +208,6 @@ export default function BuilderForm({ token, info, preview = false }) {
               </div>);
   };
 
-  // Others page: sirf "Others" ke sawal, alag khali page par
   const othersPage = () => {
     const sec = otherFields.find(f => f.type === 'section');
     const asks = otherFields.filter(f => f.type !== 'section');
@@ -247,7 +239,6 @@ export default function BuilderForm({ token, info, preview = false }) {
   };
   if (page === 'others' && otherFields.length) return othersPage();
 
-  // Sawal sections me bante hain: har section ek alag card (1, 2, 3 ...)
   const groups = [];
   info.fields.forEach(f => {
     if (!visible(f) || isOther(f)) return;

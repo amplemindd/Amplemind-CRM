@@ -5,7 +5,6 @@ import { fmtDate, inr } from '../../utils';
 
 const MODES = ['Cash', 'UPI', 'Card', 'Net banking', 'Bank transfer', 'Cheque', 'Other'];
 
-// Receipt: us receipt tak ka total paid bhi chhapta hai
 const printOne = (r, p, st) => {
   const asc = [...p.receipts].sort((a, b) => (a.paid_on + String(a.id).padStart(9, '0')).localeCompare(b.paid_on + String(b.id).padStart(9, '0')));
   const upto = asc.slice(0, asc.findIndex(x => x.id === r.id) + 1);
@@ -14,7 +13,6 @@ const printOne = (r, p, st) => {
       plan: { total: p.total, paidSoFar: upto.reduce((a, x) => a + x.amount, 0), plan: p.plan, installments: p.installments, next_due: p.next_due, next_amount: p.next_amount, latest: upto.length === asc.length } });
 };
 
-// Admin: ek student ki fees, payment lena aur receipt nikalna, sab ek hi jagah
 export default function StudentFeesAdmin({ s, courses, close, notify }) {
   const [d, setD] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [np, setNp] = useState(null), [rc, setRc] = useState(null);
   const load = useCallback(() => api('GET', `students/${s.id}/fees`).then(setD).catch(e => setErr(e.message)), [s.id]);

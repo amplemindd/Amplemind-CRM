@@ -1,4 +1,3 @@
-// Login (admin aur employee alag-alag), me, change-password
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -13,15 +12,12 @@ const { authenticate } = require('../middleware/auth');
 const plog = require('../utils/platformLog');
 const STUDENTS = require('./students');
 
-// Login hamesha ke jaisa chalta hai (10 saal): phone app me baar-baar login na karna pade. Sirf Logout dabane par (ya admin ke access band karne par) hi logout hota hai.
-// .env ka JWT_EXPIRES ab use nahi hota (purani .env me 12h likha ho to bhi koi farak nahi padta).
 const EXPIRES = '3650d';
 const BAD = 'Invalid username or password';
-const DUMMY = bcrypt.hashSync('not-a-real-password', 10); // user na mile tab bhi same time lage
+const DUMMY = bcrypt.hashSync('not-a-real-password', 10);
 const sign = (role, id, t = 0) => jwt.sign({ role, id, t }, SECRET(), { expiresIn: EXPIRES });
 const creds = req => [String(req.body.username || '').trim().toLowerCase(), String(req.body.password || '')];
 
-// Login kis CRM ka hai? Sab CRM me wo username dhundte hain; jahan password milta hai wahi CRM khulta hai.
 const findLogin = async (table, username, password, accept) => {
   for (const t of await db.tenants()) {
     const rows = await db.runAs(t, async () => (await db.pool.query(`SELECT * FROM \`${table}\` WHERE username=?`, [username]))[0]);
@@ -36,7 +32,6 @@ const adminReply = (f, req) => { plog.login(req, f.tenant, 'admin', f.row); retu
 const adminBody = f => ({ token: sign('admin', f.row.id, f.tenant.id), user: { role: 'admin', id: f.row.id, name: f.row.name || f.row.username, username: f.row.username } });
 const employeeReply = async (f, dept, req) => {
   const e = f.row;
-  // Department login page se aaya hai to employee usi department ka hona chahiye
   if (dept && DEPTS.has(dept) && e.department !== dept)
     throw wrap.err(403, `This login is not for the ${dept} department. Please use your own department's login page.`);
   if (!e.login_enabled || e.status === 'Inactive') throw wrap.err(403, 'Your login is disabled. Please contact your admin.');
@@ -64,7 +59,6 @@ router.post('/employee-login', wrap(async (req, res) => {
   res.json(await employeeReply(f, String(req.body.department || ''), req));
 }));
 
-// Student ka alag login page (/student-login): sirf students. Kaun se CRM / institute ka hai wo password se pata chalta hai.
 const studentReply = s => ({ token: sign('student', s.id, s.tenant_id), user: { role: 'student', id: s.id, name: s.name, username: s.username, course: s.course, tenant: s.tenant_id } });
 router.post('/student-login', wrap(async (req, res) => {
   const [username, password] = creds(req);
@@ -75,7 +69,6 @@ router.post('/student-login', wrap(async (req, res) => {
   res.json(studentReply(s));
 }));
 
-// Ek hi login page (/): pehle admin, nahi mila to employee. Kaun kis CRM ka hai wo password se pata chalta hai.
 router.post('/login', wrap(async (req, res) => {
   const [username, password] = creds(req);
   limiter.check(req, username);
@@ -83,30 +76,25 @@ router.post('/login', wrap(async (req, res) => {
   if (a) { limiter.clear(req, username); return res.json(adminReply(a, req)); }
   const f = await findLogin('employees', username, password);
   if (f) { limiter.clear(req, username); return res.json(await employeeReply(f, '', req)); }
-  const s = await STUDENTS.find(username, password); // institute ke students
+  const s = await STUDENTS.find(username, password);
   if (!s) await bad(req, username, password);
   limiter.clear(req, username);
   res.json(studentReply(s));
 }));
 
-// Public registration band: naya CRM sirf owner /platform se banata hai
 router.post('/register', (req, res) => res.status(403).send('Registration is closed. Please contact Amplemind for an account.'));
 
-// Registration page par dikhane ke liye business types ki list (login ke bina)
 router.get('/industries', wrap(async (req, res) => res.json(INDUSTRIES.publicList())));
 
-// Logged-in CRM kis business ka hai: naam, terms (Student / Patient ...) aur form ke sawal
 router.get('/crm', authenticate, wrap(async (req, res) => {
   const t = req.tenant || db.MAIN;
   res.json({ ...INDUSTRIES.crmInfo(t.industry), name: t.id ? t.name : '', departments: DEPTS.forIndustry(t.industry), stages: STAGES.forIndustry(t.industry) });
 }));
 
-// Saari departments ki list (login ke bina): login page (/doctor, /teaching-staff ...) ko pata chale ki ye link kis department ka hai
 router.get('/departments', (req, res) => res.json(DEPTS.ALL));
 
 router.get('/me', authenticate, (req, res) => res.json(req.user));
 
-// Admin ka profile: photo, naam, username, email, phone
 const adminOnly = req => { if (req.user.role !== 'admin') throw wrap.err(403, 'Only the admin can use this'); };
 
 router.get('/profile', authenticate, wrap(async (req, res) => {

@@ -5,15 +5,12 @@ import Chat from './Chat';
 import Icon from './Icon';
 import { PhoneIcon, useLive, VideoIcon } from './LiveProvider';
 
-const ICON = { image: '📷', audio: '🎤', file: '📎' }, LABEL = { image: 'Photo', audio: 'Voice message', file: 'Document' };
+const ICON = { image: '', audio: '', file: '' }, LABEL = { image: 'Photo', audio: 'Voice message', file: 'Document' };
 const preview = t => (!t.last_attach && !t.last_body ? 'No messages yet'
   : (t.last_attach ? ICON[t.last_attach] + ' ' : '') + (t.last_body ? t.last_body.slice(0, 44) : LABEL[t.last_attach]));
 
-// Gol avatar: photo ho to photo, nahi to naam ka pehla akshar
 function Av({ photo, name }) { return <span className="av">{photo ? <img src={photo} alt="" /> : String(name || '?')[0].toUpperCase()}</span>; }
 
-// Page ke neeche-right corner ka Messages button. Dabane par WhatsApp jaisa chat khulta hai.
-// who = 'admin' (employees ki list + chat) ya 'employee' (admin se seedhi chat). count = unread messages
 export default function MessageFab({ who, count = 0 }) {
   const admin = who === 'admin';
   const { startCall, inCall } = useLive();
@@ -23,13 +20,13 @@ export default function MessageFab({ who, count = 0 }) {
   const [q, setQ] = useState('');
 
   const loadThreads = useCallback(() => api('GET', 'messages/threads').then(setThreads).catch(() => setThreads([])), []);
-  useEffect(() => { // admin ki employee list (panel khula ho tab hi refresh)
+  useEffect(() => {
     if (!open || !admin) return undefined;
     loadThreads();
     const t = setInterval(() => !document.hidden && loadThreads(), 8000);
     return () => clearInterval(t);
   }, [open, admin, loadThreads]);
-  useEffect(() => { // Esc se band (camera / photo khula ho to unka Esc pehle)
+  useEffect(() => {
     if (!open) return undefined;
     const k = e => { if (e.key === 'Escape' && !document.querySelector('.wa-cam,.lightbox')) setOpen(false); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);

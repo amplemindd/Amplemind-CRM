@@ -1,4 +1,3 @@
-// Upload ki hui file (data URL) asli photo / PDF / Word hai ya nahi: type + shuru ke bytes match hone chahiye, max 3 MB
 const wrap = require('./wrap');
 const MAX = 3 * 1024 * 1024;
 const MIME = {

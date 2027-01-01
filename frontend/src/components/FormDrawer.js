@@ -6,24 +6,17 @@ import SignaturePick from './SignaturePick';
 import ImagePick from './ImagePick';
 import { useUI } from './UI';
 
-// Add / Edit ka side drawer (fl ke hisab se)
 // field.type: text | textarea | number | money | date | month | time | select | ref | image
-//   ref: { type:'ref', src:'employees', valKey:'id' } -> dropdown server se, valKey wali value save hoti hai (default: name)
-//   file: { type:'file' } -> photo ya PDF / Word document (max 3 MB)
-//   ref me where: x => bool se list filter hoti hai (e.g. sirf HR employees)
-//   image: { type:'image', round:true, maxPx:400 }  lazy:true = edit par alag se load hota hai (`${resource}/${id}/documents`)
-//   section: 'Bank details' -> is field se pehle heading
 export default function FormDrawer({ resource, cfg, row, onClose, onSaved }) {
   const ui = useUI();
   const [refs, setRefs] = useState({});
   const [errs, setErrs] = useState({});
   const [saving, setSaving] = useState(false);
-  // Nayi entry (Add) me cfg.addFields ho to sirf wahi sawal dikhte hain; Edit me poore fl
   const fl = !row && cfg.addFields ? cfg.addFields : cfg.fields;
   const lazy = fl.filter(f => f.lazy);
   const [loaded, setLoaded] = useState(() => (row ? [] : lazy.map(f => f.name)));
   const [vals, setVals] = useState(() => Object.fromEntries(fl.map(f => [f.name, row ? row[f.name] ?? '' : f.def ? f.def() : ''])));
-  const touched = useRef(new Set()); // user ne jo fields khud badle (lazy load inhe purani value se overwrite na kare)
+  const touched = useRef(new Set());
   const closeRef = useRef(onClose); closeRef.current = onClose;
 
   useEffect(() => {
@@ -35,16 +28,14 @@ export default function FormDrawer({ resource, cfg, row, onClose, onSaved }) {
     // eslint-disable-next-line
   }, []);
 
-  // f.fill(value) -> {field: text}: ek field badalne par dusre fields apne aap bhar jaate hain (e.g. department -> offer letter ka text)
   const set = (k, v) => { touched.current.add(k); const fill = (fl.find(f => f.name === k) || {}).fill; setVals(s => ({ ...s, [k]: v, ...(fill ? fill(v) : {}) })); setErrs(e => ({ ...e, [k]: '' })); };
   const save = async () => {
     const req = cfg.required || [fl[0].name];
     const e = {}; req.forEach(k => { if (!String(vals[k] ?? '').trim()) e[k] = `${fl.find(f => f.name === k).label} is required`; });
-    // f.requiredIf(vals) = kisi condition me hi compulsory (e.g. HR department ka signature)
     fl.filter(f => f.requiredIf && f.requiredIf(vals)).forEach(f => { if (!String(vals[f.name] ?? '').trim()) e[f.name] = `${f.label} is required`; });
     if (Object.keys(e).length) return setErrs(e);
     const body = { ...(!row && cfg.addDefaults ? cfg.addDefaults : {}), ...vals };
-    lazy.forEach(f => { if (!loaded.includes(f.name) && !touched.current.has(f.name)) delete body[f.name]; }); // load nahi hui scan ko khali na kar do
+    lazy.forEach(f => { if (!loaded.includes(f.name) && !touched.current.has(f.name)) delete body[f.name]; });
     setSaving(true);
     try { row ? await api('PUT', `${resource}/${row.id}`, body) : await api('POST', resource, body); ui.toast(`${cfg.noun[0].toUpperCase() + cfg.noun.slice(1)} saved`); onSaved(); }
     catch (er) { ui.toast(er.message, 'err'); setSaving(false); }

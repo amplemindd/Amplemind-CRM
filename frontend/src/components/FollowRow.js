@@ -7,7 +7,6 @@ import TodoRow from './TodoRow';
 export const followMsg = c =>
   `Hi ${c.contact || ''}, just checking if you had a chance to review the quotation for ${c.product || 'our software'}. Happy to adjust it to suit ${c.business || 'you'}. – ${COMPANY}`;
 
-// base = 'customers' (admin) ya 'my/customers' (employee)
 export default function FollowRow({ c, onDone, base = 'customers' }) {
   const ui = useUI();
   const d = daysFrom(c.followup_date);

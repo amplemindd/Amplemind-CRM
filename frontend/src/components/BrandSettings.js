@@ -9,7 +9,6 @@ import { QrPanel } from './QrCard';
 import SignaturePick from './SignaturePick';
 import { useUI } from './UI';
 
-// Admin login page me: company ka apna branding. Quotation, salary slip aur offer letter ke PDF me yahi dikhta hai.
 const EMPTY = { name: '', tagline: '', phone: '', email: '', website: '', address: '', gst_no: '', logo: '', stamp: '', signature: '', qr_logo: '', qr_off: 0,
   signatory_name: '', signatory_title: '', template: 'classic', color: '', dark: '', footer_note: '' };
 
@@ -20,7 +19,6 @@ const SAMPLE_Q = {
 };
 const SAMPLE_S = { employee: 'Rahul Sharma', employee_id: 1, designation: 'Senior Executive', slip_month: today().slice(0, 7), basic: 25000, hra: 5000, allowances: 2000, bonus: 1000, deductions: 1500, paid_on: today(), hr_name: '' };
 
-// Template ka chhota asli preview (A4 page chhota karke)
 function Thumb({ form, tpl, kind }) {
   const doc = useMemo(() => {
     const b = brand({ ...form, template: tpl });
@@ -51,8 +49,8 @@ export default function BrandSettings() {
   if (!v) return <div className="card"><div className="sk" style={{ height: 200 }} /></div>;
   const set = (k, x) => { setV(s => ({ ...s, [k]: x })); setErr(''); };
   const b = brand(v);
-  const qrOff = Number(v.qr_off) === 1;                    // 1 = QR me koi logo nahi
-  const qrShown = qrOff ? '' : (v.qr_logo || b.logo);     // QR me abhi jo logo dikhega
+  const qrOff = Number(v.qr_off) === 1;
+  const qrShown = qrOff ? '' : (v.qr_logo || b.logo);
   const input = (k, label, ph, type = 'text') => <div><label htmlFor={'bs_' + k}>{label}</label><input id={'bs_' + k} type={type} placeholder={ph || ''} value={v[k]} onChange={e => set(k, e.target.value)} /></div>;
 
   const save = async () => {

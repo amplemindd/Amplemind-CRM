@@ -7,19 +7,14 @@ import { useAuth } from './AuthContext';
 import { useUI } from './UI';
 import './call.css';
 
-// Live alerts (toast + sound + desktop notification) aur voice / video calling (WebRTC). Shell isse poore portal ko wrap karta hai.
-// Chat me call button:
 //   const { startCall } = useLive();
 //   startCall({ employee_id, name })               -> voice call
 //   startCall({ employee_id, name, video: true })  -> video call
-//   startCall({ employee_id: meId, peer_id: otherEmployeeId, name })  -> employee se employee call (team chat)
 
-const RING_SECONDS = 30;       // call itne second ring hogi, phir apne aap cut
-const ALERT_EVERY = 3000;      // kitne ms me naye alert / incoming call dekhna hai
-const GATHER_MS = 4000;        // ICE candidates (TURN relay samet) ke liye max wait
+const RING_SECONDS = 30;
+const ALERT_EVERY = 3000;
+const GATHER_MS = 4000;
 const STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
-// Optional: frontend .env me bhi TURN de sakte ho (REACT_APP_TURN_URL, REACT_APP_TURN_USER, REACT_APP_TURN_PASS).
-// Behtar tareeka: backend .env me TURN_URL / TURN_USERNAME / TURN_PASSWORD (ya TURN_CREDENTIALS_URL) - wahi /api/live/ice se aata hai.
 const ENV_TURN = process.env.REACT_APP_TURN_URL
   ? [{ urls: process.env.REACT_APP_TURN_URL.split(',').map(s => s.trim()).filter(Boolean), username: process.env.REACT_APP_TURN_USER, credential: process.env.REACT_APP_TURN_PASS }]
   : [];
@@ -47,10 +42,8 @@ const MicIcon = ({ off }) => (
 
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-// Offer me video line ho to ye video call hai
 const offerHasVideo = offer => { try { return /m=video /.test(JSON.parse(offer).sdp || ''); } catch (e) { return false; } };
 
-// ICE candidates jama hone tak ruko (ya max GATHER_MS)
 const gathered = pc => new Promise(res => {
   if (pc.iceGatheringState === 'complete') return res();
   let t;
@@ -68,18 +61,17 @@ export function LiveProvider({ children }) {
   const ui = useUI();
   const { user } = useAuth();
   const [call, setCall] = useState(null);         // chalti / lag rahi call: { dir, name, phase: connecting|ringing|active, muted, video, hasCam, camOff }
-  const [incoming, setIncoming] = useState(null); // aane wali call: { id, from_name, offer, age, video }
+  const [incoming, setIncoming] = useState(null);
   const [secs, setSecs] = useState(0);
   const [perm, setPerm] = useState(() => (pushSupported() ? Notification.permission : 'unsupported')); // notification permission
-  const [link, setLink] = useState('new');       // audio/video ka asli connection: new | connecting | connected | failed
-  const [remoteVideo, setRemoteVideo] = useState(false); // samne wale ki video aa rahi hai?
-  const remoteEl = useRef(null);                  // samne wale ki awaaz + video (voice call me chhupa rehta hai, par awaaz yahi se aati hai)
-  const localEl = useRef(null);                   // apni camera preview
-  const R = useRef({}).current;                   // timers, peer connection, call id (re-render ki zaroorat nahi)
+  const [link, setLink] = useState('new');
+  const [remoteVideo, setRemoteVideo] = useState(false);
+  const remoteEl = useRef(null);
+  const localEl = useRef(null);
+  const R = useRef({}).current;
 
   useEffect(() => { unlockAudio(); }, []);
 
-  // Push notification: app band ho tab bhi. Permission mil chuki ho to is phone ko register karo; app khulte hi purane notification hata do.
   useEffect(() => {
     if (!user) return undefined;
     registerSW();
@@ -115,7 +107,6 @@ export function LiveProvider({ children }) {
     R.clock = setInterval(() => setSecs(Math.floor((Date.now() - t0) / 1000)), 1000);
   };
 
-  // STUN + TURN servers (backend /api/live/ice se aate hain, 20 min cache)
   const getIce = async () => {
     if (R.ice && Date.now() - R.iceAt < 20 * 60 * 1000) return R.ice;
     try {
@@ -136,8 +127,8 @@ export function LiveProvider({ children }) {
     if (wantVideo) {
       try { stream = await navigator.mediaDevices.getUserMedia({ audio, video: VIDEO_CONSTRAINTS }); }
       catch (e) {
-        if (R.dir === 'out') throw e;               // call karne wale ko camera zaroori hai
-        stream = await navigator.mediaDevices.getUserMedia({ audio, video: false }); // call lene wala bina camera ke bhi jud sakta hai
+        if (R.dir === 'out') throw e;
+        stream = await navigator.mediaDevices.getUserMedia({ audio, video: false });
         ui.toast('Camera not available. Joining without your video.');
       }
     } else stream = await navigator.mediaDevices.getUserMedia({ audio, video: false });
@@ -157,7 +148,6 @@ export function LiveProvider({ children }) {
     setLink('new');
     pc.onconnectionstatechange = () => {
       setLink(pc.connectionState);
-      // Audio / video na jude to bhi call apne aap nahi kat'ti. Sirf End dabane par (ya samne wale ke kaatne par) band hoti hai.
       if (pc.connectionState === 'failed') ui.toast(R.hasTurn ? 'Call is not connected. Check the network, or end the call and try again.' : 'Call could not connect on this network. A TURN server is needed.', 'err');
     };
     R.pc = pc; R.stream = stream;
@@ -173,7 +163,6 @@ export function LiveProvider({ children }) {
     if (id) api('POST', `live/calls/${id}/end`).catch(() => {});
   }, [R, cleanup]);
 
-  // Call ka haal dekhte raho (1 sec): answer aaya? samne wale ne kaat di?
   const pollCall = useCallback(async () => {
     if (!R.callId || R.polling) return;
     R.polling = true;
@@ -211,7 +200,7 @@ export function LiveProvider({ children }) {
       R.callId = r.id;
       setCall(x => x && { ...x, phase: 'ringing' });
       R.stopRing = startRing('back');
-      R.ringTimer = setTimeout(async () => { // 30 sec me na uthe to auto cut (par usi pal utha li ho to nahi)
+      R.ringTimer = setTimeout(async () => {
         try { const c = await api('GET', `live/calls/${R.callId}?got=1`); if (c.status === 'active') return; } catch (e) { /* ignore */ }
         if (R.answered || !R.callId) return;
         ui.toast('No answer'); hangup();
@@ -266,13 +255,11 @@ export function LiveProvider({ children }) {
     });
   };
 
-  // Call box me apni camera preview lagane ka stable ref (box baad me khule to bhi stream laga do)
   const setLocal = useCallback(el => {
     localEl.current = el;
     if (el && R.stream && R.stream.getVideoTracks().length) el.srcObject = R.stream;
   }, [R]);
 
-  // Har 3 sec: naye alerts (toast + chime) aur incoming call (ring + popup). Tab background me ho tab bhi chalta hai.
   useEffect(() => {
     if (!user) return undefined;
     let stop = false, after = null;
@@ -280,7 +267,7 @@ export function LiveProvider({ children }) {
       try {
         const r = await api('GET', 'live/poll' + (after === null ? '' : `?after=${after}`));
         if (stop) return;
-        if (after === null) after = r.last; // pehli baar: purane alerts dobara nahi bajane
+        if (after === null) after = r.last;
         else if (r.alerts.length) {
           r.alerts.forEach(a => { ui.toast(a.body ? `${a.title}: ${a.body}` : a.title); desktopNotify(a.title, a.body, 'crm-' + a.kind); after = Math.max(after, a.id); });
           chime();
@@ -294,7 +281,7 @@ export function LiveProvider({ children }) {
             R.stopIn = startRing('in');
             desktopNotify(video ? 'Incoming video call' : 'Incoming call', `${inc.from_name} is calling you`, 'crm-call');
           }
-        } else if (R.inc) { // caller ne kaat di / time khatam / kisi aur ne utha li
+        } else if (R.inc) {
           if (R.stopIn) { R.stopIn(); R.stopIn = null; }
           R.inc = null; setIncoming(null);
         }
@@ -305,7 +292,7 @@ export function LiveProvider({ children }) {
     return () => { stop = true; clearInterval(t); if (R.stopIn) { R.stopIn(); R.stopIn = null; } };
   }, [user, ui, R]);
 
-  useEffect(() => { // tab band hone par call ka end signal bhej do (taaki samne wale ki call atki na rahe)
+  useEffect(() => {
     const bye = () => {
       const sess = getSession();
       if (!R.callId || !sess || !sess.token) return;
@@ -335,14 +322,14 @@ export function LiveProvider({ children }) {
       {children}
       {perm === 'default' && !call && !incoming && (
         <div className="notifbar" role="region" aria-label="Notifications">
-          <span>🔔 Turn on notifications to get messages, tasks and calls even when the app is closed.</span>
+          <span>Turn on notifications to get messages, tasks and calls even when the app is closed.</span>
           <button type="button" className="btn primary" onClick={enableNotif}>Turn on</button>
           <button type="button" className="btn" onClick={() => setPerm('later')}>Not now</button>
         </div>
       )}
       {perm === 'denied' && !call && !incoming && (
         <div className="notifbar" role="region" aria-label="Notifications blocked">
-          <span>🔕 Notifications are blocked. Turn them on in your phone's app / browser settings (Notifications → Allow) to get alerts when the app is closed.</span>
+          <span>Notifications are blocked. Turn them on in your phone's app / browser settings (Notifications → Allow) to get alerts when the app is closed.</span>
           <button type="button" className="btn" onClick={() => setPerm('later')}>OK</button>
         </div>
       )}
@@ -358,7 +345,6 @@ export function LiveProvider({ children }) {
       )}
       {call && (
         <div className={'callbox ' + call.phase + (call.video ? ' video' : '')} role="dialog" aria-label={call.video ? 'Video call' : 'Voice call'}>
-          {/* Samne wale ki awaaz (aur video) yahi element chalata hai. Voice call me ye chhupa rehta hai par awaaz aati hai. */}
           <div className={'cstage' + (call.video ? '' : ' none')}>
             <video ref={remoteEl} className={'cremote' + (call.video && remoteVideo ? ' show' : '')} autoPlay playsInline />
             {call.video && !remoteVideo && <div className="cav">{initial(call.name)}</div>}

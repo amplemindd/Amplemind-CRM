@@ -8,7 +8,7 @@ export default function StudentResults() {
   return (
     <>
       <div className="stp-pagehead"><h1>Results</h1><p>Your marks in every test and exam.</p></div>
-      {!exams.length ? <Empty icon="📝" title="No results yet">Your trainer will add your test and exam marks here.</Empty> : <>
+      {!exams.length ? <Empty icon="file" title="No results yet">Your trainer will add your test and exam marks here.</Empty> : <>
         <div className="stp-stats4 three stp-card">
           <div><b>{exams.length}</b><span>Exams</span></div>
           <div><b>{avg}%</b><span>Average</span></div>

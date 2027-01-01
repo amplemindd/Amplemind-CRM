@@ -11,10 +11,9 @@ import './payreminders.css';
 
 const sum = (rows, f) => rows.reduce((a, r) => a + f(r), 0);
 const STATUS = ['Pending', 'Partly paid', 'Paid'];
-const MODES = ['Cash', 'UPI', 'Card', 'Net banking', 'Bank transfer', 'Cheque', 'Other']; // Payment plan / receive ke payment mode
+const MODES = ['Cash', 'UPI', 'Card', 'Net banking', 'Bank transfer', 'Cheque', 'Other'];
 const pend = r => (+r.total || 0) - (+r.paid || 0);
 const isOverdue = r => r.next_due && r.next_due.slice(0, 10) < today() && r.status !== 'Paid';
-// Auto reminder: due date se "remind_before" din pehle se dikhna shuru, bhejne ke baad aaj ke liye hat jata hai
 const reminderDue = r => r.auto_reminder === 'On' && r.status !== 'Paid' && r.next_due && daysFrom(r.next_due.slice(0, 10)) <= (+r.remind_before || 0) && (r.last_reminded || '').slice(0, 10) !== today();
 const when = r => { const d = daysFrom(r.next_due.slice(0, 10)); return d < 0 ? `overdue by ${-d} day${d < -1 ? 's' : ''}` : d === 0 ? 'due today' : `due in ${d} day${d > 1 ? 's' : ''}`; };
 const message = r => `Hi ${r.client}, gentle reminder: ${inr(r.next_amount || pend(r))} instalment for ${r.for_what || 'your order'} is due on ${fmtDate(r.next_due)}. Total pending: ${inr(pend(r))}. Thank you! – ${COMPANY}`;
@@ -24,7 +23,6 @@ const sendReminder = async (r, reload, ui) => {
   try { await api('POST', `payments/${r.id}/reminded`); reload(); } catch (e) { ui.toast(e.message, 'err'); }
 };
 
-// Is fee plan ki receipt print karo. Ek se zyada payment hui ho to pehle receipt chunte hain (sabse nayi upar)
 const printPlanReceipt = async (plan, P, ui) => {
   try {
     const mine = (await api('GET', 'payment_history')).filter(h => Number(h.payment_id) === Number(plan.id)).sort((a, b) => b.id - a.id);
@@ -56,7 +54,6 @@ const snooze = async (r, reload, ui) => {
   try { await api('POST', `payments/${r.id}/reminded`); ui.toast('Snoozed for today'); reload(); } catch (e) { ui.toast(e.message, 'err'); }
 };
 
-// Aaj ke liye jo reminders bhejne baaki hain
 const Reminders = (rows, reload, ui) => {
   const due = rows.filter(reminderDue).sort((a, b) => a.next_due.localeCompare(b.next_due));
   const on = rows.filter(r => r.auto_reminder === 'On' && r.status !== 'Paid').length;
@@ -86,12 +83,12 @@ const Reminders = (rows, reload, ui) => {
 };
 
 const makeConfig = crm => {
-  const P = payOf(crm); // Payments ke naam business ke hisaab se (Fees & installments, Patient bills ...)
+  const P = payOf(crm);
   return {
   noun: P.noun, primary: 'client', secondary: r => r.for_what, badges: ['status'], required: /fee/i.test(P.history) ? ['client', 'for_what', 'total'] : ['client', 'total'], drawerWide: true,
   title: P.title, desc: P.desc, addLabel: P.add,
   top: Reminders,
-  actionsMenu: true, // View / Receive / Remind / Print receipt / Edit / Delete ek ⋮ menu me
+  actionsMenu: true,
   tabs: [['All', () => true], ...STATUS.map(s => [s, r => r.status === s]), ['Overdue', isOverdue]],
   filters: [{ field: 'status', label: 'Status', opts: STATUS }],
   period: { field: 'next_due' },

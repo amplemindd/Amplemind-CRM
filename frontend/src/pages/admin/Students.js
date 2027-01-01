@@ -68,7 +68,6 @@ function AddStudent({ courses, close, done }) {
     </div></div>);
 }
 
-// Registration link: ek line me (copy / WhatsApp) + auto-approve switch. Institute ye link students ko bhejta hai.
 function ShareBar({ d, run }) {
   const url = `${window.location.origin}/student-login/${d.token}`;
   const text = `Register for the student portal and log in here:\n${url}`;
@@ -89,7 +88,6 @@ function ShareBar({ d, run }) {
     </section>);
 }
 
-// Courses: sirf yahi courses registration, Add student aur Assignments me dikhte hain
 function CoursesTab({ list, run }) {
   const [v, setV] = useState('');
   const save = (next, ok) => run(api('POST', 'students/settings', { regCourses: next }), ok);
@@ -126,7 +124,6 @@ export default function Students() {
   const load = useCallback(() => api('GET', 'students?date=' + date).then(setD).catch(e => setMsg(e.message)), [date]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!msg) return undefined; const t = setTimeout(() => setMsg(''), 3500); return () => clearTimeout(t); }, [msg]);
-  // "More" menu: bahar click karne par band
   useEffect(() => {
     const off = e => document.querySelectorAll('details.stu-more[open]').forEach(el => { if (!el.contains(e.target) || e.target === el) el.open = false; });
     document.addEventListener('mousedown', off); document.addEventListener('touchstart', off);

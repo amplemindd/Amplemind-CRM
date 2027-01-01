@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import Icon from './Icon';
 
-// Toast + Confirm + Ask (chhota form popup) + Notice (jaankari popup): alert/confirm/prompt ki jagah
 const Ctx = createContext(null);
 export const useUI = () => useContext(Ctx);
 
@@ -38,13 +37,11 @@ export function UIProvider({ children }) {
   const [dlg, setDlg] = useState(null);
   const toast = useCallback((msg, type = 'ok') => {
     const id = Math.random();
-    // Same message pehle se screen par ho to dobara nahi (ek saath kai request fail ho to toast ka dher na lage)
     setToasts(t => (t.some(x => x.msg === msg && x.type === type) ? t : [...t, { id, msg, type }]));
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3500);
   }, []);
   const confirm = useCallback((message, okLabel = 'Delete') => new Promise(res => setDlg({ type: 'confirm', message, okLabel, res })), []);
   const ask = useCallback((title, fields, okLabel = 'Save') => new Promise(res => setDlg({ type: 'ask', title, fields, okLabel, res })), []);
-  // notice(title, text, [{label, onClick(text)}]) - text ko pre-formatted dikhata hai (login details copy/share ke liye)
   const notice = useCallback((title, text, buttons = []) => new Promise(res => setDlg({ type: 'notice', title, text, buttons, res })), []);
   const ui = useMemo(() => ({ toast, confirm, ask, notice }), [toast, confirm, ask, notice]);
   const close = v => { dlg.res(v); setDlg(null); };

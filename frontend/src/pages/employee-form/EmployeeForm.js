@@ -11,7 +11,6 @@ const SECTIONS = [
   ['Aadhaar and bank details', [['aadhaar', 'Aadhaar number'], ['bank_holder', 'Account holder name'], ['bank_name', 'Bank name'], ['bank_account', 'Account number'], ['ifsc', 'IFSC code'], ['branch', 'Branch'], ['upi', 'UPI ID (optional)']]],
 ];
 
-// Public page: employee link se apni details + documents bharta hai
 export default function EmployeeForm() {
   const { token } = useParams();
   const [info, setInfo] = useState(null), [f, setF] = useState({}), [docs, setDocs] = useState({}), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState(false);

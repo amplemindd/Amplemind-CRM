@@ -5,7 +5,6 @@ import { useUI } from './UI';
 
 const sizeText = n => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
 
-// Lead ke detail panel me: form se aaye hue documents (sirf form-link wali leads me dikhta hai)
 export default function LeadDocs({ row }) {
   const ui = useUI();
   const [docs, setDocs] = useState(null);
@@ -19,7 +18,7 @@ export default function LeadDocs({ row }) {
 
   if (!row.form_link_id) return null;
   let answers = [];
-  try { const a = JSON.parse(row.form_answers || '[]'); if (Array.isArray(a)) answers = a; } catch (e) { /* purana ya kharab data */ }
+  try { const a = JSON.parse(row.form_answers || '[]'); if (Array.isArray(a)) answers = a; } catch (e) { }
   const view = async d => {
     setBusy(d.id);
     try { const f = await api('GET', `lead_forms/doc/${d.id}`); openDataUrl(f.data, f.file_name || 'document'); }

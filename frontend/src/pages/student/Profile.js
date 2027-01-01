@@ -5,7 +5,7 @@ import { dmy } from './util';
 
 export default function Profile({ user, prof, att, course, loadProf, logout }) {
   const [ph, setPh] = useState(null);
-  const [crop, setCrop] = useState(null); // chuni hui photo, crop hone ke liye
+  const [crop, setCrop] = useState(null);
   const pick = e => { const file = e.target.files[0]; e.target.value = ''; if (file) { setPh(null); setCrop(file); } };
   const upload = async data => {
     setCrop(null); setPh(['wait', 'Uploading…']);

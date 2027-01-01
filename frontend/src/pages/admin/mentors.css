@@ -1,5 +1,5 @@
 /* Admin: Mentors & teams (prefix mm-) */
-.mm-page{padding-bottom:96px} /* neeche chat button ke peeche kuch na chhupe */
+.mm-page{padding-bottom:96px} 
 .mm-av{flex:none;border-radius:50%;color:#fff;display:inline-grid;place-items:center;font-weight:800;line-height:1}.mm-av.ghost{width:44px;height:44px;background:var(--gray-t);color:var(--muted)}.mm-av .ico{width:20px;height:20px}
 
 /* stats */

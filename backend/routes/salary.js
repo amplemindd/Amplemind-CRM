@@ -1,4 +1,3 @@
-// Salary slips: admin aur HR dono yahi use karte hain
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
 

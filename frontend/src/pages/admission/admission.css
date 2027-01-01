@@ -27,7 +27,7 @@ body:has(.adm-print){margin:0;padding:0;background:#fff}
 }
 .adm-brand small{letter-spacing:3.4px;font-size:11px;margin-top:4px}
 
-/* theme: form = quotation wala dark green; admin page = CRM ka blue */
+
 .adm-page{background:#eef3ef}.adm-sheet{box-shadow:0 8px 30px rgba(16,36,29,.1)}
 .adm-sheet h1{color:#10241d}.adm-sheet h2{color:#10241d;border-color:#8cc63f;margin-bottom:12px}
 .adm-btn{background:#10241d}.adm-check a{color:#3d6b14}.adm-check input{accent-color:#3d6b14}
@@ -77,13 +77,13 @@ body:has(.adm-print){margin:0;padding:0;background:#fff}
 .adm-warn{color:#a8271b;font-size:12px}
 .adm-pill{background:#e4f5ec;color:#1f8f5f;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600}.adm-none{color:#9aa4b5}
 
-/* Print sheet: label upar, value neeche underline ke saath (lambe naam / address me bhi line barabar rehti hai) */
+
 .adm-a4 dl{gap:3.5mm 8mm;align-content:start}
 .adm-a4 section dl{align-content:space-evenly}
 .adm-a4 dl>div{flex-direction:column;align-items:stretch;gap:.6mm;min-height:0}
 .adm-a4 dt{width:auto;flex:none;font-size:11px;line-height:1.2;color:#5a6270;text-transform:none}
 .adm-a4 dd{flex:none;min-height:6.5mm;line-height:1.35;padding:.4mm 0 .8mm;border-bottom:.3mm solid #8a919c}
-/* A4 par poora form ek hi page me (print) */
+
 .adm-a4 dl{gap:2.2mm 8mm}
 .adm-a4 dt{font-size:10px}
 .adm-a4 dd{min-height:5.2mm;line-height:1.25;padding:0 0 .5mm;font-size:12.5px}

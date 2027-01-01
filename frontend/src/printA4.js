@@ -6,10 +6,8 @@ import { fmtDate, fmtMonth, inr } from './utils';
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nl = v => esc(v).replace(/\n/g, '<br>');
 
-// CEO signature: kitne degree right (clockwise) tilt ho. Kam / zyada karna ho to yahi number badlo.
 const CEO_TILT = 20;
 
-// HR ki signature dhundho: naam exact mile to wahi; na mile to capital / extra space ignore karke; HR name khali ho aur company me ek hi HR signature ho to wahi
 const findHrSig = name => {
   const want = String(name || '').trim();
   const keys = Object.keys(HR_SIGS);
@@ -45,7 +43,6 @@ const CSS = `
   .net{margin-top:14px;background:#e9f7ef;border:1px solid #bfe6d0;border-radius:6px;padding:11px 14px;display:flex;justify-content:space-between;font-size:16px;font-weight:700}
 `;
 
-// Kisi bhi HTML ko A4 page par print karta hai. title = PDF ka file name bhi banta hai ("Save as PDF" me)
 export const printA4 = (html, title = 'Document', css = CSS, opts = {}) => {
   const w = window.open('', '_blank');
   if (!w) return alert('Please allow pop-ups for this site to print.');
@@ -55,14 +52,12 @@ export const printA4 = (html, title = 'Document', css = CSS, opts = {}) => {
     <style>${css}</style></head><body>${html}</body></html>`);
   w.document.close();
   w.focus();
-  // font aur logo load hone ke baad hi print (max 2.5 sec wait)
-  const go = () => { if (!w.__printed) { w.__printed = true; if (!opts.preview) w.print(); } }; // preview = sirf dikhao, print dialog nahi
+  const go = () => { if (!w.__printed) { w.__printed = true; if (!opts.preview) w.print(); } };
   const ready = w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : Promise.resolve();
   const imgs = Promise.all(Array.from(w.document.images).map(i => (i.decode ? i.decode().catch(() => {}) : null)));
   Promise.race([Promise.all([ready, imgs]), new Promise(r => setTimeout(r, 2500))]).then(() => setTimeout(go, 250));
 };
 
-// ---------- Quotation ka design (sample PDF jaisa) ----------
 const QCSS = `
   @page{size:A4 portrait;margin:0}
   *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -108,7 +103,6 @@ const header = (label, no, sub) => `<div class="head"><div><h1>${esc(brand().nam
 const kv = (k, v) => (v ? `<tr><td>${esc(k)}</td><td class="r">${esc(v)}</td></tr>` : '');
 
 
-// ---------- Company ka template (Settings me admin chunta hai): quotation, salary slip aur offer letter teeno me lagta hai ----------
 const EXTRA = `
   .top .nm b.lo{font-size:17px;letter-spacing:1.5px}
   .top .co span{display:block;line-height:1.55}
@@ -116,7 +110,6 @@ const EXTRA = `
   .sg .b{position:relative}.sg .qs{position:absolute;bottom:100%;left:0;display:flex;align-items:flex-end;gap:3mm;padding-bottom:1.2mm}
   .sg .qs img{height:17mm;width:auto;display:block}.sg .qs img.st{height:24mm}.sg.has{margin-top:28mm}
 `;
-// Har template ek function hai jo palette (p) leke CSS deta hai. 'classic' = original design (kuch badalna nahi)
 const TPL_CSS = {
   classic: () => '',
   modern: p => `
@@ -174,10 +167,8 @@ const TPL_CSS = {
   .netbox{background:${p.dk};border-right:6mm solid ${p.ac};border-radius:0}
   .sh .pd b{background:${p.ac}}.olt{color:${p.dk}}.olf{border-top-color:${p.ac}}`,
 };
-// Base CSS ko company ke rang + chune hue template ke hisaab se final CSS banata hai
 const styleFor = (css, b) => { const p = palette(b); return paint(css + EXTRA, p) + (TPL_CSS[b.tpl] || TPL_CSS.classic)(p); };
 
-// Header: logo (nahi hai to company ke akshar) + naam + contact lines
 const coLines = (b, kind) => {
   const L = [];
   if (kind === 'q') { if (b.phone) L.push('Contact: ' + b.phone); if (b.set.email && b.email) L.push(b.email); if (b.set.website && b.website) L.push(b.website); }
@@ -219,7 +210,6 @@ export const quotationDoc = (q, b) => {
     css: styleFor(QCSS, b),
   };
 };
-// opts.preview = print dialog ke bina sirf dikhao; opts.brand = abhi save na hui branding (Settings preview)
 export const printQuotation = (q, opts = {}) => {
   const d = quotationDoc(q, brand(opts.brand));
   printA4(d.html, `${q.no || quoteTerm().quote} - ${q.client || ''}`.trim(), d.css, opts);
@@ -263,13 +253,11 @@ const RCSS = `
   .sg .a{width:58mm}.sg{margin-top:7mm}.sg.has{margin-top:26mm}.rcn{margin-top:3mm}.sum{margin-top:4mm}.rcg{margin-bottom:4mm}
 `;
 
-// Elegant template ka header lamba hai (beech me): receipt ek hi page me aaye isliye thoda chhota
 const RC_ELEGANT = `
   .sp{height:5mm}.wrap .top{padding:3mm 4mm;gap:1.2mm}.wrap .top .bd{width:13mm;height:13mm}.wrap .top .bd img{width:11mm;height:11mm}
   .wrap .top .nm span{margin-top:.4mm}.ttl{margin:4mm 0 3mm;gap:1mm}.ttl h1{font-size:21px;letter-spacing:5px}.cl{margin-bottom:3.5mm;padding:2.4mm 6mm}
   .rcg{margin-bottom:3.5mm}.rcamt{padding:3mm 6mm}.rcamt .v{font-size:25px}.sum{margin-top:3.5mm}.sg{margin-top:6mm}.sg.has{margin-top:24mm}`;
 
-// r = payment_history ki row. opts.labels = { from, forWhat } (Student / Course ...), opts.title, opts.plan = { total, paidSoFar, plan, installments, latest, next_due, next_amount }
 export const printReceipt = (r, opts = {}) => {
   const b = brand(opts.brand), L = { from: 'Received from', forWhat: 'For', ...(opts.labels || {}) }, plan = opts.plan || null;
   const title = opts.title || 'PAYMENT RECEIPT';
@@ -312,7 +300,6 @@ export const printReceipt = (r, opts = {}) => {
 };
 
 // ---------- Salary slip ----------
-// Rupees ko words me (Indian system: lakh, crore)
 const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
 const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
 const below100 = n => (n < 20 ? ONES[n] : TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : ''));
@@ -352,7 +339,6 @@ const SCSS = QCSS + `
   .sg2 .cap{border-top:2px solid #10241d;padding-top:1.8mm;font-size:12px}.sg2 .cap small{display:block;color:#6b7a72;font-size:10.5px;margin-top:.8mm}
 `;
 
-// ---------- Salary slip: A4, ek page, browser header / footer ke bina ----------
 const SLIPCSS = QCSS + `
   @page{size:A4 portrait;margin:0}
   html,body{margin:0;padding:0;background:#fff}
@@ -439,7 +425,6 @@ export const printSalarySlip = (r, opts = {}) => {
   printA4(d.html, `Salary slip ${d.month} - ${r.employee || ''}`.trim(), d.css, opts);
 };
 
-// ---------- Employee profile (sirf details; uploaded documents print me nahi aate, sirf "added / not added" ki list) ----------
 const ECSS = QCSS + `
   html,body{background:#fff}
   .sheet{width:210mm;height:296mm;padding:8mm 0;display:flex;flex-direction:column;overflow:hidden}
@@ -517,9 +502,6 @@ export const printEmployee = (r, opts = {}) => {
   printA4(html, `Employee ${id} - ${r.name || ''}`.trim(), styleFor(ECSS, b), opts);
 };
 
-// ---------- Offer letter (multi-page, company ke format me) ----------
-// @page margin 0 = browser ka header / footer (date, title, page link) print nahi hota.
-// Har page ka upar-neeche ka khali hissa table ke thead / tfoot spacer se aata hai (har page par repeat hota hai).
 const OCSS = SCSS + `
   @page{size:A4 portrait;margin:0}
   html,body{margin:0;padding:0}

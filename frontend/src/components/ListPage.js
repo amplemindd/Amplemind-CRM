@@ -34,15 +34,12 @@ const inPeriod = (p, v) => {
 //   cards(rows) -> [[label, value, plain, icon, tone]]      summary(rows) -> purani simple strip
 //   filter {field, opts} -> tabs      tabs [[label, row => bool]] -> custom tabs
 //   filters [{field, label, opts?}] -> dropdowns             period {field, label} -> date dropdown
-//   base(row) -> bool (list me kaun si rows aayengi)         headerActions(rows, reload, ui) -> [[label, fn, icon]]
-//   onView(row) -> eye button apni View screen kholta hai (na ho to side panel)
 //   detailFields [..] / detailExtra(row) -> side panel       noAdd, noEdit, noDelete, noExport, noImport, noDetail, addLabel, pageSize
-//   import {fields, required, transform(body), noDup} -> Import ke alag columns (agar form ke fields se alag chahiye)
 //   labels, render, csv, actions(row, reload, ui) -> [[label, fn]]
 export default function ListPage({ resource, cfg }) {
   const ui = useUI();
   const { crm } = useAuth();
-  const closedStages = stageInfo(crm).closed; // is business ke jeet / haar stage (late follow-up ka laal rang nahi lagta)
+  const closedStages = stageInfo(crm).closed;
   const [rows, setRows] = useState(null);
   const [q, setQ] = useState('');
   const [tab, setTab] = useState('All');
@@ -51,7 +48,7 @@ export default function ListPage({ resource, cfg }) {
   const [page, setPage] = useState(1);
   const [checked, setChecked] = useState([]);
   const [openId, setOpenId] = useState(null);
-  const [showF, setShowF] = useState(false); // phone par filters chhupe rehte hain, button se khulte hain
+  const [showF, setShowF] = useState(false);
   const [editing, setEditing] = useState(undefined); // undefined=band, null=new, row=edit
   const [importing, setImporting] = useState(false); // Import drawer
   const size = cfg.pageSize || 8;

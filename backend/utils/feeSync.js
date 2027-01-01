@@ -1,5 +1,3 @@
-// Jis plan me paisa mil chuka hai (paid ya status "Paid") uska receipt entry Fee payment history me hamesha rehni chahiye.
-// "Receive payment" button ye khud bana deta hai; ye un plans ko pakadta hai jinme paid amount seedha bhara / edit kiya gaya.
 const db = require('../config/db');
 
 let chain = Promise.resolve();
@@ -19,5 +17,4 @@ const run = async () => {
     if (eff !== paid) await db.pool.query('UPDATE payments SET paid=? WHERE id=?', [eff, p.id]);
   }
 };
-// Ek samay me ek hi sync chale, warna do requests ek hi receipt do baar bana dengi
 module.exports = () => (chain = chain.then(run, run));

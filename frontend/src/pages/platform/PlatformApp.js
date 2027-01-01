@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import './platform.css';
 
-// /platform : sirf owner ke liye. Apna alag login (backend/.env: PLATFORM_USER / PLATFORM_PASS), apna alag token.
 const KEY = 'amplemind_platform_token';
 const store = {
   get: () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } },

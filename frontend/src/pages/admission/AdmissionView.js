@@ -7,7 +7,6 @@ const show = (k, v) => (k === 'dob' && v ? v.split('-').reverse().join('-') : v)
 const sizeText = n => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB');
 const kind = t => (/^image\//.test(t) ? 'Photo' : t === 'application/pdf' ? 'PDF' : 'Word file');
 
-// View: student ki poori details + upload kiye hue documents (photo seedhe dikhti hai). Print alag hai.
 export default function AdmissionView({ v, back, print, edit }) {
   const [docs, setDocs] = useState(null), [err, setErr] = useState('');
   useEffect(() => {

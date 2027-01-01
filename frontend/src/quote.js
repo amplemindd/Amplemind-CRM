@@ -1,4 +1,3 @@
-// Quotation ka hisaab (backend ke utils/quoteCalc.js jaisa hi)
 const n = v => Number(v) || 0;
 const r2 = v => Math.round(v * 100) / 100;
 
@@ -26,7 +25,6 @@ export const calcQuote = (items = [], discountPct = 0, gstOn = true, gstRate = 1
   return { lines, subtotal, discount, taxable, gst, total: r2(taxable + gst) };
 };
 
-// Purani quotation (sirf text items) ko items me todta hai: "Item name - 12000"
 export const legacyItems = text => String(text || '').split('\n').map(s => s.trim()).filter(Boolean).map(line => {
   const m = line.match(/^(.*?)\s*[-–]\s*₹?\s*([\d,]+(?:\.\d+)?)\s*$/);
   return m ? { name: m[1], desc: '', qty: 1, rate: Number(m[2].replace(/,/g, '')), disc: 0 } : { name: line, desc: '', qty: 1, rate: 0, disc: 0 };
@@ -34,7 +32,7 @@ export const legacyItems = text => String(text || '').split('\n').map(s => s.tri
 
 // Saved quotation row -> items array
 export const itemsOf = q => {
-  if (Array.isArray(q.items)) return q.items; // quotation form ke state se
+  if (Array.isArray(q.items)) return q.items;
   try { const a = JSON.parse(q.items_json || ''); if (Array.isArray(a) && a.length) return a; } catch (e) { /* purani quotation */ }
   return legacyItems(q.items);
 };

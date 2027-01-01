@@ -10,7 +10,6 @@ export const pickFile = (f) =>
     r.readAsDataURL(f);
   });
 
-// Code 39 barcode (SVG): kisi bhi barcode scanner se padha ja sakta hai
 const C39 = {
   0: '000110100',
   1: '100100001',

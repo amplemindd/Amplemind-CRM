@@ -10,42 +10,34 @@ const { authenticate, requireRole, requireCap, requireMentor, requireStaff } = r
 const app = express();
 app.set('trust proxy', 1);
 app.use(cors());
-app.use(express.json({ limit: '30mb' })); // photos + documents (PDF / photo) JSON me aate hain
+app.use(express.json({ limit: '30mb' }));
 
 // Public: login
 app.use('/api/auth', require('./routes/auth'));
 
-// Platform (owner) panel: apna alag login (.env PLATFORM_USER / PLATFORM_PASS), CRM accounts ka poora hisab
 app.use('/api/platform', require('./routes/platform'));
 
-// Public: client ka lead form (bina login, random link se)
 app.use('/api/public/admission', require('./routes/admissions').open);
 app.use('/api/public/student', require('./routes/students').open);
 app.use('/api/public/employee-form', require('./routes/employeeForm').open);
 app.use('/api/public/form', require('./routes/publicForm'));
 
-// Live alerts (sound) + voice calls: admin aur employee dono ke liye
 app.use('/api/live', authenticate, require('./routes/live'));
 
 // Push notification register (phone / browser)
 app.use('/api/push', authenticate, require('./routes/push'));
 
-// Employee ke routes (sirf employee login wale)
 app.use('/api/student', authenticate, requireRole('student'), require('./routes/students').me);
 app.use('/api/my', authenticate, requireRole('employee'), require('./routes/my'));
 
-// Team chat (admin + employee) aur Mentor ka panel (sirf mentor employee)
 app.use('/api/tc', authenticate, requireStaff, require('./routes/teamchat'));
 app.use('/api/team', authenticate, requireRole('employee'), requireMentor, require('./routes/team'));
 
-// Department ke routes: staff manage karne wali department (hr) aur campaigns wali (marketing). Baaki department ko sirf /api/my milta hai.
 const emp = [authenticate, requireRole('employee')];
 app.use('/api/hr', ...emp, requireCap('hr'), require('./routes/hr'));
 app.use('/api/dm/campaigns', ...emp, requireCap('marketing'), require('./routes/campaigns'));
 
-// Admin ke routes (sirf admin login wale)
 const admin = [authenticate, requireRole('admin')];
-// Company branding (logo, stamp, template): padhna admin + employee dono (salary slip / offer letter print karte waqt), badalna sirf admin
 const company = require('./routes/company');
 app.get('/api/company', authenticate, company.read);
 app.put('/api/company', ...admin, company.write);
@@ -54,7 +46,7 @@ app.use('/api/students', ...admin, require('./routes/students').admin);
 app.use('/api/mentors', ...admin, require('./routes/mentors'));
 app.use('/api/admissions', ...admin, require('./routes/admissions').admin);
 app.use('/api/employee-form', ...admin, require('./routes/employeeForm').admin);
-{ const a = require('./middleware/auth'); app.use('/api/hms', a.authenticate, a.requireStaff, require('./routes/hms')); } // sirf Hospital CRM
+{ const a = require('./middleware/auth'); app.use('/api/hms', a.authenticate, a.requireStaff, require('./routes/hms')); }
 app.use('/api/recycle', ...admin, require('./routes/recycle'));
 app.use('/api/dashboard', ...admin, require('./routes/dashboard'));
 app.use('/api/customers', ...admin, require('./routes/customers'));
@@ -74,17 +66,13 @@ app.use('/api/messages', ...admin, require('./routes/messages'));
 app.use('/api/notifications', ...admin, require('./routes/notifications'));
 app.use('/api', (req, res) => res.status(404).send('Not found'));
 
-// Production: React build folder yahi se serve hota hai (npm run build ke baad)
 const BUILD = path.join(__dirname, '..', 'frontend', 'build');
 
-// Har role ka apna installable app (PWA) aur saaf link: /admin, /hr, /developer, /trainer, /digital-marketing, /sales
-// Us link par sirf usi role ka login dikhta hai, aur wahin se "Install app" hota hai.
 const APPS = { admin: { name: 'Amplemind Admin', short: 'Admin' } };
-APPS.student = { name: 'Amplemind Student', short: 'Student', color: '#10241d' }; // students ka app: /student
+APPS.student = { name: 'Amplemind Student', short: 'Student', color: '#10241d' };
 DEPTS.ALL.forEach(d => { APPS[d.slug] = { name: `Amplemind ${d.label}`, short: d.label }; });
 const isApp = s => Object.prototype.hasOwnProperty.call(APPS, s);
 
-// Naye departments ke apne icon files nahi hain: jis department ka icon nahi mila, admin wala icon de do (manifest / notification dono ke liye)
 app.get('/icons/:file', (req, res, next) => {
   const f = req.params.file;
   if (!/^[a-z0-9-]+-(192|512)\.png$/.test(f) || fs.existsSync(path.join(BUILD, 'icons', f))) return next();
@@ -103,16 +91,14 @@ app.get('/:slug/manifest.webmanifest', (req, res, next) => {
   });
 });
 
-// Purane /app/trainer jaise links ko naye saaf link par bhejo
 app.get(['/app/:slug', '/app/:slug/*'], (req, res) => res.redirect(302, isApp(req.params.slug) ? '/' + req.params.slug : '/'));
 
 app.use(express.static(BUILD, { index: false, setHeaders: (res, p) => { if (/sw\.js$/.test(p)) res.set('Cache-Control', 'no-cache'); } })); // sw.js hamesha fresh
 
-// Baaki saare pages (/, /admin, /trainer, /trainer/tasks ...) React ka index.html. Role ke link par us role ka manifest + mode jod dete hain.
 app.get('*', (req, res) => {
-  if (path.extname(req.path)) return res.status(404).send('Not found'); // koi file (js/css/png) nahi mili
+  if (path.extname(req.path)) return res.status(404).send('Not found');
   fs.readFile(path.join(BUILD, 'index.html'), 'utf8', (err, html) => {
-    if (err) return res.status(404).send('Frontend build nahi mila. npm run build chalao.');
+    if (err) return res.status(404).send('Frontend build not found. Run npm run build.');
     const s = req.path.split('/')[1];
     if (isApp(s)) {
       const a = APPS[s];
@@ -127,5 +113,5 @@ app.get('*', (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-db.init().then(() => { app.listen(PORT, () => console.log(`CRM chal raha hai: http://localhost:${PORT} (API)`)); require('./utils/whatsappJobs').start(); require('./utils/recycle').start(); })
-  .catch(e => { console.error('DB error - .env check karo:', e.message); process.exit(1); });
+db.init().then(() => { app.listen(PORT, () => console.log(`CRM is running: http://localhost:${PORT} (API)`)); require('./utils/whatsappJobs').start(); require('./utils/recycle').start(); })
+  .catch(e => { console.error('DB error - check .env:', e.message); process.exit(1); });

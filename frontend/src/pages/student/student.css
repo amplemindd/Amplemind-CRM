@@ -1,5 +1,4 @@
-/* Student app. Flat + clean: halka radius (8px), border wale cards, mobile pehle.
-   Mobile = neeche tab bar | Tablet = wider single column | Laptop (1024px+) = left sidebar + wide 2-column dashboard */
+
 .stp{--g:#2f7d36;--gd:#256a2c;--dk:#10241d;--lt:#8cc63f;--mut:#5d7467;--line:#dfe7e2;--bg:#f2f5f3;--r:8px;--rs:6px;
   min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--dk);display:flex;flex-direction:column;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 .stp *{box-sizing:border-box}
@@ -126,8 +125,7 @@ form.stp-card input:focus,.stp-task form textarea:focus,.stp-task form input:foc
 .stp-fb{background:#fff8e6;border-radius:var(--rs);padding:8px 10px}
 .stp-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
-/* ---------- Layout helpers (Home / Attendance / Payments / Profile) ----------
-   Mobile par ye wrappers gayab (display:contents) aur .stp-oN se order set hota hai. Laptop par 2 columns ban jate hain. */
+
 .stp-cols,.stp-colA,.stp-colB{display:contents}
 .stp-lead{margin:-6px 0 2px!important;color:var(--mut);font-size:14.5px}
 .stp-hr{display:none}
@@ -204,7 +202,7 @@ form.stp-card input:focus,.stp-task form textarea:focus,.stp-task form input:foc
   .stp-cal{gap:8px}.stp-cal i{font-size:12.5px;padding-bottom:2px}.stp-cal span{aspect-ratio:auto;height:54px;font-size:15px;border-radius:8px}
   .stp-nav b{font-size:18px}
 
-  /* Results + Assignments (cards 2 / 3 ek line me) */
+  
   .stp-chart{height:250px;gap:14px}.stp-chart span{max-width:52px}.stp-chart em{font-size:12px}.stp-chart small{font-size:11px}
   .stp-main>.stp-test,.stp-main>.stp-task{grid-column:span 6}
   .stp-chips{justify-content:flex-start}.stp-chips button{flex:none;min-width:140px}

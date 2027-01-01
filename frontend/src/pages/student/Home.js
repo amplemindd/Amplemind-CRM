@@ -1,3 +1,4 @@
+import Icon from '../../components/Icon';
 import Mark from './Mark';
 import { inr, pctOf } from './util';
 
@@ -10,17 +11,16 @@ export default function Home({ notices, tasks, prof, user, att, loadAtt, results
   const pending = tasks ? tasks.filter(t => !t.submitted) : [];
   const present = !!(att && att.dates.includes(att.today));
   const dateLabel = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
-  // Mobile par order: hero, aaj ki hazri, tiles, notice, assignment, hafta. Laptop par: hero, tiles, [hafta + assignment] | [aaj ki hazri + notice]
   return (
     <>
-      <section className="stp-hero"><div><small>{greet}</small><h1>{user.name.split(' ')[0]} 👋</h1><p>{course}</p>
-        <div className="stp-hchips"><span className="stp-hchip">📅 {dateLabel}</span>{att && <span className="stp-hchip">{present ? '✔ Present today' : 'Attendance not marked yet'}</span>}</div></div>
+      <section className="stp-hero"><div><small>{greet}</small><h1>{user.name.split(' ')[0]}</h1><p>{course}</p>
+        <div className="stp-hchips"><span className="stp-hchip"><Icon name="calendar" /> {dateLabel}</span>{att && <span className="stp-hchip">{present ? '✔ Present today' : 'Attendance not marked yet'}</span>}</div></div>
         {prof && prof.photo ? <img src={prof.photo} alt="" /> : <i>{user.name.charAt(0).toUpperCase()}</i>}</section>
       <div className="stp-tiles stp-o2">
-        <button onClick={() => go('attendance')}><span className="ic g">✔</span><small>Attendance this month</small><b>{pct}%</b><em>{att ? att.dates.length : 0} of {att ? att.classDays : 0} days</em></button>
+        <button onClick={() => go('attendance')}><span className="ic g"><Icon name="check" /></span><small>Attendance this month</small><b>{pct}%</b><em>{att ? att.dates.length : 0} of {att ? att.classDays : 0} days</em></button>
         <button onClick={() => go('payments')}><span className="ic o">₹</span><small>Fees pending</small><b className={due ? 'bad' : 'ok'}>{fees && fees.plans.length ? inr(due) : '–'}</b><em>{!fees || !fees.plans.length ? 'No fee plan yet' : next ? 'Due ' + next.next_due : due ? 'Balance due' : 'All paid'}</em></button>
-        <button onClick={() => go('results')}><span className="ic b">★</span><small>Latest result</small><b>{last ? pctOf(last) + '%' : '–'}</b><em>{last ? last.title : 'No result yet'}</em></button>
-        <button onClick={() => go('assignments')}><span className="ic p">✎</span><small>Assignments to do</small><b className={pending.length ? 'bad' : 'ok'}>{tasks ? pending.length : '–'}</b><em>{!tasks ? 'Loading…' : pending.length ? 'Open and submit' : 'All caught up'}</em></button>
+        <button onClick={() => go('results')}><span className="ic b"><Icon name="chart" /></span><small>Latest result</small><b>{last ? pctOf(last) + '%' : '–'}</b><em>{last ? last.title : 'No result yet'}</em></button>
+        <button onClick={() => go('assignments')}><span className="ic p"><Icon name="edit" /></span><small>Assignments to do</small><b className={pending.length ? 'bad' : 'ok'}>{tasks ? pending.length : '–'}</b><em>{!tasks ? 'Loading…' : pending.length ? 'Open and submit' : 'All caught up'}</em></button>
       </div>
       <div className="stp-cols">
         <div className="stp-colA">

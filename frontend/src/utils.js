@@ -18,7 +18,6 @@ export const printDoc = html => {
 // Field helper: F('name','Label','type',{opts,src,def})
 export const F = (name, label, type = 'text', x = {}) => ({ name, label, type, ...x });
 
-// Table data ko Excel/CSV file me download karo
 export const csvDownload = (name, head, rows) => {
   const esc = v => { const s = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const text = '\ufeff' + [head, ...rows].map(r => r.map(esc).join(',')).join('\r\n');
@@ -34,18 +33,14 @@ export const copyText = async text => {
     let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { /* ignore */ } t.remove(); return ok;
   }
 };
-// Employee ke liye random password
 export const genPassword = () => {
   const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint32Array(8); crypto.getRandomValues(a);
   return Array.from(a, n => c[n % c.length]).join('');
 };
-// Login page ka link (admin ya employee)
 export const portalUrl = role => window.location.origin + '/' + role;
-// Department ka login link (e.g. HR -> https://site.com/hr)
 export const deptUrl = slug => window.location.origin + '/' + slug;
 export const fmtMonth = m => (m ? new Date(m + '-01T00:00:00').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : '—');
 
-// Salary slip ka print HTML (admin, HR aur employee teeno use karte hain)
 export const salarySlipHtml = (r, company) => {
   const n = v => '₹' + Number(v || 0).toLocaleString('en-IN');
   const row = (a, b) => `<tr><td style="padding:7px 10px;border:1px solid #ccd">${a}</td><td style="padding:7px 10px;border:1px solid #ccd;text-align:right">${b}</td></tr>`;
@@ -68,12 +63,10 @@ export const salarySlipHtml = (r, company) => {
     <p style="color:#777;font-size:12px;margin-top:30px">This is a computer generated salary slip.</p></div>`;
 };
 
-// Status / stage ko rang dene ke liye
 const TONES = { lead: 'gray', contacted: 'blue', quotation: 'amber', negotiation: 'violet', customer: 'green', lost: 'red',
   draft: 'gray', sent: 'blue', accepted: 'green', rejected: 'red', pending: 'amber', 'partly paid': 'blue', paid: 'green',
   open: 'amber', 'in progress': 'blue', done: 'green', active: 'green', inactive: 'gray', hot: 'red', warm: 'amber', cold: 'blue',
   high: 'red', medium: 'amber', low: 'gray', present: 'green', absent: 'red', enabled: 'green', disabled: 'gray' };
-// Pipeline ke stages har business ke alag hote hain. Rang position se milta hai: 1st gray, 2nd blue, 3rd amber, 4th violet, jeet green, haar red.
 const STAGE_TONE_BY_POS = ['gray', 'blue', 'amber', 'violet', 'green', 'red'];
 let STAGE_TONES = {};
 export const setStageTones = stages => { STAGE_TONES = Object.fromEntries((stages || []).map((s, i) => [String(s).toLowerCase(), STAGE_TONE_BY_POS[i] || 'gray'])); };
@@ -91,7 +84,6 @@ export const timeAgo = s => {
   const h = Math.round(m / 60); if (h < 24) return h + ' hr ago';
   return Math.round(h / 24) + ' day' + (Math.round(h / 24) > 1 ? 's' : '') + ' ago';
 };
-// Image file ko chhota karke JPEG data URL banata hai (photo DB me save karne ke liye)
 export const fileToDataUrl = (file, maxPx = 400, quality = 0.82) => new Promise((resolve, reject) => {
   if (!file || !/^image\//.test(file.type)) return reject(new Error('Please choose an image file'));
   if (file.size > 12 * 1024 * 1024) return reject(new Error('Image is too large (max 12 MB)'));

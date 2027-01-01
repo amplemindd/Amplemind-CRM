@@ -7,7 +7,6 @@ export default function AdmissionForm() {
   const { token } = useParams();
   const [slots, setSlots] = useState([]), [docs, setDocs] = useState({}), [courses, setCourses] = useState(null), [company, setCompany] = useState(null), [terms, setTerms] = useState(window.location.hash === '#terms'), [f, setF] = useState({ country: 'India', nationality: 'Indian' }), [ok, setOk] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
   useEffect(() => { api('GET', 'public/admission/' + token).then(r => { setCompany(r.company); setCourses(r.courses); setSlots(r.docSlots || []); }).catch(e => setErr(e.message)); }, [token]);
-  // Terms ka alag page: #terms. Phone ka Back button bhi form par wapas laata hai, bhara hua data rehta hai.
   useEffect(() => {
     const on = () => { setTerms(window.location.hash === '#terms'); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', on);

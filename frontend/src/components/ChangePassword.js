@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { api } from '../api';
 import { useUI } from './UI';
 
-// Admin aur employee dono apna password yahin se badalte hain
 export default function ChangePassword() {
   const ui = useUI();
   const [v, setV] = useState({ current: '', next: '', again: '' });

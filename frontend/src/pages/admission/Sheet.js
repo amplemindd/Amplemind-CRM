@@ -2,7 +2,6 @@ import { Head, SECTIONS, Terms } from './shared';
 
 const show = (k, v) => (k === 'dob' && v ? v.split('-').reverse().join('-') : v);
 
-// Naam aur email ko poori line milti hai, taaki lamba email toot kar neeche na aaye
 const WIDE = ['fullName', 'email'];
 const order = list => [...list].sort((a, b) => WIDE.includes(b[0]) - WIDE.includes(a[0]));
 

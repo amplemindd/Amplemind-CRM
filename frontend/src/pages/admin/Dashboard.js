@@ -11,7 +11,6 @@ import './dashboard.css';
 
 const PRODUCTS_SHOWN = 6;
 
-// Ek card me koi dikkat aaye to baaki dashboard na bigde: wahi card "could not be shown" dikhata hai (aur console me error)
 class Safe extends Component {
   constructor(p) { super(p); this.state = { bad: false }; }
   static getDerivedStateFromError() { return { bad: true }; }
@@ -26,7 +25,6 @@ const pct = (v, max) => Math.min(100, (v / Math.max(1, max)) * 100) + '%';
 
 const n = v => Number(v) || 0;
 const PAL = ['#2557d6', '#17a673', '#f0a020', '#8b5cf6', '#e0533d', '#14b8c4', '#94a3b8'];
-// Stage ka rang position se: 1st gray, 2nd blue, 3rd purple, 4th amber, jeet green, haar red
 const STAGE_COLORS = ['#94a3b8', '#4a8fe0', '#8b5cf6', '#f0a020', '#17a673', '#e0533d'];
 const TEMP_COL = { Hot: '#e0533d', Warm: '#f0a020', Cold: '#4a8fe0' };
 const QUOTE_COL = { Draft: '#94a3b8', Sent: '#4a8fe0', Accepted: '#17a673', Rejected: '#e0533d', Expired: '#f0a020' };
@@ -81,7 +79,6 @@ const CSS = `
 
 const Empty = () => <p className="dsh-empty dc-empty">No data yet.</p>;
 
-// Chart card (andar koi dikkat aaye to sirf wahi card "could not be shown" dikhata hai)
 function ChartCard({ title, sub, wide, to, children }) {
   return (
     <Safe label={title}>
@@ -123,7 +120,6 @@ function Donut({ data, fmt = String, centerFmt, centerLabel = 'Total' }) {
   );
 }
 
-// Chart ko card ki asli width par banate hain (viewBox se khinchte nahi), isliye text / dots hamesha normal size ke rehte hain
 function useWidth() {
   const ref = useRef(null);
   const [w, setW] = useState(0);
@@ -229,7 +225,6 @@ function HBars({ data, fmt = String, color = PAL[0] }) {
 }
 const byName = (list, key) => Object.fromEntries((list || []).map(r => [r.name, n(r[key])]));
 
-// Admin ka Dashboard (backend: GET /api/dashboard sirf admin ke liye hai)
 export default function Dashboard() {
   const ui = useUI();
   const { user, crm } = useAuth();
@@ -272,7 +267,7 @@ export default function Dashboard() {
   ].filter(x => x[1] > 0);
 
   const tasksDone = n(d.tasksDone), tasksLate = Math.min(n(d.overdueTasks), n(d.tasksOpen));
-  const tasksOpen = n(d.tasksOpen) - tasksLate; // backend ka tasksOpen overdue ko bhi ginta hai, isliye alag kiya
+  const tasksOpen = n(d.tasksOpen) - tasksLate;
   const tasksAll = tasksDone + tasksOpen + tasksLate;
   const products = [...(d.byProduct || [])].sort((a, b) => (n(b.customers) + n(b.leads)) - (n(a.customers) + n(a.leads)));
   const maxProd = Math.max(1, ...products.map(p => n(p.customers) + n(p.leads)));

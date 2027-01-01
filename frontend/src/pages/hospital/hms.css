@@ -11,7 +11,7 @@
 .hms-cards .card{margin:0;text-decoration:none;color:var(--text)}.hms-cards b{display:block;font-size:28px}.hms-cards span{color:var(--muted);font-size:13px}
 .hms-med{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .hms-med>input{flex:1 1 110px;min-width:0}.hms-med>input[type=number]{flex:0 0 80px}.hms-med span{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
-/* Doctor / hospital screens ka design */
+
 .hx .card{border-radius:14px;border:1px solid var(--line)}
 .hx h3{margin:0 0 10px;font-size:16px}
 .hx-hero{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;background:linear-gradient(120deg,#0b4f3d,#0f8a66);color:#fff;border-radius:18px;padding:24px 28px;margin-bottom:16px}
@@ -48,7 +48,7 @@
 .hx-empty b{display:block;color:var(--text);font-size:15px}
 .hms-form h3{margin:0}.hms-acts .btn{margin-right:4px}
 @media(prefers-reduced-motion:reduce){.hx-tile{transition:none}}
-/* Stat cards: seedhi patti upar, label ek line me, number bada */
+
 .hx-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
 .hx-stat{position:relative;overflow:hidden;flex-direction:column;align-items:flex-start;gap:12px;border-left:1px solid var(--line);padding:18px 16px 16px;transition:transform .15s,box-shadow .15s}
 .hx-stat::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--c)}
@@ -59,7 +59,7 @@
 @media(max-width:1350px){.hx-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.hx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hx-stat span{white-space:normal}}
 @media(prefers-reduced-motion:reduce){.hx-stat{transition:none}}
-/* Chhote stat cards: icon aur number ek hi line me */
+
 .hx-stats{gap:10px}
 .hx-stat{flex-direction:row;align-items:center;gap:10px;padding:12px;border-radius:12px}
 .hx-stat::before{height:3px}

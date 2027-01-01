@@ -1,8 +1,4 @@
-/* =====================================================================
-   Amplemind CRM - data screens (ui.css, index.css ke baad load hota hai)
-   Lists / tables / filters / drawer / popups / kanban / chat / messages /
-   quotation builder. Har section ke neeche uska mobile (responsive) rule hai.
-   ===================================================================== */
+
 
 /* ---------- toolbar: search + filters + tabs ---------- */
 .tools{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
@@ -43,7 +39,7 @@ td.num,th.num{text-align:right}
 th.chk,td.chk{width:46px;padding:0 0 0 18px;vertical-align:middle}
 td.chk input,th.chk input{display:block;margin:0}
 tr.sel{background:var(--primary-t)}
-/* chhota data ek line me, lamba text max 2 line */
+
 td.c-phone,td.c-city,td.c-value,td.c-followup_date,td.c-stage,td.c-temperature,td.c-lead_source,td.c-status,td.c-due{white-space:nowrap}
 td.c-business{min-width:150px;max-width:230px}td.c-product{min-width:140px;max-width:200px}
 .prim b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
@@ -51,7 +47,7 @@ td.c-business{min-width:150px;max-width:230px}td.c-product{min-width:140px;max-w
 .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
 .only-narrow{display:none}
 @media(max-width:1500px){.c-city{display:none}.only-narrow{display:block}}
-/* Actions: table scroll ho tab bhi dikhe */
+
 th.act-cell,td.act-cell{padding-left:8px;padding-right:14px;position:sticky;right:0;z-index:2;background:#fff;box-shadow:-10px 0 10px -10px rgba(16,26,46,.18)}
 th.act-cell{background:#f8f9fb;z-index:3}
 tbody tr:hover td.act-cell{background:#f6f8fc}tr.sel td.act-cell{background:var(--primary-t)}
@@ -67,7 +63,7 @@ tbody tr:hover .acts .btn.icon{opacity:1}
 .pg button{min-width:36px;height:36px;border:1px solid var(--line);background:var(--surface);border-radius:9px;font-weight:700;cursor:pointer}
 .pg button:hover:not(:disabled){background:var(--gray-t)}.pg button.on{background:var(--primary);border-color:var(--primary);color:#fff}.pg button:disabled{opacity:.45;cursor:default}
 
-/* ---------- detail panel (list ke saath) ---------- */
+
 .split{display:block}
 .dscrim{display:none}
 .split.has{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
@@ -173,7 +169,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer
    RESPONSIVE (data screens)
    ===================================================================== */
 @media(max-width:1100px){
-  /* detail panel: list ke neeche nahi, bottom sheet ban jata hai */
+  
   .split.has,.split.has.wide{display:block}
   .dscrim{display:block;position:fixed;inset:0;z-index:69;background:rgba(16,26,46,.5);animation:fade .15s}
   .dpanel{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:70;max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;border-width:0;box-shadow:var(--shadow-lg);animation:sheet .2s ease-out}
@@ -231,12 +227,12 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer
   table.rt .acts .wa-i{background:var(--green-t)}
   table.rt .acts .btn.icon.del{background:var(--red-t);color:var(--red);margin-left:auto}
   table.rt td.c-city{display:none}
-  /* baaki (custom) tables: side me scroll */
+  
   table:not(.rt){min-width:560px}
   .pager{justify-content:center;text-align:center}
   .pg{flex-wrap:wrap;justify-content:center}.pg button{min-width:40px;height:40px}
 
-  /* drawer = poori screen ki sheet */
+  
   .drawer,.drawer.wide{width:100vw;animation:sheet .2s ease-out}
   .drawer header,.modal header{padding:14px 16px}
   .drawer .body{padding:16px}
@@ -251,7 +247,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer
   .modal footer{padding:12px 16px;flex-wrap:wrap}.modal footer .btn{flex:1 1 auto}
   .modal .body{padding:18px 16px}
 
-  /* kanban: ek screen me ek column, swipe se agla */
+  
   .kan{grid-auto-columns:minmax(272px,86%);margin:0 -14px;padding:0 14px 12px;scroll-padding:0 14px}
 
   /* quotation builder: har item ek chhota card */
@@ -276,11 +272,9 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer
   .dpanel footer .btn:not(.icon){flex-basis:100%}
 }
 
-/* =====================================================================
-   POLISH (mobile + avatars + dashboard + chat) - sabse neeche, taaki upar ke rules ko override kare
-   ===================================================================== */
 
-/* ---------- avatar: photo ho to photo dikhe ---------- */
+
+
 .av{overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
 .av.sm{width:34px;height:34px;font-size:14px}
@@ -315,7 +309,7 @@ label.chk{display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer
 .chat-in textarea::-webkit-scrollbar{display:none}
 .tk-chat .taskchat{margin-top:4px}
 .tk-chat .chat{border-radius:12px}
-/* keyboard / type karte waqt floating chat button chhup jaye taaki send button na dhake */
+
 body:has(.chat-in textarea:focus) .fab{display:none}
 
 /* ---------- profile page ---------- */
@@ -327,12 +321,12 @@ body:has(.chat-in textarea:focus) .fab{display:none}
 
 /* ---------- tablet + phone ---------- */
 @media(max-width:960px){
-  /* floating button aakhri content ko na dhake */
+  
   .page{padding-bottom:96px}
 }
 
 @media(max-width:720px){
-  /* stat cards: side-scroll nahi, saaf 2 column grid (kuch bhi adha kata nahi dikhega) */
+  
   .strip,.cards{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-columns:auto;gap:10px;margin:0 0 16px;padding:0;overflow:visible;scroll-snap-type:none}
   .strip>:last-child:nth-child(odd),.cards>:last-child:nth-child(odd){grid-column:1/-1}
   .scard{flex-direction:column;align-items:flex-start;gap:10px;padding:13px 14px}
@@ -341,7 +335,7 @@ body:has(.chat-in textarea:focus) .fab{display:none}
   .scard b{font-size:19px}
   .stat{padding:12px 14px}.stat span{font-size:12.5px}.stat b{font-size:19px}
 
-  /* list cards (Employees, Follow-ups, Salary slips...): naam sabse upar, checkbox ke neeche kuch na chhupe */
+  
   table.rt tbody tr{display:flex;flex-direction:column;padding:16px 16px 12px;margin:0}
   table.rt td.is-prim{order:-1;padding:0 40px 10px 0;margin-bottom:6px;border-bottom:1px solid var(--line2)}
   table.rt td.c-id{padding-right:0}
@@ -360,7 +354,7 @@ body:has(.chat-in textarea:focus) .fab{display:none}
   .filterbtn{min-height:44px}
   .tabs{margin-bottom:14px}
 
-  /* header buttons: ek ke neeche ek nahi, barabar */
+  
   .phead .row-gap{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .phead .row-gap .btn:only-child,.phead .row-gap .btn.primary:last-child:nth-child(odd){grid-column:1/-1}
   .phead>div:last-child:empty{display:none}
@@ -369,7 +363,7 @@ body:has(.chat-in textarea:focus) .fab{display:none}
   .empty{padding:44px 18px}
   .empty .btn{width:100%}
 
-  /* kanban: columns ko thoda ooncha taaki khali na lage */
+  
   .col{min-height:120px}
   .kan{padding-bottom:16px}
 

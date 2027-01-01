@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { printReceipt } from '../../printA4';
 import { inr } from './util';
 
-// Print / PDF: institute ka logo, amount in words aur us receipt tak ka balance ke saath
 const printOne = (r, fees) => {
   const plans = fees.plans.filter(p => p.for_what === r.for_what), p = plans[0];
   const same = fees.receipts.filter(x => x.for_what === r.for_what).sort((a, b) => (a.paid_iso + a.receipt_no).localeCompare(b.paid_iso + b.receipt_no));

@@ -1,4 +1,3 @@
-// Offer letters: admin aur HR dono yahi use karte hain
 const wrap = require('../utils/wrap');
 
 module.exports = require('../utils/crud')('offer_letters', {

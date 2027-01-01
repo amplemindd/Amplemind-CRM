@@ -1,4 +1,3 @@
-// Quotation ka hisaab (frontend aur backend dono ka formula ek hi hai)
 const n = v => Number(v) || 0;
 const r2 = v => Math.round(v * 100) / 100;
 

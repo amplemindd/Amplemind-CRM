@@ -1,11 +1,8 @@
-// WhatsApp Cloud API (Meta): har company apna Phone Number ID + Access Token Settings me daalti hai.
-// sendTemplate() kabhi exception nahi fekta: galti ho to whatsapp_log me likh deta hai, main kaam chalta rehta hai.
 const crypto = require('crypto');
 const db = require('../config/db');
 const SECRET = require('../config/secret');
 
 const API = 'https://graph.facebook.com/v20.0';
-// type: [label, default Meta template name, template variables (Settings me dikhte hain), kisko jata hai, kab jata hai]
 const TYPES = {
   admin_lead: ['New form alert (to you)', 'new_form_alert', '{{1}} person name, {{2}} mobile number, {{3}} form / course, {{4}} company name', 'Admin', 'As soon as anyone submits an enquiry or admission form'],
   enquiry: ['Enquiry thank-you', 'enquiry_thanks', '{{1}} person name, {{2}} company name', 'Customer', 'Right after an enquiry form is submitted'],
@@ -24,7 +21,6 @@ let ready;
 const setup = () => ready || (ready = (async () => {
   const cols = Object.entries(TYPES).map(([k, v]) => `${k}_on TINYINT NOT NULL DEFAULT 0, ${k}_template VARCHAR(100) NOT NULL DEFAULT '${v[1]}', ${k}_lang VARCHAR(12) NOT NULL DEFAULT 'en'`).join(', ');
   await db.raw.query(`CREATE TABLE IF NOT EXISTS whatsapp_settings (tenant_id INT PRIMARY KEY, phone_number_id VARCHAR(40) NOT NULL DEFAULT '', token_enc TEXT NULL, enabled TINYINT NOT NULL DEFAULT 0, remind_hour TINYINT NOT NULL DEFAULT 10, admin_phone VARCHAR(20) NOT NULL DEFAULT '', ${cols})`);
-  // Purani table me naye message types / remind_hour ke columns jodo (sirf jo missing hain)
   const [have] = await db.raw.query(`SELECT column_name c FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='whatsapp_settings'`);
   const got = new Set(have.map(x => x.c.toLowerCase())), add = [];
   if (!got.has('remind_hour')) add.push('ADD COLUMN remind_hour TINYINT NOT NULL DEFAULT 10');
@@ -33,13 +29,11 @@ const setup = () => ready || (ready = (async () => {
     if (!got.has(k + '_on')) add.push(`ADD COLUMN ${k}_on TINYINT NOT NULL DEFAULT 0, ADD COLUMN ${k}_template VARCHAR(100) NOT NULL DEFAULT '${v[1]}', ADD COLUMN ${k}_lang VARCHAR(12) NOT NULL DEFAULT 'en'`);
   });
   if (add.length) await db.raw.query(`ALTER TABLE whatsapp_settings ${add.join(', ')}`);
-  // Ek din me ek hi baar bhejne ke liye (attendance / follow-up reminder)
   await db.raw.query(`CREATE TABLE IF NOT EXISTS whatsapp_sent (tenant_id INT NOT NULL, kind VARCHAR(20) NOT NULL, ref_id INT NOT NULL, day DATE NOT NULL, PRIMARY KEY (tenant_id, kind, ref_id, day))`);
   await db.raw.query(`CREATE TABLE IF NOT EXISTS whatsapp_log (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL, to_phone VARCHAR(20) NOT NULL, type VARCHAR(20) NOT NULL, template VARCHAR(100) NOT NULL DEFAULT '',
     status VARCHAR(10) NOT NULL, error VARCHAR(300) NOT NULL DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, KEY(tenant_id, id))`);
 })().catch(e => { ready = null; throw e; }));
 
-// ---- Token encryption (AES-256-GCM, key = JWT secret se) ----
 const key = () => crypto.createHash('sha256').update('whatsapp-token:' + SECRET()).digest();
 const encrypt = text => {
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key(), iv);
@@ -51,7 +45,7 @@ const decrypt = b64 => {
     const b = Buffer.from(String(b64 || ''), 'base64'), d = crypto.createDecipheriv('aes-256-gcm', key(), b.subarray(0, 12));
     d.setAuthTag(b.subarray(12, 28));
     return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
-  } catch (e) { return ''; } // chaabi badal gayi ho to token dobara daalna padega
+  } catch (e) { return ''; }
 };
 const mask = t => (t ? '••••' + t.slice(-4) : '');
 
@@ -62,7 +56,6 @@ const load = async tenantId => {
   Object.entries(TYPES).forEach(([k, v]) => { s[k] = { on: !!(r && r[k + '_on']), template: (r && r[k + '_template']) || v[1], lang: (r && r[k + '_lang']) || 'en' }; });
   return s;
 };
-// Frontend ko token kabhi wapas nahi jata, sirf "••••1234"
 const publicSettings = async tenantId => {
   const s = await load(tenantId), out = { ...s, token_mask: mask(s.token), configured: !!(s.phone_number_id && s.token), meta: Object.entries(TYPES).map(([k, v]) => ({ k, label: v[0], vars: v[2], who: v[3], when: v[4] })) };
   delete out.token;
@@ -97,7 +90,6 @@ const save = async (tenantId, b) => {
   await db.raw.query(`INSERT INTO whatsapp_settings (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')}) ON DUPLICATE KEY UPDATE ${cols.filter(c => c !== 'tenant_id').map(c => `${c}=VALUES(${c})`).join(',')}`, cols.map(c => d[c]));
 };
 
-// India ke liye 91 prefix: 9876543210 / 09876543210 / +91 98765 43210 -> 919876543210
 const normalizePhone = p => {
   let n = String(p || '').replace(/\D/g, '').replace(/^00/, '');
   if (n.length === 11 && n[0] === '0') n = n.slice(1);
@@ -114,7 +106,6 @@ const log = async (tenantId, to, type, template, status, error) => {
   } catch (e) { console.error('whatsapp log:', e.message); }
 };
 
-// Meta ko template message bhejo. { to, type: fee|enquiry|assignment, params: [..] }, opts.force = test (ON/OFF check nahi), opts.template/lang = override
 const sendTemplate = async (tenant, { to, type, params = [], force = false, template, lang } = {}) => {
   const tenantId = tenant && typeof tenant === 'object' ? tenant.id || 0 : Number(tenant) || 0;
   let tpl = template || '', phone = '';
@@ -153,12 +144,10 @@ const sendTemplate = async (tenant, { to, type, params = [], force = false, temp
 const dmy = d => { const x = new Date(d); return Number.isNaN(x.getTime()) ? String(d || '') : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 const companyName = async () => { try { const [[c]] = await db.pool.query('SELECT name FROM company_profile ORDER BY id LIMIT 1'); const t = db.currentTenant(); return (c && c.name) || (t && t.id ? t.name : '') || 'our institute'; } catch (e) { return 'our institute'; } };
 
-// Trigger 2: enquiry / lead form submit (request ke tenant me chalta hai). Background me, form ko slow nahi karta.
 const enquiryThanks = ({ name, phone }) => {
   const t = db.currentTenant();
   companyName().then(co => sendTemplate(t, { to: phone, type: 'enquiry', params: [name || 'there', co] })).catch(() => {});
 };
-// Trigger 3: naya assignment, us course ke active students ko
 const assignmentNotice = (tenantId, { title, due, course }) => {
   (async () => {
     await setup();
@@ -169,18 +158,15 @@ const assignmentNotice = (tenantId, { title, due, course }) => {
   })().catch(e => console.error('whatsapp assignment:', e.message));
 };
 
-// Kisi bhi tenant ki company ka naam (request ke bahar / alag tenant ke liye bhi chalta hai)
 const companyOf = async tenant => {
   try { return await db.runAs(tenant, () => companyName()); } catch (e) { return (tenant && tenant.name) || 'our institute'; }
 };
-// Background me bhejo: form / payment / task ko slow nahi karta, aur kabhi fail nahi hota.
-// params = array ya function(company) -> array
 const notifyBg = (tenant, type, to, params) => {
   if (!to) return;
   (async () => {
     const t = tenant && typeof tenant === 'object' ? tenant : { id: Number(tenant) || 0 };
     const s = await load(t.id || 0);
-    if (!s.enabled || !(s[type] && s[type].on)) return; // band hai to company ka naam bhi nahi nikalte
+    if (!s.enabled || !(s[type] && s[type].on)) return;
     const co = await companyOf(t);
     await sendTemplate(t, { to, type, params: typeof params === 'function' ? params(co) : params });
   })().catch(e => console.error('whatsapp ' + type + ':', e.message));
@@ -191,7 +177,6 @@ const receipt = (tenant, { name, phone, amount, receipt: no, balance }) => notif
 const employeeFormThanks = (tenant, { name, phone }) => notifyBg(tenant, 'employee_form', phone, co => [name || 'there', co]);
 const taskAssigned = (tenant, { name, phone, title, deadline }) => notifyBg(tenant, 'task', phone, co => [name || 'there', title, deadline ? dmy(deadline) : 'No deadline', co]);
 
-// Koi bhi enquiry / admission form bhare to admin ke mobile par alert
 const adminAlert = (tenant, { name, phone, about }) => {
   (async () => {
     const t = tenant && typeof tenant === 'object' ? tenant : { id: Number(tenant) || 0 };

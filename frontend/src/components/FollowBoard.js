@@ -7,7 +7,6 @@ import FollowRow from './FollowRow';
 import Icon from './Icon';
 import { useUI } from './UI';
 
-// Follow-up list (Overdue / Today / Upcoming). Admin aur employee dono yahi use karte hain, bas base alag hai.
 export default function FollowBoard({ base = 'customers' }) {
   const ui = useUI();
   const { crm } = useAuth();

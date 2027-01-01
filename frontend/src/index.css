@@ -1,9 +1,4 @@
-/* =====================================================================
-   Amplemind CRM - design system (index.css)
-   Isme: colors, typography, layout, sidebar, mobile topbar + bottom nav,
-   buttons, forms, cards, dashboard, login. Data tables / chat / drawers
-   ke styles ui.css me hain (ye file pehle load hoti hai).
-   ===================================================================== */
+
 :root{
   --ink:#0f1b33;--ink2:#1b2b4d;
   --bg:#f3f5f9;--surface:#fff;--line:#e3e7ee;--line2:#eef1f6;
@@ -17,7 +12,7 @@
   --side:256px;--top:56px;--bn:62px;
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
 }
-/* Employee portal ka rang (teal): admin se alag pehchaan. body par bhi lagta hai taaki popup / toast ka rang bhi mile */
+
 .employee{--primary:#0f766e;--primary-d:#0b5d57;--primary-t:#e0f3f1;--ring:rgba(15,118,110,.2)}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -242,7 +237,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer
 @media(max-width:1100px){
   .page{padding:24px 24px 56px}
   .dash{grid-template-columns:1fr}
-  /* employee dashboard: pehle attendance (check in), phir tasks, phir notices */
+  
   .dash-side{display:contents}
   .dash-side .att{order:-2}.dash>div:first-child{order:-1}
   .portals.three{grid-template-columns:repeat(2,minmax(0,290px))}
@@ -313,7 +308,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer
   .todo .sub{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .tk{padding:14px}.tk-main{min-width:0;flex-basis:100%}.tk .btns{width:100%}.tk .btns .btn{flex:1 1 auto}
   .att-time b{font-size:24px}
-  /* touch ke liye bade controls, aur iOS zoom na ho */
+  
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{font-size:16px;min-height:46px}
   .btn{min-height:44px}.btn.sm{min-height:38px}.btn.icon{min-height:40px;min-width:40px}
   .toasts{left:12px;right:12px;top:calc(var(--top) + var(--sat) + 10px);bottom:auto;align-items:stretch}

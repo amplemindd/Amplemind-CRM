@@ -3,8 +3,6 @@ import { fileToDataUrl } from '../utils';
 import { useUI } from './UI';
 import Icon from './Icon';
 
-// Photo chunne ka box (preview + Choose / Remove). Photo chhoti hokar JPEG ban jati hai.
-// round = gol preview (profile photo), maxPx = photo ka max size
 export default function ImagePick({ value, onChange, round = false, maxPx = 400, quality = 0.82, label = 'Choose photo', id }) {
   const ui = useUI();
   const ref = useRef();

@@ -1,19 +1,9 @@
-// Department-wise login. Har BUSINESS TYPE ki apni departments hoti hain (School = Teaching Staff, Hospital = Doctors ...).
-// Har department ka apna login page (/<slug>) aur apna sidebar hota hai.
 //
-// cap = department ko kaunsi khaas power milti hai:
-//   'hr'        = staff manage kare (Employees, Team attendance, Salary slips, Offer letter) + signature compulsory
-//   'sales'     = My leads + Follow-ups dikhte hain
-//   'marketing' = Campaigns page dikhta hai
 //   (khali)     = normal staff: My tasks, attendance, salary slips
 //
-// Kisi business ki departments badalni ho to neeche BY_INDUSTRY me us business ki line badlo.
-// Format: 'Department ka naam' ya 'Department ka naam|cap'.  Har business me pehli department 'hr' wali hoti hai.
-// (industry keys backend/config/industries.js me hain)
 
 const RESERVED = ['admin', 'api', 'register', 'login', 'form', 'icons', 'app', 'static', 'employee', 'messages', 'tasks', 'my', 'student', 'student-login', 'chat', 'mentor'];
 
-// Purane (original) 5 departments: naam + link badle nahi, taaki purana data aur purane login chalte rahein
 const LEGACY = [
   { key: 'HR', slug: 'hr', label: 'HR', cap: 'hr', desc: 'Employees, team attendance and salary slips.' },
   { key: 'Developer', slug: 'developer', label: 'Developer', cap: '', desc: 'Your tasks, attendance and salary slips.' },
@@ -104,13 +94,12 @@ const slugify = s => {
   return x;
 };
 
-// Saari departments (sab businesses ki) ek registry me. key = department ka naam (employees.department me yahi save hota hai)
 const ALL = [];
 const byKey = new Map();
 const add = d => {
   const old = byKey.get(d.key);
   if (old) {
-    if (old.cap !== d.cap) throw new Error(`Department "${d.key}" ki cap alag-alag jagah alag hai (${old.cap || '-'} / ${d.cap || '-'})`);
+    if (old.cap !== d.cap) throw new Error(`Department "${d.key}" has different caps in different places (${old.cap || '-'} / ${d.cap || '-'})`);
     return old;
   }
   byKey.set(d.key, d); ALL.push(d); return d;
@@ -126,11 +115,9 @@ const parse = s => {
 const lists = {};
 Object.keys(BY_INDUSTRY).forEach(k => { lists[k] = BY_INDUSTRY[k].map(parse); });
 
-// slug duplicate nahi hona chahiye (do departments ka ek hi login link)
 const seen = {};
-ALL.forEach(d => { if (seen[d.slug]) throw new Error(`Department slug "${d.slug}" duplicate hai`); seen[d.slug] = 1; });
+ALL.forEach(d => { if (seen[d.slug]) throw new Error(`Department slug "${d.slug}" is duplicated`); seen[d.slug] = 1; });
 
-// Is business ki departments (General / unknown business = purani 5)
 const forIndustry = industry => lists[industry] || LEGACY;
 const has = key => byKey.has(key);
 const find = key => byKey.get(key) || null;

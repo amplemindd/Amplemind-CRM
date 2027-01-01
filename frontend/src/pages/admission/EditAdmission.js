@@ -3,7 +3,6 @@ import { api } from '../../api';
 import { openDataUrl } from '../../components/FilePick';
 import { DocFields, SECTIONS } from './shared';
 
-// Admin ke liye edit screen: same fields jo student form me hain
 export default function EditAdmission({ r, courses, slots = [], close, saved }) {
   const [docs, setDocs] = useState({}), [f, setF] = useState(r), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const submit = async e => {
@@ -13,7 +12,7 @@ export default function EditAdmission({ r, courses, slots = [], close, saved }) 
   const input = ([k, label, type = 'text', req]) => {
     const p = { value: f[k] || '', onChange: e => setF({ ...f, [k]: e.target.value }), required: !!req };
     let list = type === 'course' ? [...courses] : Array.isArray(type) ? type : null;
-    if (list && f[k] && !list.includes(f[k])) list = [f[k], ...list]; // purana course ya value na kho jaye
+    if (list && f[k] && !list.includes(f[k])) list = [f[k], ...list];
     return <label key={k}>{label}{req ? ' *' : ''}{list && list.length ? <select {...p}><option value="">Choose…</option>{list.map(o => <option key={o}>{o}</option>)}</select> : <input type={type === 'course' ? 'text' : type} maxLength="300" {...p} />}</label>;
   };
   return (

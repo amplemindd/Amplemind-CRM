@@ -13,7 +13,6 @@ import './employeeDocs.css';
 
 const DOCS = [['signature', 'Signature'], ['aadhaar_photo', 'Aadhaar card'], ['passbook_photo', 'Bank passbook'], ['address_proof', 'Address proof'], ['resume', 'Resume'], ['offer_letter', 'Offer letter'], ['degree', 'Degree'], ['other_doc', 'Other document']];
 
-// Side panel me employee ke documents (kholne ke liye View dabao)
 function Docs({ resource, id, name, dept, other }) {
   const [d, setD] = useState(null);
   useEffect(() => { let on = true; api('GET', `${resource}/${id}/documents`).then(x => { if (on) setD(x); }).catch(() => { if (on) setD({}); }); return () => { on = false; }; }, [resource, id]);
@@ -108,8 +107,6 @@ const make = (hr, depts, openLink, openView) => ({
   actions: (r, reload, ui) => [['Print', () => printEmployee(r)], ...(hr ? [] : [['Login', manageLogin(r, reload, ui, depts)]])],
 });
 
-// base = 'employees' (admin) ya 'hr/employees' (HR login)
-// Employee form link: ye link bhejo, employee khud apni details aur documents bhar deta hai
 function LinkModal({ close, base }) {
   const [token, setToken] = useState(null), [msg, setMsg] = useState('');
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,7 +130,6 @@ function LinkModal({ close, base }) {
     </div>, document.body);
 }
 
-// Lambe numbers (Aadhaar / account) default me chhupe rehte hain, "Show" dabane par dikhte hain
 const mask = (v, keep = 4) => { const t = String(v || '').replace(/\s+/g, ''); return t.length > keep ? '•••• ' + t.slice(-keep) : t; };
 const tenure = j => {
   const d = j ? new Date(String(j).slice(0, 10) + 'T00:00:00') : null, n = new Date();
@@ -160,12 +156,10 @@ function Secret({ label, value }) {
         <button type="button" className="ev-link" onClick={() => setShow(s => !s)} aria-pressed={show}><Icon name={show ? 'eyeoff' : 'eye'} />{show ? 'Hide' : 'Show'}</button></dd></div>);
 }
 
-// View: employee ki poori details + uploaded documents (photo seedhe dikhti hai). Print alag button hai aur usme documents nahi aate.
 export function EmployeeView({ r, resource, dept, close }) {
   const [d, setD] = useState(null);
   const closeRef = useRef(null);
   useEffect(() => { let on = true; api('GET', `${resource}/${r.id}/documents`).then(x => on && setD(x)).catch(() => on && setD({})); return () => { on = false; }; }, [resource, r.id]);
-  // Esc se band, peeche ka page scroll na ho, aur Close button par focus
   useEffect(() => {
     const key = e => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', key);

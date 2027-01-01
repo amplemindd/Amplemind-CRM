@@ -1,5 +1,4 @@
 // Admin password bhool gaye? Ye chalao:   npm run reset-admin -- NayaPassword123
-// (ya kisi aur admin ke liye:  npm run reset-admin -- NayaPassword123 username)
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
@@ -13,8 +12,8 @@ if (!pass || pass.length < 6) { console.log('Use: npm run reset-admin -- <new-pa
   const [[a]] = user
     ? await db.pool.query('SELECT id, username FROM admins WHERE username=?', [user.toLowerCase()])
     : await db.pool.query('SELECT id, username FROM admins ORDER BY id LIMIT 1');
-  if (!a) { console.log('Is username ka admin nahi mila.'); process.exit(1); }
+  if (!a) { console.log('No admin found with this username.'); process.exit(1); }
   await db.pool.query('UPDATE admins SET password_hash=? WHERE id=?', [hash, a.id]);
-  console.log(`Done. "${a.username}" ka naya password set ho gaya.`);
+  console.log(`Done. "${a.username}" has a new password.`);
   process.exit(0);
 })().catch(e => { console.error(e.message); process.exit(1); });

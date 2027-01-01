@@ -1,6 +1,4 @@
-// Demo data (har section me 12 records). Chalao:   npm run seed
 // DHYAN: ye products, customers, quotations, payments, payment history, employees, tasks, attendance,
-//        salary slips, campaigns aur notices ka purana data hata kar demo data daalta hai. Admin login nahi badalta.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
@@ -9,7 +7,7 @@ const calcQuote = require('../utils/quoteCalc');
 
 const pad = n => String(n).padStart(2, '0');
 const ymd = dt => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
-const day = n => { const dt = new Date(); dt.setDate(dt.getDate() + n); return ymd(dt); };           // aaj se n din
+const day = n => { const dt = new Date(); dt.setDate(dt.getDate() + n); return ymd(dt); };
 const stamp = (n, h = 10, m = 0) => `${day(n)} ${pad(h)}:${pad(m)}:00`;
 const monthOf = off => { const dt = new Date(); dt.setDate(15); dt.setMonth(dt.getMonth() + off); return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}`; };
 
@@ -129,7 +127,7 @@ const NOTICES = [
 ];
 
 async function ins(table, obj) {
-  for (const k of Object.keys(obj)) if (k !== 'created_at' && !(k in SCHEMA[table])) throw new Error(`${table}.${k} schema me nahi hai`);
+  for (const k of Object.keys(obj)) if (k !== 'created_at' && !(k in SCHEMA[table])) throw new Error(`${table}.${k} is not in the schema`);
   const [x] = await db.pool.query(`INSERT INTO \`${table}\` SET ?`, [obj]);
   return x.insertId;
 }
@@ -201,7 +199,6 @@ async function ins(table, obj) {
       related: CUSTOMERS[dl < 0 ? 0 : (ei + 3) % CUSTOMERS.length][0], status,
       remark: remark || null, completed_at: status === 'Done' ? stamp(dl) : null }));
 
-  // Chat: task ki chat + admin ke saath seedhi chat (12 messages)
   const msg = (employee_id, task_id, sender, body, ago, readAdmin = 1, readEmp = 1) => ins('messages', { employee_id, task_id, sender,
     sender_name: sender === 'admin' ? 'Admin' : sender === 'system' ? EMPLOYEES[ids.indexOf(employee_id)][0] : EMPLOYEES[ids.indexOf(employee_id)][0],
     body, read_admin: readAdmin, read_employee: readEmp, created_at: stamp(0, 9, 0).replace(/ .*/, '') + ` ${pad(10 + Math.floor(ago / 60) % 12)}:${pad(ago % 60)}:00` });

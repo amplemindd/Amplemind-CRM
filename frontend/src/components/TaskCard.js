@@ -4,7 +4,6 @@ import TaskChat from './TaskChat';
 import { daysFrom, dueLabel, fmtDate, tone } from '../utils';
 import { useUI } from './UI';
 
-// Task ke buttons (Start / Done / Note / Reopen). Dashboard aur My tasks dono yahi use karte hain.
 export function useTaskOps(reload) {
   const ui = useUI();
   const put = async (t, body, msg) => { try { await api('PUT', 'my/tasks/' + t.id, body); ui.toast(msg); reload(); } catch (e) { ui.toast(e.message, 'err'); } };

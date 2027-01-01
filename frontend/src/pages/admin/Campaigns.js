@@ -9,7 +9,6 @@ const config = {
   cols: ['name', 'spend', 'leads', 'start_date'],
 };
 
-// base = 'campaigns' (admin) ya 'dm/campaigns' (Digital Marketing login)
 export default function Campaigns({ base = 'campaigns' }) {
   return <ListPage resource={base} cfg={config} />;
 }

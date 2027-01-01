@@ -1,4 +1,3 @@
-// Recently deleted: delete hua record 30 din tak yahan rehta hai (restore ho sakta hai), uske baad hamesha ke liye hat jata hai.
 const db = require('../config/db');
 const wrap = require('./wrap');
 
@@ -7,15 +6,13 @@ let ready;
 const setup = () => ready || (ready = (async () => {
   await db.raw.query(`CREATE TABLE IF NOT EXISTS recycle_bin (id INT AUTO_INCREMENT PRIMARY KEY, tenant_id INT NOT NULL, kind VARCHAR(40) NOT NULL,
     label VARCHAR(255) NULL, deleted_by VARCHAR(160) NULL, deleted_at DATETIME NOT NULL, KEY(tenant_id, deleted_at))`);
-  // Har delete hui row alag (photo / document wale bade records bhi aaram se save ho)
   await db.raw.query(`CREATE TABLE IF NOT EXISTS recycle_rows (id INT AUTO_INCREMENT PRIMARY KEY, bin_id INT NOT NULL, tenant_id INT NOT NULL,
     tbl VARCHAR(64) NOT NULL, fk VARCHAR(64) NULL, data LONGTEXT NOT NULL, KEY(bin_id), KEY(tenant_id))`);
 })().catch(e => { ready = null; throw e; }));
 
-// List me dikhane ke liye naam
 const labelOf = row => {
   let r = row;
-  if (r.data) { try { r = { ...r, ...JSON.parse(r.data) }; } catch (e) { /* JSON nahi hai */ } }
+  if (r.data) { try { r = { ...r, ...JSON.parse(r.data) }; } catch (e) { } }
   const v = r.business || r.contact || r.fullName || r.name || r.title || r.candidate || r.client
     || (r.employee && r.slip_month && `${r.employee} (${r.slip_month})`) || r.label || r.no || r.patient || r.Name || `#${r.id}`;
   return String(v).slice(0, 250);
@@ -23,7 +20,7 @@ const labelOf = row => {
 
 const transaction = async fn => {
   await setup();
-  const conn = await db.pool.getConnection(); // ye connection bhi CRM ke prefix wale table naam use karta hai
+  const conn = await db.pool.getConnection();
   try {
     await conn.beginTransaction();
     const out = await fn(conn);
@@ -32,14 +29,13 @@ const transaction = async fn => {
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
 };
 
-// parts = [[table, where, params, fk], ...]. Pehla part main record, baaki usse judi rows (fk = main record ki id wala column)
 const trash = (req, kind, parts) => transaction(async conn => {
   const tid = (req.tenant && req.tenant.id) || 0;
   let binId = 0;
   for (const [table, where, params, fk] of parts) {
     const [rows] = await conn.query(`SELECT * FROM \`${table}\` WHERE ${where} FOR UPDATE`, params);
     if (!binId) {
-      if (!rows.length) return false; // pehle hi delete ho chuka
+      if (!rows.length) return false;
       const u = req.user || {};
       const [x] = await conn.query('INSERT INTO recycle_bin (tenant_id,kind,label,deleted_by,deleted_at) VALUES (?,?,?,?,NOW())',
         [tid, kind, labelOf(rows[0]), `${u.name || ''}${u.role && u.role !== 'admin' ? ` (${u.role})` : ''}`.slice(0, 160)]);
@@ -51,7 +47,6 @@ const trash = (req, kind, parts) => transaction(async conn => {
   return true;
 });
 
-// Details me sirf ye fields dikhate hain (password, bank, Aadhaar jaisi cheezein kabhi nahi)
 const SHOW = { phone: 'Phone', email: 'Email', course: 'Course', username: 'Username', business: 'Business', contact: 'Contact', city: 'City', product: 'Product',
   stage: 'Stage', assigned_to: 'Assigned to', role: 'Role', department: 'Department', joined: 'Joined', designation: 'Designation', title: 'Title',
   no: 'Number', receipt_no: 'Receipt', client: 'Client', for_what: 'For', total: 'Total', paid: 'Paid', amount: 'Amount', status: 'Status',
@@ -62,7 +57,7 @@ const LINKED = { student_attendance: 'attendance days', student_results: 'result
 
 const summary = data => {
   let r = {};
-  try { r = JSON.parse(data); if (r.data) r = { ...r, ...JSON.parse(r.data) }; } catch (e) { /* kharab data ho to khali */ }
+  try { r = JSON.parse(data); if (r.data) r = { ...r, ...JSON.parse(r.data) }; } catch (e) { }
   return {
     photo: /^data:image\//.test(r.photo || '') ? r.photo : '',
     info: Object.entries(SHOW).filter(([k]) => r[k] !== null && r[k] !== undefined && r[k] !== '').map(([k, l]) => [l, String(r[k]).slice(0, 200)]),
@@ -73,7 +68,6 @@ const list = async tid => {
   await purge();
   const [rows] = await db.raw.query(`SELECT id, kind, label, deleted_by, DATE_FORMAT(deleted_at,'%d %b %Y, %h:%i %p') deleted_on,
       GREATEST(0, ${DAYS} - TIMESTAMPDIFF(DAY, deleted_at, NOW())) days_left FROM recycle_bin WHERE tenant_id=? ORDER BY id DESC`, [tid]);
-  // Har item ki pehli row = main record
   const [main] = await db.raw.query('SELECT r.bin_id, r.data FROM recycle_rows r JOIN (SELECT MIN(id) id FROM recycle_rows WHERE tenant_id=? GROUP BY bin_id) f ON f.id=r.id', [tid]);
   const [counts] = await db.raw.query('SELECT bin_id, tbl, COUNT(*) n FROM recycle_rows WHERE tenant_id=? GROUP BY bin_id, tbl', [tid]);
   const byId = new Map(main.map(m => [m.bin_id, summary(m.data)]));
@@ -86,7 +80,6 @@ const nextNo = async (conn, table, col, prefix) => {
   return prefix + String(Number(m) + 1).padStart(4, '0');
 };
 
-// Restore se pehle: takraav (same username / number) sambhalo. Return = user ko dikhane wala note
 const prepare = async (conn, kind, row) => {
   if (kind === 'employees' && row.username) {
     const [[d]] = await conn.query('SELECT id FROM employees WHERE username=?', [row.username]);
@@ -127,7 +120,7 @@ const restore = (tid, id) => transaction(async conn => {
       if (!i) note = await prepare(conn, bin.kind, row);
       else if (fk) row[fk] = mainId;
       const [[used]] = await conn.query(`SELECT id FROM \`${tbl}\` WHERE id=?`, [row.id]);
-      if (used) delete row.id; // purani id kisi aur ko mil chuki ho to nayi id
+      if (used) delete row.id;
       const [x] = await conn.query(`INSERT INTO \`${tbl}\` SET ?`, [row]);
       if (!i) mainId = row.id || x.insertId;
     }
@@ -145,7 +138,6 @@ const remove = (tid, id) => transaction(async conn => {
   await conn.query('DELETE FROM recycle_bin WHERE id=? AND tenant_id=?', [id, tid]);
 });
 
-// 30 din se purana sab hamesha ke liye hatao (sabhi CRM)
 const purge = async () => {
   await setup();
   await db.raw.query(`DELETE r FROM recycle_rows r JOIN recycle_bin b ON b.id=r.bin_id WHERE b.deleted_at <= NOW() - INTERVAL ${DAYS} DAY`);

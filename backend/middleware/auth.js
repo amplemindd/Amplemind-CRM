@@ -3,7 +3,6 @@ const db = require('../config/db');
 const SECRET = require('../config/secret');
 const DEPTS = require('../config/departments');
 
-// Har request par token check hota hai. Employee ka login disable / delete karte hi uska access turant band ho jata hai.
 const authenticate = async (req, res, next) => {
   try {
     const h = req.headers.authorization || '';
@@ -12,7 +11,6 @@ const authenticate = async (req, res, next) => {
     let p;
     try { p = jwt.verify(token, SECRET()); } catch (e) { return res.status(401).send('Session expired. Please log in again.'); }
 
-    // Token me us CRM ka number (t) hota hai. Purane tokens (t nahi) main CRM ke hain. CRM band / delete ho gaya to login bhi band.
     const tenant = await db.tenantById(p.t || 0);
     if (!tenant) return res.status(401).send('This CRM is not active. Please contact support.');
 
@@ -35,27 +33,22 @@ const authenticate = async (req, res, next) => {
     if (ok === 'disabled') return res.status(401).send('Your access is disabled. Please contact your admin.');
     if (!ok) return res.status(401).send('Please log in');
     req.tenant = tenant;
-    db.runAs(tenant, next); // aage ke saare routes isi CRM ke data par chalenge
+    db.runAs(tenant, next);
   } catch (e) { console.error(e); res.status(500).send(e.message); }
 };
 
 const requireRole = role => (req, res, next) =>
   req.user && req.user.role === role ? next() : res.status(403).send('You are not allowed to do this');
 
-// Department ke hisab se access (naam se)
 const requireDept = (...depts) => (req, res, next) =>
   req.user && req.user.role === 'employee' && depts.includes(req.user.department) ? next() : res.status(403).send('This section is not for your department');
 
-// Department ki power (cap) ke hisab se access: 'hr' (staff manage), 'marketing' (campaigns), 'sales' (leads).
-// Department ka naam har business me alag hota hai (School Administration, Hospital Administration ...), cap same rehti hai.
 const requireCap = cap => (req, res, next) =>
   req.user && req.user.role === 'employee' && DEPTS.capOf(req.user.department) === cap ? next() : res.status(403).send('This section is not for your department');
 
-// Mentor (Team leader) ke routes: sirf wahi employee jise admin ne Mentor banaya hai
 const requireMentor = (req, res, next) =>
   req.user && req.user.role === 'employee' && req.user.is_mentor ? next() : res.status(403).send('This section is only for mentors (team leaders)');
 
-// Admin aur employee dono (team chat)
 const requireStaff = (req, res, next) =>
   req.user && (req.user.role === 'admin' || req.user.role === 'employee') ? next() : res.status(403).send('You are not allowed to do this');
 

@@ -2,7 +2,6 @@ import { api } from '../../api';
 import Chat from '../../components/Chat';
 import PageHead from '../../components/PageHead';
 
-// Employee ki admin ke saath seedhi chat (kisi bhi query ke liye)
 export default function MyMessages() {
   return (
     <>

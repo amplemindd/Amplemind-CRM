@@ -1,5 +1,3 @@
-// Platform (owner) panel: sirf aapke liye. Saare CRM accounts, kahan se register hue, kis ne kab login kiya.
-// Login .env ke PLATFORM_USER / PLATFORM_PASS se hota hai (khali ho to ye panel band rehta hai).
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
@@ -24,7 +22,6 @@ router.post('/login', wrap(async (req, res) => {
   res.json({ token: jwt.sign({ role: 'platform' }, SECRET(), { expiresIn: '12h' }), user: { name: 'Platform Owner' } });
 }));
 
-// Neeche ke sab routes: sirf platform token
 router.use((req, res, next) => {
   try {
     const h = req.headers.authorization || '';
@@ -36,7 +33,6 @@ router.use((req, res, next) => {
 
 router.get('/industries', (req, res) => res.json(INDUSTRIES.publicList()));
 
-// Naya CRM account (owner banata hai, phir email + password client ko deta hai)
 router.post('/accounts', wrap(async (req, res) => {
   const b = req.body || {};
   const company = String(b.company || '').trim().slice(0, 120), name = String(b.name || '').trim().slice(0, 100);
@@ -105,7 +101,6 @@ router.get('/logins', wrap(async (req, res) => {
   res.json(rows);
 }));
 
-// Kisi CRM ka login band / chalu (data safe rehta hai)
 router.post('/accounts/:id/active', wrap(async (req, res) => {
   const id = Number(req.params.id);
   if (!id) throw wrap.err(400, 'The main CRM cannot be disabled from here');
@@ -115,7 +110,6 @@ router.post('/accounts/:id/active', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Account dhundo (main CRM par ye actions nahi chalte)
 const find = async id => {
   const [[t]] = await db.raw.query('SELECT * FROM crm_tenants WHERE id=?', [Number(id) || 0]);
   if (!t || t.prefix !== `t${t.id}_`) throw wrap.err(404, 'Account not found');
@@ -127,7 +121,6 @@ const tablesOf = async prefix => {
 };
 let notesReady = false;
 
-// Naam aur owner ke private notes
 router.post('/accounts/:id/edit', wrap(async (req, res) => {
   const t = await find(req.params.id), name = String(req.body.name || '').trim().slice(0, 255);
   if (!name) throw wrap.err(400, 'Company name is required');
@@ -148,7 +141,6 @@ router.post('/accounts/:id/password', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Delete se pehle poora data JSON me (passwords hata kar)
 router.get('/accounts/:id/backup', wrap(async (req, res) => {
   const t = await find(req.params.id), tables = {};
   for (const n of await tablesOf(t.prefix)) {
@@ -160,7 +152,6 @@ router.get('/accounts/:id/backup', wrap(async (req, res) => {
   res.json({ account: t, tables });
 }));
 
-// Hamesha ke liye delete: sirf disabled account, aur company ka naam type karne par
 router.post('/accounts/:id/delete', wrap(async (req, res) => {
   const t = await find(req.params.id);
   if (t.active) throw wrap.err(400, 'Disable this account first, then delete it');

@@ -7,7 +7,6 @@ import { useUI } from '../../components/UI';
 
 const Skeleton = () => <div style={{ padding: 20, display: 'grid', gap: 16 }}>{[1, 2, 3].map(i => <div className="sk" key={i} />)}</div>;
 
-// base = 'attendance' (admin) ya 'hr/attendance' (HR login)
 export default function Attendance({ base = 'attendance' }) {
   const ui = useUI();
   const [date, setDate] = useState(today());

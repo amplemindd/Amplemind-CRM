@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../api';
 
-// Hazri: class code (agar admin ne maanga ho) + button
 export default function Mark({ d, reload }) {
   const [code, setCode] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const go = async () => { setBusy(true); setErr(''); try { await api('POST', 'student/attendance', { code }); setCode(''); await reload(); } catch (e) { setErr(e.message); } finally { setBusy(false); } };

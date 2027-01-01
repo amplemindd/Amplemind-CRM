@@ -5,10 +5,6 @@ import { csvDownload, today } from '../utils';
 import Icon from './Icon';
 import { useUI } from './UI';
 
-// Import: CSV / Excel (.xlsx) file ya Excel / Google Sheets se copy kiya data -> list me ek saath bahut saari rows.
-// Har row usi route se save hoti hai jisse "Add" button save karta hai, isliye saare rules (required, numbering, signature ...) same lagte hain.
-// cfg.import (optional): { fields: [...], required: [...], transform: body => body, noDup: true }  -> kisi page ko alag import columns chahiye to
-// cfg.noImport = true -> us page par Import button nahi dikhega
 const SKIP = ['image', 'file', 'signature'];
 const ALIAS = {
   business: ['businessname', 'company', 'companyname', 'organisation', 'organization', 'firm', 'name', 'clientname', 'customername'],
@@ -35,9 +31,9 @@ export default function ImportDrawer({ resource, cfg, rows: existing, onClose, o
   const required = imp.required || cfg.required || [cfg.fields[0].name];
   const fileRef = useRef(null);
   const [step, setStep] = useState('pick'); // pick | map | run | done
-  const [data, setData] = useState([]); // file ki saari rows (header ke saath)
+  const [data, setData] = useState([]);
   const [hasHeader, setHasHeader] = useState(true);
-  const [map, setMap] = useState({}); // field name -> column number ('' = nahi)
+  const [map, setMap] = useState({});
   const [paste, setPaste] = useState('');
   const [err, setErr] = useState('');
   const [refs, setRefs] = useState({});
@@ -58,13 +54,12 @@ export default function ImportDrawer({ resource, cfg, rows: existing, onClose, o
   const body = hasHeader ? data.slice(1) : data;
   const cols = Math.max(0, ...data.slice(0, 50).map(r => r.length));
 
-  // Column ke naam se field pehchano (label, field ka naam ya common naam)
   const autoMap = (rows, header) => {
     const m = {}, used = new Set();
     const width = Math.max(0, ...rows.slice(0, 50).map(r => r.length));
     fields.forEach((f, i) => {
       const names = [f.label, f.name, ...(ALIAS[f.name] || [])].map(norm);
-      const ci = header ? (rows[0] || []).findIndex((h, j) => !used.has(j) && names.includes(norm(h))) : (i < width ? i : -1); // header nahi hai to column ke order me
+      const ci = header ? (rows[0] || []).findIndex((h, j) => !used.has(j) && names.includes(norm(h))) : (i < width ? i : -1);
       if (ci >= 0) used.add(ci);
       m[f.name] = ci >= 0 ? ci : '';
     });
@@ -97,7 +92,6 @@ export default function ImportDrawer({ resource, cfg, rows: existing, onClose, o
     csvDownload(`${cfg.noun}-import-sample`, fields.map(f => f.label), [fields.map(ex)]);
   };
 
-  // Ek row -> {body} ya {error}
   const build = row => {
     const out = {};
     for (const f of fields) {
@@ -134,7 +128,7 @@ export default function ImportDrawer({ resource, cfg, rows: existing, onClose, o
     const seen = new Set(!imp.noDup && skipDup && dupField ? (existing || []).map(dupKey) : []);
     const jobs = [], failed = []; let dups = 0;
     body.forEach((row, i) => {
-      const n = i + 1 + (hasHeader ? 1 : 0); // file me row number
+      const n = i + 1 + (hasHeader ? 1 : 0);
       const r = build(row);
       if (r.error) return failed.push({ n, row, error: r.error });
       if (!imp.noDup && skipDup && dupField) { const k = dupKey(r.body); if (seen.has(k)) { dups++; return; } seen.add(k); }

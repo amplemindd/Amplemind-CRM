@@ -12,8 +12,6 @@ const SOURCES = ['Referral', 'Meta campaign', 'Google', 'Website', 'Walk-in', 'C
 const monthKey = () => new Date().toISOString().slice(0, 7);
 
 
-// ---------- Enquiry form ke sawal (crm.enquiry) se Add form + detail banana ----------
-// Link wala form aur "Add" wala form ek hi sawal use karte hain, isliye dono me same fields milte hain.
 const TYPE = { text: 'text', phone: 'text', email: 'text', textarea: 'textarea', number: 'number', date: 'date', checkbox: 'text', radio: 'select', select: 'select' };
 const uniq = a => Array.from(new Set(a));
 const specFields = spec => {
@@ -33,7 +31,6 @@ const specFields = spec => {
   return out;
 };
 
-// Enquiry kab aayi: date + time (created_at "2026-12-29 15:45:00" format me aata hai)
 const timeOf = s => { const m = /(\d{2}):(\d{2})/.exec(String(s || '').slice(11)); if (!m) return ''; const h = Number(m[1]); return `${h % 12 || 12}:${m[2]} ${h >= 12 ? 'PM' : 'AM'}`; };
 const AV = ['#2557d6', '#1c9a4d', '#b3261e', '#9a5b00', '#6b3fc0', '#0f766e', '#c2410c'];
 const avColor = n => AV[[...String(n || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % AV.length];
@@ -43,10 +40,9 @@ const whenCell = r => {
   return <div className="lead-when">{d === 0 ? <span className="lead-tag">Today</span> : d === -1 ? <span className="lead-tag">Yesterday</span> : null}<b>{fmtDate(r.created_at)}</b><small>{timeOf(r.created_at)}</small></div>;
 };
 
-// Screen ke naam is CRM ke business ke hisaab se badalte hain (Student / Patient / Guest ...). General CRM me purane naam hi rehte hain.
 const makeConfig = crm => {
   const t = crm.terms, g = crm.general, L = lc(t.lead), Ls = lc(t.leads);
-  const st = stageInfo(crm), STAGES = st.all; // pipeline stages is business ke hisaab se
+  const st = stageInfo(crm), STAGES = st.all;
   const rend = {
     created_at: whenCell,
     business: r => <div className="lead-who"><span className="lead-av" style={{ background: avColor(r.business) }} aria-hidden="true">{String(r.business || '?').trim().charAt(0).toUpperCase()}</span>
@@ -61,7 +57,7 @@ const makeConfig = crm => {
     },
   };
   const base = {
-    actionsMenu: true, // View / WhatsApp / Edit / Delete ek ⋮ menu me
+    actionsMenu: true,
     noun: g ? 'lead' : L, primary: 'business', secondary: r => r.contact, badges: ['stage', 'temperature'], required: ['business'],
     title: g ? 'Customers & leads' : `${t.leads} & enquiries`,
     desc: g ? 'Manage prospects, track conversations and grow customer relationships.' : `Manage ${Ls}, track conversations and follow-ups, and turn enquiries into admissions, bookings and sales.`,
@@ -96,7 +92,6 @@ const makeConfig = crm => {
   };
   if (g || !crm.enquiry) return base;
 
-  // ---------- Business ke hisaab se enquiry fields ----------
   const sf = specFields(crm.enquiry), have = new Set(sf.map(f => f.name));
   const internal = [
     F('stage', 'Stage', 'select', { opts: STAGES, def: () => st.first, section: 'Follow-up & status' }),
@@ -112,7 +107,7 @@ const makeConfig = crm => {
     ...base,
     filters: [{ field: 'temperature', label: 'Temperature', opts: ['Hot', 'Warm', 'Cold'] }, { field: 'lead_source', label: 'Source', opts: srcOpts }, { field: 'product', label: labels.product || t.item }, ...(hasCity ? [{ field: 'city', label: 'City' }] : [])],
     fields: [...sf, ...internal],
-    addFields: sf, addDefaults: { stage: st.first, temperature: 'Warm' }, // Add form me sirf enquiry ke sawal; baaki (stage, follow-up ...) Edit me
+    addFields: sf, addDefaults: { stage: st.first, temperature: 'Warm' },
     cols: ['business', 'phone', ...(hasCity ? ['city'] : []), 'product', 'created_at', 'stage', 'temperature', 'value', 'followup_date'],
     detailFields: ['created_at', ...sf.map(f => f.name).filter(k => k !== 'business'), ...internal.map(f => f.name).filter(k => k !== 'stage' && !have.has(k))],
     labels,

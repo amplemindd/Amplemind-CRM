@@ -1,4 +1,3 @@
-// Admin: Mentor (Team leader) banana aur uski team (max 12 employee) set karna
 const router = require('express').Router();
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
@@ -16,7 +15,6 @@ router.get('/', wrap(async (req, res) => {
   res.json({ max: MAX_TEAM, people: emps.filter(e => !e.is_mentor).map(shape), mentors, free: emps.filter(e => !e.is_mentor && !e.lead_id).map(shape), candidates: emps.filter(e => !e.is_mentor && e.login_enabled).map(shape) });
 }));
 
-// Employee ko mentor banao / hatao
 router.post('/:id(\\d+)/mentor', wrap(async (req, res) => {
   const [[e]] = await db.pool.query('SELECT id, name, login_enabled, is_mentor FROM employees WHERE id=?', [req.params.id]);
   if (!e) throw wrap.err(404, 'Employee not found');
@@ -32,7 +30,6 @@ router.post('/:id(\\d+)/mentor', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Mentor ki poori team ek saath set karo (members = employee ids). Kisi aur team ka employee yahan aaye to uski purani team se nikal jata hai.
 router.post('/:id(\\d+)/team', wrap(async (req, res) => {
   const [[m]] = await db.pool.query('SELECT id, name, is_mentor FROM employees WHERE id=?', [req.params.id]);
   if (!m || !m.is_mentor) throw wrap.err(404, 'Mentor not found');
@@ -47,7 +44,6 @@ router.post('/:id(\\d+)/team', wrap(async (req, res) => {
   const oldIds = new Set(old.map(o => o.id));
   await db.pool.query('UPDATE employees SET lead_id=NULL WHERE lead_id=?', [m.id]);
   if (ids.length) await db.pool.query('UPDATE employees SET lead_id=? WHERE id IN (?)', [m.id, ids]);
-  // Jo kisi aur mentor ki team se aaye unki team ka group bhi update karo
   const moved = [...new Set(valid.filter(v => v.lead_id && v.lead_id !== m.id).map(v => v.lead_id))];
   for (const mid of moved) {
     const [[o]] = await db.pool.query('SELECT id, name FROM employees WHERE id=?', [mid]);

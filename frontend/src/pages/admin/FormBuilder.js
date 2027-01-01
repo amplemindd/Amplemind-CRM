@@ -7,24 +7,18 @@ import { brand } from '../../company';
 import BuilderForm from '../public/BuilderForm';
 import './formbuilder.css';
 
-// Customer ke liye form: sirf 7 sawal (+ Product = Others chunne par ek requirement box) (Business name, Full name, Phone, City, State, Product, Email).
-// Product dropdown me Products page ke naam + aakhir me "Others".
-// Baaki internal fields (Stage, Temperature, Lead value, Follow-up) customer ko nahi dikhte, lead banne par apne aap set hote hain.
 const OTHERS_WHEN = { id: 'f_product', value: 'Others' };
 const buildFields = (products, crm) => {
   const q = (map, type, label, x = {}) => ({ id: 'f_' + map, type, label, help: '', required: false, options: [], map, ...x });
   const sec = (id, label, help = '') => ({ id: 'f_' + id, type: 'section', label, help, required: false, options: [], map: '' });
-  const options = [...products.filter(p => p !== 'Others').slice(0, 29), 'Others']; // dropdown me max 30 option, isliye 29 + Others
+  const options = [...products.filter(p => p !== 'Others').slice(0, 29), 'Others'];
   const t = crm.terms;
   const I = String(t.item || 'product').toLowerCase();
-  // "Others" chunne par client ko ek alag khali page khulta hai (BuilderForm.js), jahan wo apna khud ka option type karta hai.
-  // Jo type kare wo lead ke Requirement me jata hai aur Customers list me "Others - <jo likha>" dikhta hai.
   const others = [
     { ...sec('others', `Tell us which ${I} you want`, `You chose Others. Please type the ${I} you are looking for.`), showWhen: OTHERS_WHEN },
     q('requirement', 'text', `Type the ${I} you want`, { required: true, help: 'Example: Advanced Excel with VBA', showWhen: OTHERS_WHEN }),
   ];
 
-  // Purana General CRM: wahi 7 sawal
   if (crm.general) return [
     sec('you', 'Your details', 'We will use these details to contact you.'),
     q('business', 'text', 'Business name', { required: true, help: 'Example: Sharma Traders' }),
@@ -37,10 +31,8 @@ const buildFields = (products, crm) => {
     ...others,
   ];
 
-  // Business ke hisaab se Enquiry form (backend se aata hai). Add form me bhi yahi sawal hote hain.
   if (crm.enquiry) return [...crm.enquiry.map(e => (e.map === 'product' ? { ...e, options } : e)), ...others];
 
-  // Purana tarika (agar backend purana ho): us business ke hisaab se sawal (Student name, Course, Preferred batch ...)
   const extras = ((crm.form && crm.form.extras) || []).map((e, i) => ({
     id: e.map ? 'f_' + e.map : 'x' + i, type: e.type, label: e.label, help: '', required: false, options: e.options || [], map: e.map || '',
   }));
@@ -63,7 +55,7 @@ export default function FormBuilder({ form, emps, onCancel, onSaved }) {
   const { crm } = useAuth();
   const [tab, setTab] = useState('edit');
   const [busy, setBusy] = useState(false);
-  const [products, setProducts] = useState(null); // null = abhi load ho rahe hain
+  const [products, setProducts] = useState(null);
   const [title, setTitle] = useState(form ? form.title || form.label : (crm.form ? crm.form.title : 'Business enquiry form'));
   const [intro, setIntro] = useState(form ? form.intro || '' : (crm.form ? crm.form.intro : 'Please share a few details about your business and what you need. Our team will contact you shortly.'));
   const [thanks, setThanks] = useState(form ? form.thanks || '' : (crm.form ? crm.form.thanks : 'Thank you! We have received your details and our team will contact you shortly.'));
@@ -71,7 +63,6 @@ export default function FormBuilder({ form, emps, onCancel, onSaved }) {
   const [expires, setExpires] = useState(form && form.expires_on ? form.expires_on.slice(0, 10) : '');
   const [max, setMax] = useState(form && form.max_responses ? String(form.max_responses) : '');
 
-  // Product dropdown me aapke Products page ke naam aate hain
   useEffect(() => {
     api('GET', 'products')
       .then(list => setProducts((Array.isArray(list) ? list : []).filter(p => p.status !== 'Inactive').sort((a, b) => (a.id || 0) - (b.id || 0)).map(p => p.name).filter(Boolean)))

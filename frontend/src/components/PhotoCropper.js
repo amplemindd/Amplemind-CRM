@@ -4,7 +4,6 @@ import './photocropper.css';
 const OUT = 256; // final photo 256x256 JPEG (~20 KB)
 const MAX_ZOOM = 4;
 
-// Photo crop karne ka popup: ungli / mouse se khiskao, zoom karo, ghumao, phir "Save photo".
 // Props: file (image File), onCancel(), onDone(dataUrl JPEG 256x256), title
 export default function PhotoCropper({ file, onCancel, onDone, title = 'Adjust your photo' }) {
   const [img, setImg] = useState(null), [err, setErr] = useState('');
@@ -22,9 +21,8 @@ export default function PhotoCropper({ file, onCancel, onDone, title = 'Adjust y
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  // Ghumane par width/height badal jati hai
   const sw = img ? (rot % 180 ? img.height : img.width) : 1, sh = img ? (rot % 180 ? img.width : img.height) : 1;
-  const base = V / Math.min(sw, sh), s = base * zoom;   // zoom 1 = poora square bhar jaye (cover)
+  const base = V / Math.min(sw, sh), s = base * zoom;
   const clamp = useCallback((p, z = zoom, r = rot) => {
     if (!img) return p;
     const w = (r % 180 ? img.height : img.width) * base * z, h = (r % 180 ? img.width : img.height) * base * z;

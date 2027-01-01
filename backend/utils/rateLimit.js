@@ -1,4 +1,3 @@
-// Login par galat password baar baar daalne se rokta hai (6 galat try = 10 minute block)
 const hits = new Map();
 const MAX = 6, WINDOW = 10 * 60 * 1000;
 const key = (req, u) => (req.ip || '') + '|' + u;

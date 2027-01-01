@@ -1,4 +1,3 @@
-// Student login + attendance (institute). Tables global hain (tenant_id ke saath), admissions jaisa.
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
@@ -26,14 +25,12 @@ const setup = () => ready || (ready = (async () => {
   await db.raw.query('ALTER TABLE assignments ADD COLUMN owner_student INT NOT NULL DEFAULT 0').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
   await db.raw.query('ALTER TABLE students ADD COLUMN photo MEDIUMTEXT NULL').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
   await db.raw.query('CREATE TABLE IF NOT EXISTS student_settings (tenant_id INT PRIMARY KEY, require_code TINYINT NOT NULL DEFAULT 1)');
-  // Self registration: naya student pending rehta hai jab tak admin approve na kare (ya auto-approve on ho)
   await db.raw.query('ALTER TABLE students ADD COLUMN pending TINYINT NOT NULL DEFAULT 0').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
   await db.raw.query('ALTER TABLE student_settings ADD COLUMN auto_approve TINYINT NOT NULL DEFAULT 0').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
   await db.raw.query('ALTER TABLE student_settings ADD COLUMN reg_courses TEXT NULL').catch(e => { if (e.code !== 'ER_DUP_FIELDNAME') throw e; });
-  await db.raw.query('CREATE TABLE IF NOT EXISTS admission_links (tenant_id INT PRIMARY KEY, token CHAR(32) NOT NULL UNIQUE)'); // admission wala hi link: ek institute ka ek link
+  await db.raw.query('CREATE TABLE IF NOT EXISTS admission_links (tenant_id INT PRIMARY KEY, token CHAR(32) NOT NULL UNIQUE)');
 })().catch(e => { ready = null; throw e; }));
 
-// Roz ka class code: board par likho. Har CRM ka aur har din ka alag (SECRET se banta hai, store nahi hota)
 const codeFor = async tenant => {
   const [[d]] = await db.raw.query("SELECT DATE_FORMAT(CURDATE(),'%Y-%m-%d') d");
   const h = crypto.createHmac('sha256', String(SECRET())).update(`${tenant}:${d.d}`).digest();
@@ -41,14 +38,13 @@ const codeFor = async tenant => {
 };
 const needsCode = async tenant => { const [[s]] = await db.raw.query('SELECT require_code FROM student_settings WHERE tenant_id=?', [tenant]); return !s || !!s.require_code; };
 const autoApproves = async tenant => { const [[s]] = await db.raw.query('SELECT auto_approve FROM student_settings WHERE tenant_id=?', [tenant]); return !!(s && s.auto_approve); };
-// Registration form me kaun se courses dikhen: admin ki chuni list, nahi to ye default
 const DEFAULT_COURSES = ['Full Stack Developer', 'Data Scientist', 'DevOps Engineer', 'SAP Engineer', 'Software Tester', 'IOS Developer'];
 const regCourses = async tenant => {
   const [[x]] = await db.raw.query('SELECT reg_courses FROM student_settings WHERE tenant_id=?', [tenant]);
-  if (x && x.reg_courses != null) { try { const a = JSON.parse(x.reg_courses); if (Array.isArray(a)) return a; } catch (e) { /* default */ } } // admin ne ek baar save kiya to wahi list (khali bhi)
+  if (x && x.reg_courses != null) { try { const a = JSON.parse(x.reg_courses); if (Array.isArray(a)) return a; } catch (e) { /* default */ } }
   return DEFAULT_COURSES;
 };
-const tries = new Map(); // galat code: ek student din me 5 baar
+const tries = new Map();
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/, MON = /^\d{4}-\d{2}$/;
 const admin = express.Router(), me = express.Router(), open = express.Router();
@@ -77,7 +73,6 @@ admin.get('/', wrap(async (req, res) => {
   res.json({ rows: rows.map(r => ({ ...r, present: !!r.present, enabled: !!r.enabled, pending: !!r.pending })), classDays: c.n, code: await codeFor(tid(req)), requireCode: await needsCode(tid(req)), token: l.token, autoApprove: await autoApproves(tid(req)), regCourses: await regCourses(tid(req)) });
 }));
 
-// Results: admin har student ke exam / test ke marks daalta hai
 admin.get('/:id/results', wrap(async (req, res) => {
   const s = await own(req, req.params.id);
   const [rows] = await db.raw.query(`SELECT id,title,marks,total,grade,DATE_FORMAT(exam_date,'%Y-%m-%d') exam_date,remarks FROM student_results WHERE student_id=? ORDER BY exam_date DESC, id DESC`, [s.id]);
@@ -117,7 +112,7 @@ admin.post('/', wrap(async (req, res) => {
     await db.raw.query('INSERT INTO students (tenant_id,name,phone,course,username,password_hash) VALUES (?,?,?,?,?,?)',
       [tid(req), name, String(b.phone || '').trim().slice(0, 20), String(b.course || '').trim().slice(0, 160), username, await bcrypt.hash(password, 10)]);
   } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw wrap.err(409, 'This username is already taken. Try another.'); throw e; }
-  wa.studentLogin(req.tenant, { name, phone: b.phone, username }); // WhatsApp (ON ho tabhi). Password kabhi nahi jata
+  wa.studentLogin(req.tenant, { name, phone: b.phone, username });
   res.json({ ok: true });
 }));
 
@@ -132,14 +127,12 @@ admin.post('/:id/enabled', wrap(async (req, res) => {
   await db.raw.query('UPDATE students SET enabled=?, pending=0 WHERE id=?', [req.body.enabled ? 1 : 0, s.id]);
   res.json({ ok: true });
 }));
-// Self-registered student ko approve karo (login chalu). Reject = delete route.
 admin.post('/:id/approve', wrap(async (req, res) => {
   const s = await own(req, req.params.id);
   await db.raw.query('UPDATE students SET enabled=1, pending=0 WHERE id=?', [s.id]);
-  if (s.pending) wa.studentLogin(req.tenant, { name: s.name, phone: s.phone, username: s.username }); // approve hone par welcome
+  if (s.pending) wa.studentLogin(req.tenant, { name: s.name, phone: s.phone, username: s.username });
   res.json({ ok: true });
 }));
-// Admin ek din ki hazri khud laga / hata sakta hai (student ne login nahi kiya ya galti se laga di)
 admin.post('/:id/mark', wrap(async (req, res) => {
   const s = await own(req, req.params.id), date = DAY.test(req.body.date || '') ? req.body.date : null;
   if (req.body.present) await db.raw.query('INSERT IGNORE INTO student_attendance (tenant_id,student_id,att_date,marked_at) VALUES (?,?,COALESCE(?,CURDATE()),NOW())', [tid(req), s.id, date]);
@@ -148,16 +141,12 @@ admin.post('/:id/mark', wrap(async (req, res) => {
 }));
 admin.delete('/:id', wrap(async (req, res) => {
   const s = await own(req, req.params.id);
-  // Student ke saath uski hazri, results aur submissions bhi bin me (restore par sab wapas)
   await recycle.trash(req, 'students', [['students', 'id=?', [s.id]],
     ...['student_attendance', 'student_results', 'assignment_submissions', 'assignment_files'].map(t => [t, 'student_id=?', [s.id], 'student_id'])]);
   res.json({ ok: true });
 }));
 
-// ---- Assignments: admin deta hai, course wale students ko dikhta hai ----
 const url = v => { const t = String(v || '').trim().slice(0, 500); if (t && !/^https?:\/\/\S+$/i.test(t)) throw wrap.err(400, 'Link must start with http:// or https://'); return t; };
-// owner_student > 0 = student ne khud direct submit kiya (sirf wahi student + admin dekhte hain)
-// Submission ke saath photos (max 6). keep = purani file ids jo rakhni hain (undefined = kuch mat hatao)
 const MAXPIC = 6;
 const saveFiles = async (s, aid, files, keep) => {
   const add = (Array.isArray(files) ? files : []).slice(0, MAXPIC);
@@ -175,7 +164,6 @@ const saveFiles = async (s, aid, files, keep) => {
 };
 const filesOf = async (aid, sid) => { const [r] = await db.raw.query('SELECT id,name,data FROM assignment_files WHERE assignment_id=? AND student_id=? ORDER BY id', [aid, sid]); return r; };
 const eligible = (a, s) => a.owner_student ? Number(a.owner_student) === s.id : (!a.course || norm(a.course) === norm(s.course));
-// Admin: ek student ki fees ek jagah (plan + receipts) taaki yahin se payment aur receipt ho sake
 admin.get('/:id(\\d+)/fees', wrap(async (req, res) => {
   const s = await own(req, req.params.id);
   await require('../utils/feeSync')().catch(() => {});
@@ -200,7 +188,7 @@ admin.post('/assignments', wrap(async (req, res) => {
   if (b.due && !DAY.test(b.due)) throw wrap.err(400, 'Choose a valid due date');
   await db.raw.query('INSERT INTO assignments (tenant_id,title,details,course,due_date,link) VALUES (?,?,?,?,?,?)',
     [tid(req), title, String(b.details || '').slice(0, 5000), String(b.course || '').trim().slice(0, 160), b.due || null, url(b.link)]);
-  wa.assignmentNotice(tid(req), { title, due: b.due, course: String(b.course || '').trim() }); // WhatsApp (ON ho tabhi)
+  wa.assignmentNotice(tid(req), { title, due: b.due, course: String(b.course || '').trim() });
   res.json({ ok: true });
 }));
 admin.get('/assignments/:id', wrap(async (req, res) => {
@@ -217,7 +205,6 @@ admin.post('/assignments/:id/review', wrap(async (req, res) => {
   await db.raw.query('UPDATE assignment_submissions SET remarks=? WHERE assignment_id=? AND student_id=? AND tenant_id=?', [String(req.body.remarks || '').slice(0, 255), Number(req.params.id) || 0, Number(req.body.student_id) || 0, tid(req)]);
   res.json({ ok: true });
 }));
-// Assignment + uske submissions aur photos ek saath bin me
 const trashAssignment = (req, id, tenant) => recycle.trash(req, 'assignments', [['assignments', 'id=? AND tenant_id=?', [id, tenant]],
   ...['assignment_files', 'assignment_submissions'].map(t => [t, 'assignment_id=? AND tenant_id=?', [id, tenant], 'assignment_id'])]);
 admin.delete('/assignments/:id', wrap(async (req, res) => {
@@ -227,7 +214,6 @@ admin.delete('/assignments/:id', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// ---- Student (apna data, apni hazri) ----
 me.get('/', wrap(async (req, res) => {
   await setup();
   const m = MON.test(req.query.month || '') ? req.query.month + '-01' : null, id = req.user.id;
@@ -243,7 +229,7 @@ me.get('/', wrap(async (req, res) => {
 me.post('/attendance', wrap(async (req, res) => {
   await setup();
   if (await needsCode(req.user.tenant)) {
-    const k = `${req.user.id}:${await codeFor(0)}`; // din badalte hi key badal jaati hai
+    const k = `${req.user.id}:${await codeFor(0)}`;
     if ((tries.get(k) || 0) >= 5) throw wrap.err(429, 'Too many wrong codes today. Please ask your trainer.');
     if (String(req.body.code || '').trim() !== await codeFor(req.user.tenant)) { tries.set(k, (tries.get(k) || 0) + 1); throw wrap.err(400, 'Wrong class code. Ask your trainer for today’s code.'); }
   }
@@ -251,7 +237,6 @@ me.post('/attendance', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Fees / profile: student ko uske naam ya phone se judi fee plans aur receipts dikhte hain
 const norm = v => String(v || '').trim().toLowerCase(), tail = v => String(v || '').replace(/\D/g, '').slice(-10);
 const mine = (s, r) => norm(r.client) === norm(s.name) || (tail(s.phone).length === 10 && tail(r.phone) === tail(s.phone));
 const student = async id => { const [[s]] = await db.raw.query('SELECT id,tenant_id,name,phone,course,username,enabled FROM students WHERE id=?', [id]); return s; };
@@ -264,7 +249,6 @@ me.get('/assignments', wrap(async (req, res) => {
   const [pics] = await db.raw.query('SELECT id,assignment_id,name,data FROM assignment_files WHERE student_id=? AND tenant_id=? ORDER BY id', [s.id, s.tenant_id]);
   res.json(rows.filter(a => eligible(a, s)).map(a => ({ ...a, own: a.owner_student > 0, submitted: !!a.submitted, myfiles: pics.filter(p => p.assignment_id === a.id) })));
 }));
-// Trainer ne assignment nahi diya / zubani bola: student khud apna kaam direct submit kar sakta hai
 me.post('/assignments/direct', wrap(async (req, res) => {
   await setup();
   const s = await student(req.user.id), b = req.body || {}, title = String(b.title || '').trim().slice(0, 160), note = String(b.note || '').trim().slice(0, 3000), link = url(b.link);
@@ -296,7 +280,6 @@ me.post('/assignments/:id/submit', wrap(async (req, res) => {
     ON DUPLICATE KEY UPDATE note=VALUES(note), link=VALUES(link), submitted_at=NOW()`, [s.tenant_id, a.id, s.id, note, link]);
   res.json({ ok: true });
 }));
-// Institute ke notices (admin ke Announcements page se)
 me.get('/notices', wrap(async (req, res) => {
   const [rows] = await db.pool.query("SELECT id, title, message, DATE_FORMAT(posted_on,'%d %b %Y') posted_on FROM announcements ORDER BY posted_on DESC, id DESC LIMIT 20");
   res.json(rows);
@@ -324,11 +307,10 @@ me.get('/profile', wrap(async (req, res) => {
     const [rows] = await db.raw.query('SELECT data FROM admissions WHERE tenant_id=? ORDER BY id DESC', [s.tenant_id]);
     const hit = rows.map(r => JSON.parse(r.data)).find(d => norm(d.fullName) === norm(s.name) || (tail(s.phone).length === 10 && tail(d.phone) === tail(s.phone)));
     if (hit) form = hit;
-  } catch (e) { /* admission table abhi bana nahi */ }
+  } catch (e) { }
   const [[ph]] = await db.raw.query('SELECT photo FROM students WHERE id=?', [s.id]);
   res.json({ name: s.name, phone: s.phone, course: s.course, username: s.username, form, photo: (ph && ph.photo) || '' });
 }));
-// Profile photo: browser 256x256 JPEG bana kar bhejta hai (~20 KB)
 me.post('/photo', wrap(async (req, res) => {
   await setup();
   const p = String(req.body.photo || '');
@@ -346,8 +328,7 @@ me.post('/password', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// ---- Public: student khud register kare (institute ke link se, bina login) ----
-const hits = new Map(); // ek IP se ghante me max 20 registration (institute ka ek hi WiFi hota hai)
+const hits = new Map();
 const byToken = async token => {
   await setup();
   const [[l]] = await db.raw.query('SELECT tenant_id FROM admission_links WHERE token=?', [String(token || '')]);
@@ -383,7 +364,6 @@ open.post('/:token/register', wrap(async (req, res) => {
   res.json({ ok: true, pending: !auto });
 }));
 
-// ---- Login (auth.js yahin se check karta hai) ----
 const find = async (username, password) => {
   await setup();
   const [[s]] = await db.raw.query('SELECT * FROM students WHERE username=?', [username]);

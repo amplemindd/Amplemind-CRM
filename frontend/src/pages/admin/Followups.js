@@ -13,7 +13,6 @@ const STATUS_TONE = { Completed: 'green', Overdue: 'red', 'Due today': 'blue', U
 const config = {
   noun: 'follow-up', primary: 'business', secondary: r => r.contact || r.phone, noAdd: true, noDelete: true,
   title: 'Follow-ups', desc: 'Track, schedule and manage all customer and lead follow-ups.',
-  // Sirf wahi customers jinka follow-up set hai ya complete ho chuka hai
   base: r => r.followup_date || r.followup_done_at,
   tabs: [['All follow-ups', () => true], ['Today', r => pending(r) && days(r) === 0], ['Upcoming', r => pending(r) && days(r) > 0],
     ['Overdue', r => pending(r) && days(r) < 0], ['Completed', r => !pending(r)]],

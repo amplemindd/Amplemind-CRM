@@ -12,7 +12,6 @@ import { copyText, deptUrl } from '../../utils';
 
 const EMPTY = { name: '', username: '', email: '', phone: '', photo: '' };
 
-// Admin ka profile: photo + naam, username, email, phone badalna
 function Profile() {
   const ui = useUI();
   const { updateUser } = useAuth();
@@ -31,7 +30,7 @@ function Profile() {
     try {
       await api('PUT', 'auth/profile', { photo });
       setV(s => ({ ...s, photo }));
-      window.dispatchEvent(new CustomEvent('amp-photo', { detail: photo || '' })); // sidebar / topbar ki photo badal jaye
+      window.dispatchEvent(new CustomEvent('amp-photo', { detail: photo || '' }));
       ui.toast(photo ? 'Profile photo updated' : 'Profile photo removed');
     } catch (e) { ui.toast(e.message, 'err'); }
   };

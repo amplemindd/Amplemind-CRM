@@ -28,7 +28,7 @@ export function Dashboard({ name }) {
   return (
     <div className="hx">
       <section className="hx-hero">
-        <div><small>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</small><h1>Welcome, {name} 👋</h1><p>Doctor dashboard</p></div>
+        <div><small>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</small><h1>Welcome, {name}</h1><p>Doctor dashboard</p></div>
       </section>
       <div className="hx-stats">{d.cards.map(([l, n, to], k) => <Link className={`hx-stat c${k}`} key={l} to={`/${slug}/hms/${to}`}><i><Icon name={ICONS[k]} /></i><div><span>{l}</span><b>{n}</b></div></Link>)}</div>
       <Workspace onSaved={load} />
@@ -71,13 +71,13 @@ function Workspace({ onSaved }) {
   const [tab, setTab] = useState('opd');
   const [history, setHistory] = useState([]);
   const [docs, setDocs] = useState(null);
-  const DRAFT = `hms_rx_draft_${user.id}`; // tab band hote hi draft hat jata hai
+  const DRAFT = `hms_rx_draft_${user.id}`;
   const fail = e => ui.toast(e.message, 'err');
   const load = () => Promise.all(['patients', 'r/medmaster', 'r/templates', 'settings'].map(u => api('GET', `hms/${u}`)))
     .then(([patients, master, templates, s]) => setLists({ patients, master, templates, sign: s.signature })).catch(fail);
   useEffect(() => {
     load();
-    try { const x = JSON.parse(window.sessionStorage.getItem(DRAFT)); if (x) { setF(x.f); setMeds(x.meds); } } catch (e) { /* draft nahi */ }
+    try { const x = JSON.parse(window.sessionStorage.getItem(DRAFT)); if (x) { setF(x.f); setMeds(x.meds); } } catch (e) { }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const patient = lists.patients.find(x => x.label === f.patient);
   useEffect(() => {
@@ -103,7 +103,6 @@ function Workspace({ onSaved }) {
   const filled = meds.filter(m => m.name.trim());
   const text = () => filled.map(lineOf).join('\n');
 
-  // Template ki lines wapas table me
   const applyTemplate = id => {
     const t = lists.templates.find(x => String(x.id) === id);
     if (!t) return;
@@ -135,7 +134,6 @@ function Workspace({ onSaved }) {
     const post = (mod, body) => api('POST', `hms/r/${mod}`, { ...base, ...body });
     try {
       await post('prescriptions', { 'Chief complaint': f.complaint, Diagnosis: f.diagnosis, 'Clinical notes': f.notes, 'Medicines and dosage': text(), Advice: f.advice, 'Follow-up date': f.follow });
-      // Saath ke orders apne apne department me pahunch jate hain
       const orders = [f.lab && ['lab', { 'Test name': f.lab }], f.scan && ['radiology', { Scan: f.scan }], f.nurse && ['nursing', { Type: 'Doctor instruction', Details: f.nurse }],
         f.admit && ['admissions', { Reason: f.diagnosis }], f.follow && ['followups', { Date: f.follow, Reason: f.diagnosis }]].filter(Boolean);
       const failed = [];
@@ -201,7 +199,7 @@ function Workspace({ onSaved }) {
           <Link className="btn sm" to="../templates" relative="path">Manage templates</Link>
         </div></section>
         <section className="dx-panel"><header>Medicine timing</header><div className="dx-body">
-          {TIMES.map((t, i) => <div className="dx-time" key={t}><i>{['☀', '🌤', '🌇', '🌙'][i]}</i><span><b>{t}</b><small>{CLOCK[t]}</small></span></div>)}
+          {TIMES.map((t, i) => <div className="dx-time" key={t}><i><Icon name={['sun', 'cloudsun', 'sunset', 'moon'][i]} /></i><span><b>{t}</b><small>{CLOCK[t]}</small></span></div>)}
           <p className="muted">Prescription goes to Pharmacy, tests to Laboratory, instructions to Nursing.</p>
         </div></section>
       </div>

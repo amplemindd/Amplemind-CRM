@@ -1,6 +1,6 @@
-/* Admin Dashboard (sirf is page ke liye: sab class "ad-" se shuru hoti hain, baaki pages par asar nahi) */
 
-/* ---------- KPI row: 6 barabar cards (adhi-adhoori row nahi) ---------- */
+
+
 .dsh-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:22px}
 .dsh-kpi{display:flex;flex-direction:column;gap:2px;min-width:0;padding:16px 18px 14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);text-decoration:none;color:var(--text);transition:border-color .15s,box-shadow .15s,transform .15s}
 .dsh-kpi:hover{border-color:#cdd5e2;box-shadow:0 2px 4px rgba(16,26,46,.06),0 10px 24px rgba(16,26,46,.08);transform:translateY(-1px)}

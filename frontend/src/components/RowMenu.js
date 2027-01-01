@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import Icon from './Icon';
 import './rowmenu.css';
 
-// Table row ka ⋮ menu. Menu body me khulta hai (position: fixed), isliye table ke scroll me kat nahi jata.
 export default function RowMenu({ items }) {
   const [pos, setPos] = useState(null), btn = useRef(), menu = useRef();
   const close = () => setPos(null);

@@ -1,6 +1,4 @@
-/* Public lead form (client ko bheja jane wala link). Sab classes lf- se shuru hoti hain.
-   Is file ko replace karo: frontend/src/pages/public/leadform.css
-   LeadForm.js aur BuilderForm.js dono isi CSS ko use karte hain, JS me koi change nahi chahiye. */
+
 
 .lf-page{
   --lf-ink:#0c1730;--lf-text:#17213a;--lf-muted:#66728b;
@@ -66,7 +64,7 @@
 .lf-f.full{grid-column:1/-1}
 .lf-f>span{display:block;font-weight:700;font-size:13.5px;margin-bottom:8px;color:var(--lf-ink);letter-spacing:.005em}
 .lf-f small{display:block;color:var(--lf-muted);font-size:12.5px;line-height:1.45;margin:0 0 8px;font-weight:500}
-/* Jab ek field me help text ho to saath wale field ka input bhi neeche align rahe */
+
 .lf-f>input:not([type=checkbox]):not([type=radio]),.lf-f>select,.lf-f>textarea,.lf-f>.lf-doc,.lf-f>.lf-opts{margin-top:auto}
 
 .lf-f input:not([type=checkbox]):not([type=radio]):not([type=file]),.lf-f select,.lf-f textarea{
@@ -247,7 +245,7 @@
 .lf-bh p{margin:3px 0 0;color:var(--lf-muted);font-size:13.5px;line-height:1.5}
 .lf-block .lf-grid{padding-bottom:0;gap:22px 18px}
 
-/* Fields: label -> input -> hint -> error (inputs hamesha ek line me align) */
+
 .lf-f{display:flex;flex-direction:column}
 .lf-f>span{order:1;margin-bottom:7px}
 .lf-f>input:not([type=checkbox]):not([type=radio]),.lf-f>select,.lf-f>textarea,.lf-f>.lf-doc,.lf-f>.lf-opts{order:2;margin-top:0}

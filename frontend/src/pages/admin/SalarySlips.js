@@ -9,7 +9,6 @@ import { F, fmtMonth, inr, today } from '../../utils';
 const sum = (rows, f) => rows.reduce((a, r) => a + f(r), 0);
 const thisMonth = () => today().slice(0, 7);
 
-// Side panel me salary slip ka preview
 const Preview = r => {
   const earn = (+r.basic || 0) + (+r.hra || 0) + (+r.allowances || 0) + (+r.bonus || 0);
   return (
@@ -27,7 +26,6 @@ const Preview = r => {
     </div>);
 };
 
-// base = 'salary_slips' (admin) ya 'hr/salary_slips' (HR login). Employee dropdown bhi usi hisab se.
 const make = (hr, me) => ({
   noun: 'salary slip', primary: 'employee', secondary: r => r.designation, required: ['employee_id', 'slip_month'],
   title: 'Salary slips', desc: 'Generate, manage and print employee salary slips.', addLabel: 'Generate salary slip',

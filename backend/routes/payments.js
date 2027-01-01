@@ -2,9 +2,8 @@ const db = require('../config/db');
 const wrap = require('../utils/wrap');
 const sync = require('../utils/feeSync');
 const wa = require('../utils/whatsapp');
-const router = require('../utils/crud')('payments', { readonly: ['last_reminded'], afterSave: () => sync() }); // plan me paid bharte hi history me receipt
+const router = require('../utils/crud')('payments', { readonly: ['last_reminded'], afterSave: () => sync() });
 
-// Payment receive: paid update + history entry + receipt number + agli instalment ki date
 router.post('/:id/receive', wrap(async (req, res) => {
   const { amount, method, reference, next_due, next_amount } = req.body;
   const amt = Number(amount);
@@ -26,12 +25,11 @@ router.post('/:id/receive', wrap(async (req, res) => {
     await conn.query(`INSERT INTO payment_history (payment_id,receipt_no,client,phone,for_what,method,reference,amount,paid_on) VALUES (?,?,?,?,?,?,?,?,CURDATE())`,
       [p.id, receipt, p.client, p.phone, p.for_what, method, reference || null, amt]);
     await conn.commit();
-    wa.receipt(req.tenant, { name: p.client, phone: p.phone, amount: amt, receipt, balance: Math.max(0, Number(p.total) - paid) }); // WhatsApp (ON ho tabhi)
+    wa.receipt(req.tenant, { name: p.client, phone: p.phone, amount: amt, receipt, balance: Math.max(0, Number(p.total) - paid) });
     res.json({ ok: true, receipt });
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
 }));
 
-// "Reminder bhej diya" - aaj dobara na dikhe
 router.post('/:id/reminded', wrap(async (req, res) => {
   await db.pool.query('UPDATE payments SET last_reminded=CURDATE() WHERE id=?', [req.params.id]);
   res.json({ ok: true });

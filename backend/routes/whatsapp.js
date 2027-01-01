@@ -1,4 +1,3 @@
-// Settings > WhatsApp: har company apni Cloud API details yahan se save karti hai. Sirf admin (server.js me).
 const router = require('express').Router();
 const wrap = require('../utils/wrap');
 const wa = require('../utils/whatsapp');
@@ -16,7 +15,6 @@ router.get('/settings', wrap(async (req, res) => res.json(await wa.publicSetting
 router.put('/settings', wrap(async (req, res) => { await wa.save(tid(req), req.body || {}); res.json(await wa.publicSettings(tid(req))); }));
 router.get('/log', wrap(async (req, res) => res.json(await wa.getLog(tid(req)))));
 
-// Test: "hello" = Meta ka ready template hello_world (approval ki zaroorat nahi), baaki apne saved templates sample values ke saath
 router.post('/test', wrap(async (req, res) => {
   const type = String(req.body.type || 'hello'), to = wa.normalizePhone(req.body.to);
   if (!to) throw wrap.err(400, 'Enter a valid mobile number');

@@ -26,7 +26,6 @@ export default function Admissions() {
     const text = [['Date', ...cols.map(c => c[1])], ...list.map(r => [r.date, ...cols.map(c => r[c[0]])])].map(x => x.map(cell).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' })); a.download = 'admissions.csv'; a.click();
   };
-  // wa.me wale <a> link kuch blockers chhupa dete hain, isliye button
   const whatsapp = () => window.open('https://wa.me/?text=' + encodeURIComponent('Fill your admission form: ' + link), '_blank', 'noopener');
   return (
     <div className="adm-list">

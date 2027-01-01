@@ -1,7 +1,4 @@
-// Import ke liye file padhna: CSV / TSV / Excel (.xlsx) / Excel se copy kiya text -> rows (array of arrays)
-// Koi extra library nahi chahiye.
 
-// CSV / TSV / ; wala text. Delimiter pehli line se pehchanta hai. Quotes ("a,b") aur andar ke new line sambhalta hai.
 export function parseDelimited(input) {
   const text = String(input || '').replace(/^\ufeff/, '');
   const first = text.split(/\r?\n/, 1)[0] || '';
@@ -22,7 +19,6 @@ export function parseDelimited(input) {
   return rows.map(r => r.map(c => c.trim())).filter(r => r.some(c => c !== ''));
 }
 
-// ---------- .xlsx (zip ke andar xml) ----------
 const inflateRaw = async bytes => {
   if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot open Excel files. Please save the file as CSV (or paste the cells) and try again.');
   const ds = new DecompressionStream('deflate-raw');
@@ -59,7 +55,6 @@ export async function readXlsx(file) {
   const xml = t => new DOMParser().parseFromString(t, 'application/xml');
   const sstXml = await read('xl/sharedStrings.xml');
   const shared = sstXml ? [...xml(sstXml).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
-  // pehli sheet: workbook.xml + rels se, nahi mili to sheet1
   let sheetPath = 'xl/worksheets/sheet1.xml';
   try {
     const wb = xml(await read('xl/workbook.xml')), rels = xml(await read('xl/_rels/workbook.xml.rels'));
@@ -86,7 +81,6 @@ export async function readXlsx(file) {
   return out;
 }
 
-// File choose karne par: CSV / TSV / TXT / XLSX
 export async function readFileRows(file) {
   const name = (file.name || '').toLowerCase();
   if (name.endsWith('.xlsx') || name.endsWith('.xlsm')) return readXlsx(file);
@@ -99,7 +93,6 @@ export const norm = s => String(s == null ? '' : s).toLowerCase().replace(/[^a-z
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-// dd-mm-yyyy, dd/mm/yyyy, yyyy-mm-dd, "11 Dec 2026", Excel serial number -> yyyy-mm-dd. Samajh na aaye to null
 export function toDate(v) {
   const s = String(v == null ? '' : v).trim();
   if (!s) return '';

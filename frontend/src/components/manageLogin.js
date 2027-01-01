@@ -4,7 +4,6 @@ import { copyText, deptUrl, genPassword, wa } from '../utils';
 
 const slugOf = key => (DEPARTMENTS.find(d => d.key === key) || DEPARTMENTS[0]).slug;
 
-// Credentials ka popup (copy + WhatsApp)
 export const showCreds = (ui, name, phone, department, username, password) => {
   const text = `Employee: ${name}\nDepartment: ${department}\nLogin page: ${deptUrl(slugOf(department))}\nUsername: ${username.trim().toLowerCase()}\nPassword: ${password}`;
   ui.notice('Login is ready. Share these details', text, [
@@ -13,7 +12,6 @@ export const showCreds = (ui, name, phone, department, username, password) => {
   ]);
 };
 
-// "Login" button: admin employee ka username + password + department banata hai (ya reset / disable karta hai)
 export const manageLogin = (r, reload, ui, depts = DEPARTMENTS) => async () => {
   const has = !!r.username;
   const first = (r.name || '').split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -32,7 +30,6 @@ export const manageLogin = (r, reload, ui, depts = DEPARTMENTS) => async () => {
   } catch (e) { ui.toast(e.message, 'err'); }
 };
 
-// Naya employee + login ek saath
 export const newLogin = (reload, ui, department, depts = DEPARTMENTS) => async () => {
   const v = await ui.ask('New employee login', [
     { name: 'name', label: 'Full name', required: true },

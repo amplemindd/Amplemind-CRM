@@ -11,7 +11,6 @@ const sum = (rows, f) => rows.reduce((a, r) => a + f(r), 0);
 const mk = off => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + off, 15).toISOString().slice(0, 7); };
 const month = r => String(r.paid_on || '').slice(0, 7);
 
-// Receipt WhatsApp par bhejna. Number na ho to pooch lete hain
 const sendReceipt = async (r, ui) => {
   let phone = r.phone;
   if (!phone) {
@@ -21,7 +20,6 @@ const sendReceipt = async (r, ui) => {
   wa(phone, `Hi ${r.client}, we have received ${inr(r.amount)} for ${r.for_what || 'your order'} on ${fmtDate(r.paid_on)} via ${r.method || 'payment'}${r.reference ? ' (Ref: ' + r.reference + ')' : ''}.\nReceipt no: ${r.receipt_no}\nThank you! – ${COMPANY}`);
 };
 
-// Receipt: agar ye payment kisi fee / payment plan ki hai to Total, Paid aur Balance bhi receipt par aate hain
 export const showReceipt = async (r, P) => {
   let plan = null;
   if (r.payment_id) {
@@ -33,7 +31,7 @@ export const showReceipt = async (r, P) => {
         const upto = mine.filter(h => String(h.paid_on) < String(r.paid_on) || (String(h.paid_on) === String(r.paid_on) && Number(h.id) <= Number(r.id)));
         plan = { total: +p.total || 0, paidSoFar: sum(upto, h => +h.amount || 0), plan: p.plan, installments: p.installments, next_due: p.next_due, next_amount: p.next_amount, latest: upto.length === mine.length };
       }
-    } catch (e) { /* plan na mile to bhi receipt print ho jati hai */ }
+    } catch (e) { }
   }
   const fee = /fee/i.test(P.history), don = /donation/i.test(P.history);
   printReceipt(r, { labels: { from: 'Received from', forWhat: P.forWhat }, title: fee ? 'FEE RECEIPT' : don ? 'DONATION RECEIPT' : 'PAYMENT RECEIPT', sumTitle: fee ? 'Fee summary' : 'Payment summary', plan });
@@ -65,7 +63,6 @@ const makeConfig = (crm, names) => {
 
 export default function PaymentHistory() {
   const { crm } = useAuth();
-  // Student / client dropdown me sabke naam: customers, fee plans aur student logins (sirf unke nahi jinhone pay kiya)
   const [extra, setExtra] = useState([]), [paid, setPaid] = useState([]);
   useEffect(() => {
     const pick = (p, k) => p.then(rows => rows.map(r => r[k])).catch(() => []);

@@ -1,6 +1,3 @@
-// Team chat (WhatsApp jaisa): employee <-> employee seedhi chat, groups, mentor ka team group.
-// Personal (1-to-1) chat: employee <-> employee, aur admin <-> employee. Groups bhi (admin bhi bana sakta hai).
-// Sab kuch HTTP polling se chalta hai (WebSocket nahi chahiye), isliye cPanel / GoDaddy par bhi chalta hai.
 const router = require('express').Router();
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
@@ -9,14 +6,13 @@ const notify = require('../utils/notify');
 const tc = require('../utils/tc');
 
 const me = req => `${req.user.role}:${req.user.id}`;
-const ONLINE_SEC = 40;   // itne second ke andar dikha = online
-const TYPING_SEC = 6;    // itne second ke andar typing = "typing…"
-const OPEN_SEC = 8;      // room khula hai to naye message par alag toast nahi
-const EDIT_MIN = 5;      // message itne minute tak edit ho sakta hai
+const ONLINE_SEC = 40;
+const TYPING_SEC = 6;
+const OPEN_SEC = 8;
+const EDIT_MIN = 5;
 const REACTS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 const COLS = 'id, room_id, sender, sender_name, kind, body, attach_type, attach_name, reply_to, deleted, edited, fwd, reacts, created_at';
 
-// Index ek baar (har CRM me): chat tez rahe
 const idxDone = new Set();
 const ensureIdx = async () => {
   const p = db.currentTenant().prefix || '';
@@ -26,11 +22,10 @@ const ensureIdx = async () => {
     'ALTER TABLE tc_members ADD COLUMN hidden TINYINT NOT NULL DEFAULT 0', 'ALTER TABLE tc_members ADD COLUMN cleared_id INT NOT NULL DEFAULT 0', 'ALTER TABLE tc_members ADD COLUMN pin_msg INT NULL',
     'ALTER TABLE tc_msgs ADD INDEX ix_room (room_id, id)', 'ALTER TABLE tc_msgs ADD INDEX ix_upd (room_id, upd)',
     'ALTER TABLE tc_members ADD INDEX ix_mem (member, room_id)', 'ALTER TABLE tc_members ADD INDEX ix_room (room_id)', 'ALTER TABLE tc_presence ADD INDEX ix_p (member)', 'ALTER TABLE tc_rooms ADD INDEX ix_dm (dm_key)']) {
-    try { await db.pool.query(sql); } catch (e) { /* pehle se hai */ }
+    try { await db.pool.query(sql); } catch (e) { }
   }
 };
 
-// Har request par: "main online hoon" likh do
 const touch = async req => {
   const k = me(req);
   const [x] = await db.pool.query('UPDATE tc_presence SET seen_at=NOW() WHERE member=?', [k]);
@@ -58,7 +53,6 @@ const roomOf = async id => {
 };
 const needAdmin = (m, msg = 'Only group admins can do this') => { if (!m.is_admin) throw wrap.err(403, msg); };
 
-// keys ('employee:5') ko check karke { key -> name } banao
 const resolve = async keys => {
   const emp = [], adm = [];
   [...new Set(keys.map(String))].forEach(k => { const [r, i] = k.split(':'), n = Number(i); if (!n) return; if (r === 'employee') emp.push(n); else if (r === 'admin') adm.push(n); });
@@ -68,10 +62,9 @@ const resolve = async keys => {
   return out;
 };
 
-const LABEL = { image: '📷 Photo', audio: '🎤 Voice message', file: '📎 Document' };
+const LABEL = { image: 'Photo', audio: 'Voice message', file: 'Document' };
 const previewOf = m => (m.deleted ? 'This message was deleted' : m.attach_type ? (LABEL[m.attach_type] || 'Attachment') + (m.body ? ' ' + String(m.body).slice(0, 40) : '') : String(m.body || '').slice(0, 70));
 
-// Messages ko frontend ke format me (reply preview, reactions ke saath)
 const shape = async rows => {
   const ids = [...new Set(rows.map(r => r.reply_to).filter(Boolean))];
   const rep = {};
@@ -88,7 +81,6 @@ const shape = async rows => {
 };
 
 // ---------- Log (contacts) ----------
-// Kin members ki profile photo lagi hai (photo khud lazy alag se aati hai, list halki rehti hai)
 const photoFlags = async keys => {
   const s = new Set(), e = keys.filter(k => k.startsWith('employee:')).map(k => Number(k.slice(9))), a = keys.filter(k => k.startsWith('admin:')).map(k => Number(k.slice(6)));
   if (e.length) (await db.pool.query('SELECT id FROM employees WHERE id IN (?) AND photo IS NOT NULL AND LENGTH(photo)>0', [e]))[0].forEach(x => s.add('employee:' + x.id));
@@ -202,7 +194,6 @@ router.post('/rooms/:id(\\d+)/mute', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Chat ke options: favourite, clear / delete chat, block, pin message, forward (sab sirf apne liye, doosre ko kuch nahi dikhta)
 router.post('/rooms/:id(\\d+)/fav', wrap(async (req, res) => {
   const m = await mem(req, req.params.id);
   await db.pool.query('UPDATE tc_members SET fav=? WHERE id=?', [req.body.fav ? 1 : 0, m.id]);
@@ -362,7 +353,6 @@ router.post('/rooms/:id(\\d+)/messages', wrap(async (req, res) => {
   await db.pool.query('UPDATE tc_members SET last_read_id=? WHERE id=?', [id, m.id]);
   await db.pool.query('UPDATE tc_presence SET typing_room=NULL WHERE member=?', [mine]);
 
-  // Baaki members ko notification + sound (jinhone mute kiya ya jinke paas ye chat khula hai unhe nahi)
   const [others] = await db.pool.query('SELECT member, muted FROM tc_members WHERE room_id=? AND member<>?', [r.id, mine]);
   const [pres] = await db.pool.query('SELECT member FROM tc_presence WHERE open_room=? AND TIMESTAMPDIFF(SECOND, open_at, NOW()) <= ?', [r.id, OPEN_SEC]);
   const open = new Set(pres.map(p => p.member));
@@ -406,7 +396,7 @@ router.post('/messages/:id(\\d+)/react', wrap(async (req, res) => {
   await mem(req, x.room_id);
   let r = {}; try { r = x.reacts ? JSON.parse(x.reacts) : {}; } catch (e) { r = {}; }
   const mine = me(req), had = (r[emoji] || []).includes(mine);
-  Object.keys(r).forEach(k => { r[k] = r[k].filter(v => v !== mine); if (!r[k].length) delete r[k]; }); // ek message par ek hi reaction
+  Object.keys(r).forEach(k => { r[k] = r[k].filter(v => v !== mine); if (!r[k].length) delete r[k]; });
   if (!had) r[emoji] = [...(r[emoji] || []), mine];
   await db.pool.query('UPDATE tc_msgs SET reacts=?, upd=NOW() WHERE id=?', [Object.keys(r).length ? JSON.stringify(r) : null, x.id]);
   res.json({ ok: true });
@@ -419,7 +409,6 @@ router.get('/messages/:id(\\d+)/file', wrap(async (req, res) => {
   res.json({ data: x.attach, type: x.attach_type, name: x.attach_name });
 }));
 
-// Message search (apni saari chats me)
 router.get('/search', wrap(async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 60);
   if (q.length < 2) return res.json([]);

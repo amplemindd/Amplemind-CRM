@@ -7,11 +7,8 @@ import Icon from './Icon';
 import { LiveProvider } from './LiveProvider';
 import MessageFab from './MessageFab';
 
-// Mobile ke bottom bar me kaun se 4 page dikhein (pehle jo mile). Baaki sab "Menu" me.
 const QUICK = ['Dashboard', 'Customers & leads', 'My leads', 'Employees', 'Tasks', 'My tasks', 'Payments', 'Follow-ups', 'My attendance', 'Pipeline', 'Campaigns', 'Quotations'];
 
-// Admin aur Employee dono ka layout: desktop par sidebar, phone / tablet par top bar + bottom navigation + slide-in menu.
-// nav = [[groupName, [[path, label, icon, badgeKey?]]]], badges = { badgeKey: count }, root = '/admin' ya '/employee'
 export default function Shell({ portal, root, nav, badges = {}, theme = '', children }) {
   const [open, setOpen] = useState(false);
   const { user, logout } = useAuth();
@@ -34,19 +31,18 @@ export default function Shell({ portal, root, nav, badges = {}, theme = '', chil
   const initial = String((user && user.name) || '?')[0].toUpperCase();
   const uid = user && user.id, urole = user && user.role;
   const [photo, setPhoto] = useState('');
-  // Admin / employee ki profile photo topbar aur menu me dikhao (photo na ho to naam ka pehla akshar)
   useEffect(() => {
     if (urole !== 'employee' && urole !== 'admin') { setPhoto(''); return undefined; }
     let on = true;
     api('GET', urole === 'admin' ? 'auth/profile' : 'my/profile').then(p => { if (on) setPhoto((p && p.photo) || ''); }).catch(() => {});
     const h = e => setPhoto(typeof e.detail === 'string' ? e.detail : '');
-    window.addEventListener('amp-photo', h); // My profile se photo badalte hi yahan bhi badal jaye
+    window.addEventListener('amp-photo', h);
     return () => { on = false; window.removeEventListener('amp-photo', h); };
   }, [uid, urole]);
   const avatar = photo ? <img src={photo} alt="" /> : initial;
 
   useEffect(() => { setOpen(false); }, [pathname]);
-  useEffect(() => { // menu khula ho to peeche ka page scroll na ho, Esc se band ho
+  useEffect(() => {
     if (!open) return undefined;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -54,7 +50,7 @@ export default function Shell({ portal, root, nav, badges = {}, theme = '', chil
     window.addEventListener('keydown', k);
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', k); };
   }, [open]);
-  useEffect(() => { // employee portal ka teal rang popup / toast par bhi aaye
+  useEffect(() => {
     if (!theme) return undefined;
     document.body.classList.add(theme);
     return () => document.body.classList.remove(theme);
@@ -90,7 +86,6 @@ export default function Shell({ portal, root, nav, badges = {}, theme = '', chil
       </aside>
       <main className="page">{children}</main>
 
-      {/* Phone / tablet: neeche ka navigation bar */}
       <nav className="bnav" aria-label="Quick navigation">
         {quick.map(([to, label, icon, key]) => (
           <NavLink key={to} to={to} end={to === root} className={({ isActive }) => 'bn' + (isActive ? ' on' : '')}>
@@ -100,7 +95,6 @@ export default function Shell({ portal, root, nav, badges = {}, theme = '', chil
         <button type="button" className="bn" aria-label="Open full menu" onClick={() => setOpen(true)}><Icon name="menu" /><span className="lbl">Menu</span></button>
       </nav>
 
-      {/* Messages: sidebar me nahi, neeche right corner ka floating button */}
       <MessageFab who={root === '/admin' ? 'admin' : 'employee'} count={(root === '/admin' ? badges.messages : badges.unread) || 0} />
     </div>
     </LiveProvider>

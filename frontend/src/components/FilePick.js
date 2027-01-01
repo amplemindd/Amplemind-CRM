@@ -9,7 +9,6 @@ const EXT = { 'application/pdf': 'pdf', 'application/msword': 'doc', 'applicatio
 const mimeOf = url => ((String(url || '').match(/^data:([^;,]+)/) || [])[1] || '');
 export const kindOf = url => { const m = mimeOf(url); return m.startsWith('image/') ? 'Photo' : m === 'application/pdf' ? 'PDF' : 'Document'; };
 
-// Data URL ko browser me kholo (PDF / photo tab me, Word file download hoti hai)
 export const openDataUrl = (url, name = 'document') => {
   try {
     const mime = mimeOf(url) || 'application/octet-stream';
@@ -22,7 +21,7 @@ export const openDataUrl = (url, name = 'document') => {
     const a = document.createElement('a'); a.href = href; a.download = `${name}.${EXT[mime] || 'bin'}`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(href), 60000);
-  } catch (e) { /* file kharab hai */ }
+  } catch (e) { }
 };
 
 const readAsDataUrl = file => new Promise((resolve, reject) => {
@@ -32,7 +31,6 @@ const readAsDataUrl = file => new Promise((resolve, reject) => {
   r.readAsDataURL(file);
 });
 
-// Document chunne ka box: photo (chhoti hokar save hoti hai) ya PDF / Word file (max 3 MB)
 export default function FilePick({ value, onChange, label = 'Choose file', id }) {
   const ui = useUI();
   const ref = useRef();

@@ -1,4 +1,4 @@
-/* Dashboard task buttons: dono barabar size, ek line me */
+
 .todo .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;align-items:stretch}
 .todo .btns .btn,.todo .btns .btn.sm{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px!important;height:44px;padding:0 14px!important;margin:0!important;box-sizing:border-box;border-radius:12px;font-weight:700;line-height:1;white-space:nowrap}
 .todo .btns .btn.wa{background:var(--primary,#0f766e);border-color:var(--primary,#0f766e);color:#fff}

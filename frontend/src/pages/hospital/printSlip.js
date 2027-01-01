@@ -6,7 +6,6 @@ const money = v => '₹' + (Number(v) || 0).toLocaleString('en-IN');
 const TITLES = { patients: 'Patient registration slip', appointments: 'Appointment / token slip', opdreg: 'OPD registration slip', opd: 'OPD consultation slip',
   prescriptions: 'Medical prescription', admissions: 'IPD admission / discharge slip', certificates: 'Medical certificate', lab: 'Laboratory report', radiology: 'Radiology report', bills: 'Bill / receipt' };
 
-// Dawai ki slip: subah / dopahar / shaam / raat alag column, teen bhasha
 const LANG = {
   en: ['Medicine', 'Morning', 'Afternoon', 'Evening', 'Night', 'Food', 'Days', 'Total', 'Instructions', 'After food', 'Before food'],
   hi: ['दवा', 'सुबह', 'दोपहर', 'शाम', 'रात', 'खाना', 'दिन', 'कुल', 'निर्देश', 'खाने के बाद', 'खाने से पहले'],
@@ -32,7 +31,6 @@ const billTable = r => {
     <p>Payment mode: <b>${esc(r.Mode || '-')}</b></p>`;
 };
 
-// mod = module key, m = module (title, fields), r = record, p = patient ki jaankari
 export default function printSlip({ mod, title, fields, r, p = {}, sign, crm, preview }) {
   const w = window.open('', '_blank');
   if (!w) return false;

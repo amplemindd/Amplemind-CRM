@@ -12,8 +12,6 @@ const ADMIN = {
   points: ['Customers, pipeline and follow-ups', 'Quotations, payments and salary slips', 'Create a login for every department'],
 };
 
-// Admin aur Department (HR / Doctors / Teaching Staff ... business ke hisab se) ka login form.
-// dept = { key, label, desc } ya undefined (admin)
 export default function LoginForm({ role, dept }) {
   const c = role === 'admin' ? ADMIN : {
     badge: `${dept.label} login`, icon: 'user', title: `${dept.label} sign in`, sub: dept.desc,
@@ -22,7 +20,7 @@ export default function LoginForm({ role, dept }) {
     hint: 'Your username and password are given to you by your admin.',
   };
   const { login } = useAuth();
-  const main = role === 'admin' && !MODE; // seedha / par khula login page: admin aur employee dono yahin se login
+  const main = role === 'admin' && !MODE;
   const [u, setU] = useState('');
   const [p, setP] = useState('');
   const [show, setShow] = useState(false);
@@ -33,7 +31,7 @@ export default function LoginForm({ role, dept }) {
     e.preventDefault();
     if (!u.trim() || !p) return setErr('Please enter your username and password');
     setBusy(true); setErr('');
-    try { await login(main ? 'any' : role, u, p, dept && dept.key); } // login hote hi usi link par panel khul jata hai
+    try { await login(main ? 'any' : role, u, p, dept && dept.key); }
     catch (er) { setErr(/failed to fetch|networkerror/i.test(er.message) ? 'Cannot reach the server. Please check that the backend is running.' : er.message); setBusy(false); }
   };
 

@@ -1,4 +1,3 @@
-// Admin: Recently deleted (list, restore, delete forever). Har CRM ko sirf apna data dikhta hai.
 const router = require('express').Router();
 const wrap = require('../utils/wrap');
 const bin = require('../utils/recycle');

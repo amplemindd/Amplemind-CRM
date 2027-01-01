@@ -8,10 +8,8 @@ import './mentors.css';
 const COLORS = ['#0f766e', '#2557d6', '#a8326a', '#b45309', '#6d3fc0', '#0e7490', '#b3261e', '#4d7c0f'];
 const colorOf = s => { let h = 0; String(s || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return COLORS[h % COLORS.length]; };
 const Av = ({ name, size = 40 }) => <span className="mm-av" style={{ width: size, height: size, fontSize: size * 0.42, background: colorOf(name) }} aria-hidden="true">{String(name || '?')[0].toUpperCase()}</span>;
-// Role pehle (chhota), department baad me. Lamba ho to ek line me kat jata hai (poora text hover par)
 const sub = p => [p.role, p.department].filter(Boolean).join(' · ') || 'Employee';
 
-// Admin: Mentor (Team leader) banana aur uski team (max 12) set karna
 export default function Mentors() {
   const ui = useUI();
   const [d, setD] = useState(null), [err, setErr] = useState(''), [sel, setSel] = useState(null), [busy, setBusy] = useState(false);
@@ -74,7 +72,7 @@ export default function Mentors() {
             {sel === 'free' ? (
               <div className="panel mm-pane">
                 <header className="mm-h"><div><h2>Employees without a mentor</h2><p>Open a mentor on the left, then add these people to their team.</p></div></header>
-                {!free.length ? <p className="mm-none">Everyone is in a team. 🎉</p> : <ul className="mm-rows">{free.map(p => <li key={p.id}><Av name={p.name} /><div className="mm-pi"><b>{p.name}</b><small title={sub(p)}>{sub(p)}</small></div>{!p.login && <span className="mm-tag">No login</span>}</li>)}</ul>}
+                {!free.length ? <p className="mm-none">Everyone is in a team.</p> : <ul className="mm-rows">{free.map(p => <li key={p.id}><Av name={p.name} /><div className="mm-pi"><b>{p.name}</b><small title={sub(p)}>{sub(p)}</small></div>{!p.login && <span className="mm-tag">No login</span>}</li>)}</ul>}
               </div>
             ) : m && (
               <>

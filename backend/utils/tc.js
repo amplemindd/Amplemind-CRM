@@ -1,13 +1,9 @@
-// Team chat ke helpers (teamchat.js, mentors.js aur live.js teeno use karte hain)
-// member key = 'employee:5' ya 'admin:1'
 const db = require('../config/db');
 
 const dmKey = (a, b) => [a, b].sort().join('|');
 
-// Room ka aakhri message update
 const touchRoom = (roomId, msgId) => db.pool.query('UPDATE tc_rooms SET last_msg_id=?, last_msg_at=NOW() WHERE id=?', [msgId, roomId]);
 
-// Room me ek message daalo (text / attachment / system)
 const post = async (roomId, m) => {
   const [x] = await db.pool.query('INSERT INTO tc_msgs SET ?', [{
     room_id: roomId, sender: m.sender, sender_name: m.sender_name || '', kind: m.kind || 'text', body: m.body || null,
@@ -25,7 +21,6 @@ const addMember = (roomId, key, name, isAdmin = false) => db.pool.query('INSERT 
   room_id: roomId, member: key, member_name: String(name || '').slice(0, 120), is_admin: isAdmin ? 1 : 0, last_read_id: 0, muted: 0,
 }]);
 
-// Do employees ki seedhi chat ka room (nahi hai to banao)
 const dmRoom = async (aKey, aName, bKey, bName) => {
   const k = dmKey(aKey, bKey);
   const [[old]] = await db.pool.query("SELECT id FROM tc_rooms WHERE dm_key=? AND kind='dm'", [k]);
@@ -36,7 +31,6 @@ const dmRoom = async (aKey, aName, bKey, bName) => {
   return x.insertId;
 };
 
-// Mentor ka team group: mentor + uski team (+ jis admin ne team banayi). Admin ne jo log hataye wo group se bhi hat jate hain.
 const syncTeamRoom = async (mentor, memberIds, adminUser) => {
   const k = 'team:' + mentor.id;
   let [[room]] = await db.pool.query('SELECT id FROM tc_rooms WHERE dm_key=?', [k]);
@@ -67,7 +61,6 @@ const syncTeamRoom = async (mentor, memberIds, adminUser) => {
   return room.id;
 };
 
-// Mentor hata diya: team group band nahi hota (purani baatein rehti hain), bas "team" tag hat jata hai
 const detachTeamRoom = async mentorId => {
   await db.pool.query("UPDATE tc_rooms SET dm_key=NULL, team_of=NULL WHERE dm_key=?", ['team:' + mentorId]);
 };

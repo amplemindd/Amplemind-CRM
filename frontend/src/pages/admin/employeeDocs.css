@@ -1,4 +1,4 @@
-/* Employees: documents (photo ke saath) + Employee link popup */
+
 .edocs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .edoc{border:1px solid var(--line,#e3e8f1);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-width:0}
 .edoc-pic{border:0;padding:0;width:100%;height:120px;background:#eef1f6;display:grid;place-items:center;cursor:zoom-in;overflow:hidden}
@@ -81,7 +81,7 @@
 }
 @media (prefers-reduced-motion:reduce){.ev-prog span{transition:none}}
 
-/* Employees list v2: kam columns, koi horizontal scroll nahi, login / actions saaf */
+
 .emp-id{color:var(--primary,#2a56d8);font-weight:700;letter-spacing:.01em}
 .emp-dr{display:grid;gap:3px;justify-items:start;min-width:0}
 .emp-dr small{max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted,#6b778c);font-size:12.5px}

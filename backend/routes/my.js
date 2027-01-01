@@ -5,7 +5,7 @@ const cleanFor = require('../utils/clean');
 const notify = require('../utils/notify');
 
 const STAGES = require('../config/stages');
-const ind = req => (req.tenant || db.MAIN).industry; // is CRM ka business (stages isi se aate hain)
+const ind = req => (req.tenant || db.MAIN).industry;
 const LEAD_FIELDS = ['business', 'contact', 'phone', 'city', 'product', 'stage', 'temperature', 'value', 'followup_date', 'renewal_date', 'notes'];
 const TASK_STATUS = ['Open', 'In Progress', 'Done'];
 
@@ -25,7 +25,6 @@ router.get('/dashboard', wrap(async (req, res) => {
   });
 }));
 
-// ---------- Tasks (sirf apne) ----------
 router.get('/tasks', wrap(async (req, res) => {
   const [rows] = await db.pool.query(
     `SELECT * FROM tasks WHERE employee_id=?
@@ -33,7 +32,6 @@ router.get('/tasks', wrap(async (req, res) => {
   res.json(rows);
 }));
 
-// Employee sirf status aur apna note badal sakta hai
 router.put('/tasks/:id', wrap(async (req, res) => {
   const [[t]] = await db.pool.query('SELECT id, title, status FROM tasks WHERE id=? AND employee_id=?', [req.params.id, req.user.id]);
   if (!t) throw wrap.err(404, 'Task not found');
@@ -45,7 +43,6 @@ router.put('/tasks/:id', wrap(async (req, res) => {
   }
   if ('remark' in req.body) d.remark = String(req.body.remark || '').trim() || null;
   if (Object.keys(d).length) await db.pool.query('UPDATE tasks SET ? WHERE id=?', [d, t.id]);
-  // Task complete hote hi admin ko alert + task ki chat me line
   if (d.status === 'Done' && t.status !== 'Done') {
     await db.pool.query('INSERT INTO notifications SET ?', [{ kind: 'task_done', title: `${req.user.name} completed a task`, body: t.title + (d.remark ? ` - ${d.remark}` : ''), link: '/admin/tasks', employee_id: req.user.id, is_read: 0 }]);
     await notify({ to_role: 'admin', kind: 'task_done', title: `${req.user.name} completed a task`, body: t.title + (d.remark ? ` - ${d.remark}` : ''), link: '/admin/tasks' });
@@ -54,7 +51,6 @@ router.put('/tasks/:id', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// ---------- Leads / customers (Sales Team ko sab leads dikhti hain) ----------
 router.get('/customers', wrap(async (req, res) => {
   res.json(STAGES.fixRows(ind(req), (await db.pool.query('SELECT * FROM customers ORDER BY id DESC'))[0]));
 }));
@@ -76,14 +72,11 @@ router.put('/customers/:id', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Dropdown ke liye product names (sirf naam, price nahi)
 router.get('/products', wrap(async (req, res) => res.json((await db.pool.query('SELECT id,name FROM products ORDER BY name'))[0])));
 
-// ---------- Salary slips (sirf apni) ----------
 router.get('/salary', wrap(async (req, res) => {
   res.json((await db.pool.query('SELECT * FROM salary_slips WHERE employee_id=? ORDER BY slip_month DESC, id DESC', [req.user.id]))[0]);
 }));
-// HR signatures (apni salary slip PDF me HR ka signature dikhane ke liye)
 router.get('/signatures', wrap(require('../utils/hrSignature').hrSignatures));
 router.get('/departments', (req, res) => res.json(require('../config/departments').forIndustry((req.tenant || db.MAIN).industry)));
 
@@ -120,7 +113,6 @@ router.post('/attendance/check-out', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// ---------- Chat with admin (task_id nahi = seedhi chat, task_id = us task ki chat) ----------
 router.get('/messages', wrap(async (req, res) => {
   const task_id = req.query.task_id || null;
   if (task_id) {
@@ -133,7 +125,6 @@ router.get('/messages', wrap(async (req, res) => {
   res.json((await db.pool.query(`SELECT id, task_id, employee_id, sender, sender_name, body, read_admin, read_employee, attach_type, attach_name, created_at FROM messages WHERE ${where} ORDER BY id`, [arg]))[0]);
 }));
 
-// Ek message ka attachment (sirf apni chat ka)
 router.get('/messages/:id(\\d+)/file', wrap(async (req, res) => {
   const [[m]] = await db.pool.query('SELECT attach, attach_type, attach_name FROM messages WHERE id=? AND employee_id=? AND attach_type IS NOT NULL', [req.params.id, req.user.id]);
   if (!m) throw wrap.err(404, 'File not found');
@@ -151,20 +142,17 @@ router.post('/messages', wrap(async (req, res) => {
     taskTitle = t.title;
   }
   const [x] = await db.pool.query('INSERT INTO messages SET ?', [{ task_id, employee_id: req.user.id, sender: 'employee', sender_name: req.user.name, body: body.slice(0, 2000), read_admin: 0, read_employee: 1, ...att }]);
-  // Admin ko notification + sound
   await notify({ to_role: 'admin', kind: 'message', title: task_id ? `${req.user.name} wrote on task: ${taskTitle}` : `New message from ${req.user.name}`,
     body: notify.preview(body, att.attach_type), link: '/admin/messages' });
   res.json({ id: x.insertId });
 }));
 
-// Unread count (sidebar badge) + last admin message id (naya aane par toast)
 router.get('/messages/summary', wrap(async (req, res) => {
   const [[m]] = await db.pool.query("SELECT COUNT(*) n, COALESCE(MAX(id),0) last FROM messages WHERE employee_id=? AND sender='admin' AND read_employee=0", [req.user.id]);
   const [[t]] = await db.pool.query("SELECT COUNT(*) n FROM tasks WHERE employee_id=? AND status<>'Done'", [req.user.id]);
   res.json({ unread: m.n, last: m.last, openTasks: t.n });
 }));
 
-// ---------- Apni profile + photo ----------
 router.get('/profile', wrap(async (req, res) => {
   const [[e]] = await db.pool.query('SELECT id,name,role,department,phone,email,joined,address,photo,username FROM employees WHERE id=?', [req.user.id]);
   res.json(e);

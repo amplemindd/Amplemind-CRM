@@ -1,6 +1,5 @@
 const SCHEMA = require('../config/schema');
 
-// body me se sirf allowed columns lo. '' ko null banao, INT columns ko number banao.
 module.exports = (table, body = {}, allowed = Object.keys(SCHEMA[table])) => {
   const out = {};
   for (const k of allowed) {

@@ -21,9 +21,7 @@ const readAsDataUrl = f => new Promise((res, rej) => {
 
 const EMOJIS = '😀 😁 😂 🤣 😊 😍 😘 😎 🤔 😅 😢 😭 😡 👍 👎 👏 🙏 💪 🎉 🔥 ❤️ 💯 ✅ ❌ 👌 🙌 🤝 👀 ⭐ 🚀 ☕ 📌 📞 ⏰'.split(' ');
 const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g;
-// Link par click ho sake
 const Linkify = ({ text }) => String(text).split(URL_RE).map((p, i) => (i % 2 ? <a key={i} href={p} target="_blank" rel="noopener noreferrer">{p}</a> : p));
-// Call ki system line ("Missed call", "Voice call · 0:54") ko alag, rangeen card me dikhao
 const callInfo = body => {
   const t = String(body || '');
   if (!/call/i.test(t)) return null;
@@ -32,7 +30,6 @@ const callInfo = body => {
 };
 const ms = s => { const d = toDate(s); return d && !isNaN(d) ? d.getTime() : 0; };
 
-// Photo / audio / document list me nahi aate (halka rakhne ke liye). Dikhte waqt ek baar server se aate hain aur yahan cache hote hain.
 const cache = new Map();
 const getFile = (me, id) => {
   const k = me + ':' + id;
@@ -63,7 +60,6 @@ function Voice({ src, err, secs }) {
   );
 }
 
-// Message ke andar photo / audio / document
 function Att({ m, me, onOpen, onMedia }) {
   const [f, setF] = useState(null), [err, setErr] = useState(false);
   const auto = m.attach_type !== 'file';
@@ -91,7 +87,6 @@ function Att({ m, me, onOpen, onMedia }) {
   );
 }
 
-// Camera (laptop / mobile). Chal na paye to phone ka camera app khulta hai.
 function Camera({ onShot, onClose, onFallback }) {
   const vid = useRef(), stream = useRef(), fb = useRef(onFallback);
   fb.current = onFallback;
@@ -128,19 +123,16 @@ function Camera({ onShot, onClose, onFallback }) {
   );
 }
 
-// WhatsApp jaisi chat. load() messages laata hai, send(text, extra) bhejta hai.
-// me = 'admin' ya 'employee' (apne messages right side me)
-// attach = true par gallery / camera / audio / document ke buttons aate hain. fill = parent ki poori height lo.
 export default function Chat({ load, send, me, height = 340, placeholder = 'Type a message', empty = 'No messages yet. Say hello!', attach = false, fill = false, showNames = false }) {
   const ui = useUI();
   const [msgs, setMsgs] = useState(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [pend, setPend] = useState(null);       // bhejne se pehle chuni hui photo / file
+  const [pend, setPend] = useState(null);
   const [menu, setMenu] = useState(false);      // + (clip) menu
   const [cam, setCam] = useState(false);
   const [big, setBig] = useState(null);         // photo bada dekhna
-  const [recSecs, setRecSecs] = useState(null); // null = record nahi ho raha
+  const [recSecs, setRecSecs] = useState(null);
   const [emoji, setEmoji] = useState(false), [away, setAway] = useState(false), [newN, setNewN] = useState(0);
   const ta = useRef();
   const box = useRef(), loadRef = useRef(load), count = useRef(0), stick = useRef(true);
@@ -151,15 +143,15 @@ export default function Chat({ load, send, me, height = 340, placeholder = 'Type
   const refresh = useCallback(() => loadRef.current().then(setMsgs).catch(() => {}), []);
   useEffect(() => {
     refresh();
-    const t = setInterval(() => { if (!document.hidden) refresh(); }, 5000); // har 5 sec me naye message
+    const t = setInterval(() => { if (!document.hidden) refresh(); }, 5000);
     return () => clearInterval(t);
   }, [refresh]);
 
   const toBottom = () => { if (box.current) box.current.scrollTop = box.current.scrollHeight; };
   const onScroll = () => { const b = box.current; if (!b) return; const near = b.scrollHeight - b.scrollTop - b.clientHeight < 90; stick.current = near; setAway(!near); if (near) setNewN(0); };
-  const onMedia = () => { if (stick.current) toBottom(); }; // photo load hone ke baad bhi neeche rahe
+  const onMedia = () => { if (stick.current) toBottom(); };
   const jump = () => { stick.current = true; setNewN(0); setAway(false); if (box.current) box.current.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' }); };
-  useEffect(() => { // naya message: neeche ho to scroll, upar padh rahe ho to "N new messages" button
+  useEffect(() => {
     if (!msgs) return;
     if (msgs.length !== count.current) {
       const grew = msgs.length - count.current;
@@ -175,7 +167,6 @@ export default function Chat({ load, send, me, height = 340, placeholder = 'Type
     if (r) { r.cancel = true; clearInterval(r.timer); if (r.mr.state !== 'inactive') r.mr.stop(); r.stream.getTracks().forEach(t => t.stop()); }
   }, []);
 
-  // ---- bhejna (text, photo, audio, document sab yahin se) ----
   const submit = async (att, bodyText) => {
     const body = (bodyText === undefined ? text : bodyText).trim();
     const a = att || pend;
@@ -241,14 +232,12 @@ export default function Chat({ load, send, me, height = 340, placeholder = 'Type
 
   const typing = text.trim().length > 0, touch = typeof window !== 'undefined' && 'ontouchstart' in window;
   let lastDay = '';
-  // Ek jaise lagatar system messages (jaise "marked as completed") ek hi baar dikhao, count ke saath
   const shown = [];
   (msgs || []).forEach(m => {
     const prev = shown[shown.length - 1];
     if (m.sender === 'system' && prev && prev.sender === 'system' && prev.body === m.body && dayLabel(prev.created_at) === dayLabel(m.created_at)) { prev.n += 1; prev.created_at = m.created_at; return; }
     shown.push({ ...m, n: 1 });
   });
-  // Ek hi bande ke lagatar messages (5 min ke andar) ek group: naam / tail sirf pehle par
   const grouped = (a, b) => a && b && a.sender !== 'system' && b.sender !== 'system' && a.sender === b.sender && dayLabel(a.created_at) === dayLabel(b.created_at) && ms(b.created_at) - ms(a.created_at) < 5 * 60000;
   return (
     <div className={'chat cx' + (fill ? ' fill' : '')}>

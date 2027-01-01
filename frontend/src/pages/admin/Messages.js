@@ -5,7 +5,6 @@ import Icon from '../../components/Icon';
 import PageHead from '../../components/PageHead';
 import { timeAgo } from '../../utils';
 
-// Admin ki inbox: har employee ke saath seedhi chat (query, sawal-jawab)
 export default function Messages() {
   const [threads, setThreads] = useState(null);
   const [sel, setSel] = useState(null);

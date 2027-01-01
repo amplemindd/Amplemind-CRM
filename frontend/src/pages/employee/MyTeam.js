@@ -48,7 +48,6 @@ function TaskModal({ team, preset, close, saved }) {
     </div>);
 }
 
-// Mentor (Team leader) ka panel: team, uske task, chat
 export default function MyTeam() {
   const ui = useUI(), nav = useNavigate(), { slug } = useParams(), { user } = useAuth(), { startCall, inCall } = useLive();
   const [d, setD] = useState(null), [tasks, setTasks] = useState(null), [err, setErr] = useState(''), [tab, setTab] = useState('team'), [modal, setModal] = useState(null), [flt, setFlt] = useState({ who: '', st: 'active' });

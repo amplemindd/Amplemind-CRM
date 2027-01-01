@@ -35,7 +35,6 @@ const make = (nav, crm) => {
     subtotal: r => inr(r.subtotal), gst_amount: r => (r.gst_amount ? inr(r.gst_amount) : '—'), discount_pct: r => (r.discount_pct ? r.discount_pct + '%' : '—') },
   detailFields: ['client', 'client_phone', 'qdate', 'valid_till', 'subtotal', 'discount_pct', 'gst_amount', 'total', 'notes'],
   csv: { items: r => summary(r) },
-  // Import: ek quotation = ek item. Total / GST server par items se nikalta hai (GST % khali ho to GST nahi lagta)
   import: {
     fields: [{ name: 'client', label: crm.general ? 'Client' : T.who }, { name: 'client_phone', label: 'Phone' }, { name: 'qdate', label: 'Date', type: 'date', def: () => today() },
       { name: 'valid_till', label: 'Valid till', type: 'date' }, { name: 'item', label: 'Item / service' }, { name: 'amount', label: 'Amount (₹)', type: 'money' },

@@ -36,7 +36,7 @@ function Direct({ reload, done }) {
   if (!open) return <button className="stp-go" style={{ marginBottom: 12 }} onClick={() => setOpen(true)}>+ Submit work directly</button>;
   return (
     <section className="stp-card stp-task">
-      <div className="stp-head"><div><b>Submit work directly</b><small>Trainer ne verbally bola ya assignment add nahi kiya? Yahin se apna kaam bhejo.</small></div></div>
+      <div className="stp-head"><div><b>Submit work directly</b><small>Did your trainer give the task verbally or not add it here? Send your work from here.</small></div></div>
       <form onSubmit={send}>
         <input required maxLength="160" placeholder="What did you work on? (title)" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} />
         <textarea rows="4" placeholder="Write your answer or a short note" value={f.note} onChange={e => setF({ ...f, note: e.target.value })} />

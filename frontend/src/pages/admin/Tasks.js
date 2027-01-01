@@ -37,7 +37,6 @@ const config = {
 };
 
 export default function Tasks() {
-  // Admin Tasks page kholte hi "task complete" alerts dekh liye gaye maane jate hain
   useEffect(() => { const t = setTimeout(() => api('POST', 'notifications/read', { kind: 'task_done' }).catch(() => {}), 2500); return () => clearTimeout(t); }, []);
   return <ListPage resource="tasks" cfg={config} />;
 }

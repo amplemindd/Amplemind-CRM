@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../api';
 
-// Aaj ki hazri lagane wala card (Home aur Attendance dono me)
 export default function MarkCard({ today, markedAt, present, needsCode, onDone }) {
   const [code, setCode] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const mark = async e => {

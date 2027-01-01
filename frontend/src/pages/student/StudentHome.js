@@ -13,7 +13,7 @@ export default function StudentHome() {
   return (
     <>
       <section className="stp-welcome">
-        <div><small>{greeting()}</small><h1>{String(d.name || '').split(' ')[0] || 'Student'} 👋</h1><p>{d.course || 'Welcome to your student portal'}</p></div>
+        <div><small>{greeting()}</small><h1>{String(d.name || '').split(' ')[0] || 'Student'}</h1><p>{d.course || 'Welcome to your student portal'}</p></div>
       </section>
 
       <MarkCard today={d.today} markedAt={d.markedAt} present={present} needsCode={d.needsCode} onDone={load} />
@@ -37,7 +37,7 @@ export default function StudentHome() {
           {!f || !f.plans ? <p className="stp-muted">No fee plan is linked to your account yet. Please contact the institute.</p> : <>
             <div className="stp-money"><div><small>Paid</small><b>{inr(f.paid)}</b></div><div><small>Total</small><b>{inr(f.total)}</b></div></div>
             <Bar value={paidPct} tone={f.pending <= 0 ? 'ok' : ''} />
-            <p className="stp-note">{f.pending <= 0 ? '🎉 Your fees are fully paid.' : <>{paidPct}% paid · <b className={f.overdue ? 'bad' : ''}>{inr(f.pending)}</b> pending{f.nextDue ? <> · {f.overdue ? 'was due ' : 'due '}<b className={f.overdue ? 'bad' : ''}>{fmtDate(f.nextDue)}</b>{f.nextAmount ? ' (' + inr(f.nextAmount) + ')' : ''}</> : ''}</>}</p>
+            <p className="stp-note">{f.pending <= 0 ? 'Your fees are fully paid.' : <>{paidPct}% paid · <b className={f.overdue ? 'bad' : ''}>{inr(f.pending)}</b> pending{f.nextDue ? <> · {f.overdue ? 'was due ' : 'due '}<b className={f.overdue ? 'bad' : ''}>{fmtDate(f.nextDue)}</b>{f.nextAmount ? ' (' + inr(f.nextAmount) + ')' : ''}</> : ''}</>}</p>
           </>}
         </section>
       </div>

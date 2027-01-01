@@ -15,7 +15,6 @@ const STATUS = ['Draft', 'Sent', 'Accepted', 'Rejected'];
 const empty = () => ({ no: '', qdate: today(), valid_till: addDays(15), customer_id: '', client: '', contact: '', client_phone: '', client_address: '', client_gst: '',
   items: [blankItem()], discount_pct: 0, gst_on: true, gst_rate: 18, status: 'Draft', notes: '', terms: DEFAULT_TERMS });
 
-// Quotation banane / badalne ka poora page: customer, products, discount, GST, terms, PDF / Print / WhatsApp
 export default function QuotationForm() {
   const { id } = useParams();
   const nav = useNavigate();
@@ -52,7 +51,6 @@ export default function QuotationForm() {
     const c = customers.find(x => String(x.id) === String(v));
     setQ(s => ({ ...s, customer_id: v, ...(c ? { client: c.business || '', contact: c.contact || '', client_phone: c.phone || '', client_address: c.city || s.client_address } : {}) }));
   };
-  // Item ka naam product se match ho jaye to rate + description bhar do
   const nameChange = (i, v) => {
     const p = products.find(x => x.name.toLowerCase() === v.toLowerCase());
     setItem(i, p && !q.items[i].rate ? { ...fromProduct(p), name: p.name } : { name: v });
@@ -62,7 +60,6 @@ export default function QuotationForm() {
     client_address: q.client_address, client_gst: q.client_gst, items_json: JSON.stringify(q.items), discount_pct: q.discount_pct || 0, gst_on: q.gst_on ? 1 : 0,
     gst_rate: q.gst_rate || 0, status: q.status, notes: q.notes, terms: q.terms });
 
-  // Save karta hai. Naya ho to number mil jata hai. Print / PDF / WhatsApp se pehle bhi yahi chalta hai.
   const save = async (quiet = false) => {
     const e = {};
     if (!q.client.trim()) e.client = 'Client name is required';

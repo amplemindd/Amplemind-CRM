@@ -1,10 +1,8 @@
-// Employees + unka department login (admin yahin se username/password banata hai)
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
 const DEPTS = require('../config/departments');
 
-// Bhaari documents (photo / PDF): list me nahi aate, edit ya detail kholne par alag se load hote hain
 const DOCS = ['aadhaar_photo', 'passbook_photo', 'address_proof', 'resume', 'offer_letter', 'degree', 'other_doc', 'signature'];
 const { requireHrSignature, hrSignatures } = require('../utils/hrSignature');
 
@@ -14,7 +12,6 @@ const router = require('../utils/crud')('employees', {
   beforeSave: requireHrSignature,
 });
 
-// Salary slip / offer letter PDF ke liye HR signatures
 router.get('/signatures', wrap(hrSignatures));
 
 // Documents: Aadhaar, bank passbook, address proof, resume, offer letter, degree, other
@@ -24,13 +21,11 @@ router.get('/:id/documents', wrap(async (req, res) => {
   res.json(Object.fromEntries(DOCS.map(k => [k, e[k] || ''])));
 }));
 
-// Department isi business ki list me honi chahiye (ya employee ki purani department jaisi hi ho)
 const checkDept = (req, d, current) => {
   const ok = DEPTS.forIndustry((req.tenant || db.MAIN).industry).some(x => x.key === d) || (d && d === current);
   if (!ok) throw wrap.err(400, 'Please choose a department');
 };
 
-// Login banao / password reset / enable-disable / department badlo
 router.post('/:id/login', wrap(async (req, res) => {
   const [[e]] = await db.pool.query('SELECT * FROM employees WHERE id=?', [req.params.id]);
   if (!e) throw wrap.err(404, 'Employee not found');
@@ -53,7 +48,6 @@ router.post('/:id/login', wrap(async (req, res) => {
   res.json({ ok: true, username });
 }));
 
-// Naya employee + login ek saath (Employee logins page ka "New login")
 router.post('/with-login', wrap(async (req, res) => {
   const name = String(req.body.name || '').trim();
   const username = String(req.body.username || '').trim().toLowerCase();

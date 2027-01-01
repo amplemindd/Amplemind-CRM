@@ -13,7 +13,6 @@ const MAX_FILE = 3.5 * 1024 * 1024, MAX_REC = 180;
 const COLORS = ['#0f766e', '#2557d6', '#a8326a', '#b45309', '#6d3fc0', '#0e7490', '#b3261e', '#4d7c0f'];
 const colorOf = s => { let h = 0; String(s || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return COLORS[h % COLORS.length]; };
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-// Lamba dabane (hold) par select: touch + right-click dono
 const lp = { t: 0, id: 0 };
 const press = fn => ({ onTouchStart: () => { clearTimeout(lp.id); lp.id = setTimeout(() => { lp.t = Date.now(); fn(); }, 450); }, onTouchEnd: () => clearTimeout(lp.id), onTouchMove: () => clearTimeout(lp.id), onTouchCancel: () => clearTimeout(lp.id), onContextMenu: e => { e.preventDefault(); lp.t = Date.now(); fn(); } });
 const justHeld = () => Date.now() - lp.t < 700;
@@ -27,7 +26,6 @@ const dayLabel = s => {
 const listTime = s => { const d = toDate(s); if (!d || isNaN(d)) return ''; return dayLabel(s) === 'Today' ? fmtTime(s) : dayLabel(s) === 'Yesterday' ? 'Yesterday' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }); };
 const seenText = p => (p.online ? 'online' : p.last_seen ? 'last seen ' + (dayLabel(p.last_seen) === 'Today' ? 'today at ' : dayLabel(p.last_seen) === 'Yesterday' ? 'yesterday at ' : dayLabel(p.last_seen) + ' ') + fmtTime(p.last_seen) : 'offline');
 
-// Profile photo lazy aati hai (list halki rehti hai), phir cache me
 const photos = new Map();
 const getPhoto = key => {
   if (!photos.has(key)) photos.set(key, api('GET', `tc/photo/${key.replace(':', '/')}`).then(r => r.data || null).catch(() => { photos.delete(key); return null; }));
@@ -44,7 +42,6 @@ function Avatar({ name, group, size = 44, online, pkey, photo }) {
     </span>);
 }
 
-// Photo / voice / document ek baar server se aate hain, phir cache
 const cache = new Map();
 const getFile = id => {
   if (!cache.has(id)) {
@@ -79,7 +76,7 @@ function Att({ m, onOpen, onMedia }) {
     </button>);
 }
 
-const previewOf = m => (m.deleted ? 'Deleted message' : m.attach_type === 'image' ? '📷 Photo' : m.attach_type === 'audio' ? '🎤 Voice message' : m.attach_type === 'file' ? '📎 Document' : m.body);
+const previewOf = m => (m.deleted ? 'Deleted message' : m.attach_type === 'image' ? 'Photo' : m.attach_type === 'audio' ? 'Voice message' : m.attach_type === 'file' ? 'Document' : m.body);
 
 function ForwardPick({ close, onSend }) {
   const [rooms, setRooms] = useState(null), [sel, setSel] = useState([]), [busy, setBusy] = useState(false);
@@ -123,7 +120,6 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
     });
   }, [R]);
 
-  // pehli baar load + har 2.5 sec me naye message (tab khula ho tab hi)
   useEffect(() => {
     let stop = false;
     R.last = 0; R.since = ''; R.stick = true; setMsgs(null); setInfo(null); setReply(null); setEdit(null); setText(''); setPend(null); setPanel(false); setSelM([]); setSelMenu(false); setPin(null);
@@ -147,7 +143,6 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
   useEffect(() => { if (msgs && R.stick) setTimeout(toBottom, 20); }, [msgs, typing, R]);
   const onScroll = () => { const b = box.current; if (b) R.stick = b.scrollHeight - b.scrollTop - b.clientHeight < 100; };
 
-  // Recording band karo agar chat badli / page chhoda
   useEffect(() => () => { const r = R.rec; if (r) { r.cancel = true; clearInterval(r.timer); if (r.mr.state !== 'inactive') r.mr.stop(); r.stream.getTracks().forEach(t => t.stop()); } }, [roomId, R]);
 
   const loadOlder = async () => {
@@ -214,7 +209,6 @@ function Conversation({ roomId, meKey, user, onBack, onChanged, onOpenRoom }) {
     if (!info || !info.other) return;
     if (inCall) return ui.toast('You are already on a call', 'err');
     const [r, id] = info.other.split(':'), oid = Number(id);
-    // admin -> employee: employee_id | employee -> admin: apna id | employee -> employee: peer_id
     const target = user.role === 'admin' ? { employee_id: oid } : r === 'admin' ? { employee_id: user.id } : { employee_id: user.id, peer_id: oid };
     startCall({ ...target, name: info.name, video });
   };
@@ -435,7 +429,6 @@ export default function TeamChat() {
   const load = useCallback(() => api('GET', 'tc/rooms').then(setRooms).catch(() => setRooms(r => r || [])), []);
   useEffect(() => { load(); const t = setInterval(() => !document.hidden && load(), 5000); return () => clearInterval(t); }, [load]);
 
-  // Search: naam se chats, 2+ akshar par messages me bhi
   useEffect(() => {
     if (q.trim().length < 2) { setFound(null); return undefined; }
     const t = setTimeout(() => api('GET', 'tc/search?q=' + encodeURIComponent(q.trim())).then(setFound).catch(() => setFound([])), 300);

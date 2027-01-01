@@ -5,7 +5,7 @@
 .chat-in .btn.send:disabled{opacity:.5}
 .chat-in textarea{overflow-y:auto}
 
-/* bubble ke andar photo / audio / document */
+
 .bub.has-att{padding:4px 4px 5px}
 .bub.has-att .who,.bub.has-att p,.bub.has-att .meta{padding-left:7px;padding-right:7px}
 .bub.has-att p{margin-top:4px}
@@ -29,7 +29,7 @@
 .wa-menu button:hover span{filter:brightness(1.1)}
 @media(max-width:380px){.wa-menu{grid-template-columns:repeat(4,56px);gap:6px;padding:10px}}
 
-/* bhejne se pehle preview */
+
 .wa-pend{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-top:1px solid var(--line);background:#f4f6fa}
 .wa-pend img{max-height:90px;max-width:60%;border-radius:8px;object-fit:cover}
 .wa-pdoc{display:flex;align-items:center;gap:8px;min-width:0;font-weight:600}.wa-pdoc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -69,7 +69,7 @@
 .walist .mrow .row{display:flex;gap:10px;align-items:center;min-width:0}
 @keyframes wafade{from{opacity:0}to{opacity:1}}
 
-/* mobile / tablet: neeche bottom navigation hota hai, isliye button uske upar */
+
 @media(max-width:960px){
   .fab{right:14px;bottom:calc(var(--bn,62px) + var(--sab,0px) + 14px);width:54px;height:54px}
   .wapanel{right:14px;bottom:calc(var(--bn,62px) + var(--sab,0px) + 78px);height:min(620px,calc(100vh - var(--bn,62px) - 130px));height:min(620px,calc(100dvh - var(--bn,62px) - 130px))}
@@ -82,7 +82,7 @@
 /* ===== Chat polish (cx-): composer, grouped bubbles, call cards, scroll button ===== */
 .cx{background:#fff}
 .cx-box{gap:2px;padding:12px 12px 8px;background-color:#eaeff5;scroll-behavior:auto}
-/* bubbles: group, tail sirf pehle par */
+
 .cx .bub{max-width:80%;padding:6px 10px 4px;box-shadow:0 1px 1px rgba(16,26,46,.1);border-radius:14px;margin-top:6px}
 .cx .bub.cont{margin-top:1px}
 .cx .bub.me{background:#d7f5d0;border-top-right-radius:14px}.cx .bub.them{background:#fff;border-top-left-radius:14px}
@@ -93,7 +93,7 @@
 .cx .bub .meta{font-size:10.5px;color:#6b7589;gap:3px;margin-top:1px}
 .cx .tick{font-style:normal;letter-spacing:-2px;font-size:12px}.cx .tick.seen{color:#2f9bf0}
 .cx .bub .who{font-size:12.5px}
-/* date chip: scroll karte waqt upar chipka rahe */
+
 .cx-day{position:sticky;top:2px;z-index:2;text-align:center;margin:10px 0 6px;pointer-events:none}
 .cx-day span{display:inline-block;background:rgba(255,255,255,.95);color:#5b6577;font-size:12px;font-weight:700;padding:4px 12px;border-radius:99px;box-shadow:0 1px 2px rgba(16,26,46,.12)}
 /* system lines */

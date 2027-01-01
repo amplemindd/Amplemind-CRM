@@ -4,8 +4,6 @@ import { canInstall, isIOS, isStandalone, promptInstall } from '../../push';
 const KEY = 'amplemind_student_install_hide';
 const gone = () => { try { return Date.now() - Number(localStorage.getItem(KEY) || 0) < 7 * 86400000; } catch (e) { return false; } };
 
-// "Download app": phone / laptop par is student portal ko app ki tarah install karo (PWA).
-// compact = Home par card (X se 7 din ke liye band). Profile par hamesha dikhta hai.
 export default function InstallApp({ compact }) {
   const [, tick] = useState(0), [hide, setHide] = useState(gone);
   useEffect(() => {
@@ -13,7 +11,7 @@ export default function InstallApp({ compact }) {
     window.addEventListener('crm-installable', f);
     return () => window.removeEventListener('crm-installable', f);
   }, []);
-  if (isStandalone() || (compact && hide)) return null; // app pehle se install hai
+  if (isStandalone() || (compact && hide)) return null;
   const close = () => { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) { /* ignore */ } setHide(true); };
   return (
     <section className="stp-card stp-install stp-wide" aria-label="Download the app">
@@ -29,7 +27,6 @@ export default function InstallApp({ compact }) {
     </section>);
 }
 
-// Header me chhota "Install" button: sirf tab dikhta hai jab browser install kar sakta hai (Android Chrome / laptop)
 export function InstallChip() {
   const [, tick] = useState(0);
   useEffect(() => {

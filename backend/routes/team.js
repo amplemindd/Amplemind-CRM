@@ -1,4 +1,3 @@
-// Mentor (Team leader) ka panel: apni team dekho, task do, task badlo. Sirf apni team ke employees par kaam karta hai.
 const router = require('express').Router();
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
@@ -47,7 +46,6 @@ const clean = b => {
   return d;
 };
 
-// Ek ya kai employees ko ek saath task do
 router.post('/tasks', wrap(async (req, res) => {
   const ids = await teamIds(req);
   const who = [...new Set((Array.isArray(req.body.employee_ids) ? req.body.employee_ids : [req.body.employee_id]).map(Number).filter(Boolean))];

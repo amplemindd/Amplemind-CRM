@@ -4,7 +4,6 @@ import { fmtMins, fmtTime } from '../utils';
 import Icon from './Icon';
 import { useUI } from './UI';
 
-// Aaj ki attendance: Check in / Check out
 export default function AttendanceCard({ today, reload }) {
   const ui = useUI();
   const [busy, setBusy] = useState(false);

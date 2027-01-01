@@ -1,4 +1,4 @@
-/* Student portal: sign in + register (/student-portal). Mobile pehle; 900px se bada screen = do column */
+
 .sp{--g:#2f7d36;--gd:#256a2c;--lime:#8cc63f;--dk:#10241d;--mut:#5d7467;--line:#d8e2db;min-height:100vh;min-height:100dvh;background:#eef3ef;color:var(--dk);display:flex;flex-direction:column}
 .sp *{box-sizing:border-box}
 /* --- Header / side panel --- */

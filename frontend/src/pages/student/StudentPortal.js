@@ -137,7 +137,6 @@ function Register({ info, token, goLogin }) {
     </div>);
 }
 
-// /student-login = sirf sign in.  /student-login/<institute link> = sign in + register  (/student-portal purana naam, wo bhi chalta hai)
 export default function StudentPortal({ embedded }) {
   const { token: urlToken } = useParams();
   const token = urlToken || (embedded ? (() => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } })() : '');

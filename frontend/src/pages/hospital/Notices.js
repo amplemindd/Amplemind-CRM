@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 
-// Admin ke notices: hospital ke apne dashboards par bhi dikhen
 export default function Notices() {
   const [list, setList] = useState([]);
   useEffect(() => { api('GET', 'my/announcements').then(setList).catch(() => {}); }, []);

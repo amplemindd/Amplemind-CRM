@@ -5,8 +5,6 @@ import { stageInfo } from '../../industry';
 import { F, wa } from '../../utils';
 import { COMPANY } from '../../config';
 
-// Employee ko sirf wahi leads dikhti hain jo admin ne use assign ki hain (ya jo usne khud add ki)
-// Stages is business ke hisaab se aate hain (School = Enquiry > Counselling ..., Hospital = Appointment Booked ...)
 const makeConfig = st => ({
   noun: 'lead', primary: 'business', secondary: r => [r.contact, r.phone].filter(Boolean).join(', '), badges: ['stage', 'temperature'],
   filter: { field: 'stage', opts: st.all }, required: ['business'], noDelete: true,

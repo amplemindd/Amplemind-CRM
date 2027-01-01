@@ -5,9 +5,8 @@ import { useAuth } from '../../components/AuthContext';
 import { lc } from '../../industry';
 import { F } from '../../utils';
 
-const LOW = 5; // is se kam stock = low stock
+const LOW = 5;
 
-// "Add standard courses" button: us business ke standard items jodta hai (jo pehle se hain unhe nahi chhuta). Delete / edit hamesha ho sakta hai.
 const defaultsAction = (crm, Is) => (rows, reload, ui) => (crm.general ? [] : [[`Add standard ${Is}`, async () => {
   try {
     const r = await api('POST', 'products/defaults');
@@ -16,12 +15,10 @@ const defaultsAction = (crm, Is) => (rows, reload, ui) => (crm.general ? [] : [[
   } catch (e) { ui.toast(e.message, 'err'); }
 }, 'plus']]);
 
-// Is page ka naam aur fields business ke hisaab se badalte hain: Products / Courses / Treatments / Rooms ...
 // Course (IT institute): Course name, Duration, Fees, Course code, Category, Mode, Technology, Course status, Trainer
 const makeConfig = crm => {
   const t = crm.terms, g = crm.general, I = lc(t.item), Is = lc(t.items), sp = crm.itemSpec;
 
-  // ---------- Purana General Business CRM (koi badlav nahi) ----------
   if (g || !sp) {
     return {
       noun: g ? 'product' : I, primary: 'name', secondary: r => r.description, badges: ['status'], required: ['name'],
@@ -44,7 +41,6 @@ const makeConfig = crm => {
     };
   }
 
-  // ---------- Business ke hisaab se fields ----------
   const ex = sp.extra.map(e => F(e.key, e.label, e.type === 'select' ? 'select' : 'text', e.type === 'select' ? { opts: e.options } : { hint: e.hint }));
   const by = Object.fromEntries(ex.map(e => [e.name, e]));
   const first = sp.statuses[0];

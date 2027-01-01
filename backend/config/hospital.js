@@ -1,5 +1,3 @@
-// Hospital CRM ke modules. Field: 'Label' = text, ':d' date, ':t' time, ':n' number, ':a' bada text, '=A,B' dropdown.
-// Departments: D Doctors, N Nursing, R Reception & Billing, P Pharmacy, L Laboratory (Admin aur Hospital Administration sab dekhte hain)
 const M = (group, key, title, depts, fields, status, patient) => ({ group, key, title, depts, patient: !!patient,
   status: status ? status.split(',') : [], fields: fields.split('|').map(f => {
     const [head, opts] = f.split('='); const [label, type] = head.split(':');
@@ -34,7 +32,6 @@ module.exports = [
   M('Pharmacy', 'purchases', 'Purchases & suppliers', 'P', 'Date:d|Supplier|Items:a|Invoice no|Amount:n', 'Ordered,Received,Returned'),
   P('Billing', 'bills', 'Patient bills', 'R', 'Date:d|Particulars:a|Amount:n|Discount:n|Paid:n|Discount requested:n|Refund requested:n|Request reason|Mode=Cash,UPI,Card,Insurance|Refund:n', 'Pending,Partly paid,Paid,Refunded'),
   P('Billing', 'insurance', 'Insurance / TPA claims', 'R', 'Company|Policy no|Pre-auth no|Claim amount:n|Approved amount:n|Notes:a', 'Registered,Pre-authorised,Approved,Rejected,Settled'),
-  // Support staff: patient ki sirf naam / room wali jaankari, koi medical detail nahi
   P('Support', 'support', 'Patient support', 'SN', 'Date:d|Type=Transfer,Wheelchair,Assistance,Mobility,Bed care|Room / bed|Assigned to', 'Pending,Done'),
   M('Support', 'housekeeping', 'Housekeeping', 'SN', 'Room / area|Date:d|Task=Room cleaning,Bed setup,Linen supply,Waste disposal,Hygiene|Assigned to', 'Pending,Done'),
   M('Support', 'service', 'Service & maintenance requests', 'SNR', 'Request|Date:d|Room / area|Type=AC,Bed,Equipment,Electrical,Cleaning,Other|Priority=High,Medium,Low', 'Open,In progress,Resolved'),

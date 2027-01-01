@@ -2,8 +2,6 @@ import { useRef } from 'react';
 import Icon from './Icon';
 import { useUI } from './UI';
 
-// Logo / stamp chunne ka box. Image PNG hi rehti hai (transparent hissa kaayam), badi ho to chhoti kar di jati hai.
-// "Remove white background" = scan / photo ka safed background transparent kar deta hai (stamp ke liye kaam ka)
 const toPng = (file, maxPx) => new Promise((resolve, reject) => {
   if (!file || !/^image\//.test(file.type)) return reject(new Error('Please choose an image file'));
   if (file.size > 12 * 1024 * 1024) return reject(new Error('Image is too large (max 12 MB)'));

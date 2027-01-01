@@ -1,4 +1,4 @@
-/* Registration: business type chunne ka page */
+
 .rg-wrap{width:min(760px,100%);background:var(--surface,#fff);border:1px solid var(--line,#e5e7eb);border-radius:18px;padding:30px;box-shadow:0 14px 44px rgba(16,26,46,.1);display:grid;gap:16px}
 .rg-wrap h1{font-size:26px;font-weight:800;letter-spacing:-.5px;margin:0}
 .rg-wrap>p.muted{margin:-8px 0 0}

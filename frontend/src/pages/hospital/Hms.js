@@ -97,7 +97,6 @@ function ModulePage() {
   useEffect(() => {
     if (mod === 'register' && key) setForm({ patient: '' });
   }, [mod, key]);
-  // Department alert: har 20 sec me naya pending kaam aaya to message
   useEffect(() => {
     const t = setInterval(
       () =>

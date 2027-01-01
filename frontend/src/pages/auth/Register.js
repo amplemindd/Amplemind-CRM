@@ -7,11 +7,10 @@ import { useAuth } from '../../components/AuthContext';
 import Icon from '../../components/Icon';
 import './register.css';
 
-// Registration (/register): 1) kis business ke liye CRM chahiye chuno  2) company + naam + email + password -> naya fresh CRM, seedha login
 export default function Register() {
   const { user, register } = useAuth();
-  const [types, setTypes] = useState(null);   // null = load ho rahi hai
-  const [pick, setPick] = useState(null);     // chuna hua business type
+  const [types, setTypes] = useState(null);
+  const [pick, setPick] = useState(null);
   const [q, setQ] = useState('');
   const [f, setF] = useState({ company: '', name: '', email: '', password: '' });
   const [show, setShow] = useState(false);
@@ -21,7 +20,6 @@ export default function Register() {
 
   useEffect(() => { api('GET', 'auth/industries').then(setTypes).catch(() => setTypes([])); }, []);
 
-  // Search ke baad group-wise list
   const groups = useMemo(() => {
     const s = q.trim().toLowerCase();
     const out = [];
@@ -72,7 +70,7 @@ export default function Register() {
                 <div className="rg-group" key={g.name}>
                   <h4>{g.name}</h4>
                   <div className="rg-grid">
-                    {g.items.map(t => <button type="button" className="rg-item" key={t.key} onClick={() => setPick(t)}><span className="em" aria-hidden="true">{t.emoji}</span>{t.name}</button>)}
+                    {g.items.map(t => <button type="button" className="rg-item" key={t.key} onClick={() => setPick(t)}><span className="em" aria-hidden="true"><Icon name="box" /></span>{t.name}</button>)}
                   </div>
                 </div>
               ))}
@@ -83,7 +81,7 @@ export default function Register() {
           <form className="auth-card" onSubmit={submit} noValidate>
             <span className="auth-badge"><Icon name="shield" />Registration · Step 2 of 2</span>
             <h1>Create your account</h1>
-            <div className="rg-chosen"><span className="em" aria-hidden="true">{pick.emoji}</span>{pick.name}<button type="button" className="btn" onClick={() => setPick(null)}>Change</button></div>
+            <div className="rg-chosen"><span className="em" aria-hidden="true"><Icon name="box" /></span>{pick.name}<button type="button" className="btn" onClick={() => setPick(null)}>Change</button></div>
 
             {err && <div className="alert" role="alert">{err}</div>}
 

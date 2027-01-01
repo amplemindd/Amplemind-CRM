@@ -1,5 +1,3 @@
-// PUBLIC lead form (bina login): client ko bheja gaya link kholta hai, details bharta hai, lead banti hai.
-// Server.js me ye authenticate se PEHLE lagta hai: /api/public/form/...
 const express = require('express');
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
@@ -9,7 +7,6 @@ const { parseFields, readAnswers } = require('../utils/formFields');
 
 const r = express.Router();
 
-// ---------- Spam se bachav: ek IP se 10 minute me zyada se zyada 30 request ----------
 const hits = new Map();
 const WINDOW = 10 * 60 * 1000, MAX = 80;
 r.use((req, res, next) => {
@@ -20,7 +17,6 @@ r.use((req, res, next) => {
   next();
 });
 
-// ---------- Ye link kis CRM ka hai? (token har CRM ki lead_forms table me dhundte hain, mil jaye to yaad rakhte hain) ----------
 const where = new Map();
 r.use('/:token', async (req, res, next) => {
   try {
@@ -51,7 +47,6 @@ const MIME = {
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': { ext: 'docx', magic: [0x50, 0x4b] },
 };
 
-// Data URL asli file hai ya nahi (type + file ke shuru ke bytes match karne chahiye)
 const checkDoc = d => {
   const m = /^data:([a-z0-9.+\/-]+);base64,([A-Za-z0-9+\/=]+)$/.exec(String(d.data || ''));
   if (!m || !MIME[m[1]]) throw wrap.err(400, 'Only photo (JPG / PNG), PDF or Word files are allowed');
@@ -64,7 +59,6 @@ const checkDoc = d => {
   return { doc_type: type, file_name: base, file_type: m[1], file_size: buf.length, data: m[0] };
 };
 
-// Link ko dekho: sahi hai, band to nahi, expire to nahi, pehle submit to nahi
 const getLink = async token => {
   if (!/^[a-f0-9]{24}$/.test(String(token))) throw wrap.err(404, 'This link is not valid.');
   const [[l]] = await db.pool.query('SELECT * FROM lead_forms WHERE token=?', [token]);
@@ -78,8 +72,6 @@ const getLink = async token => {
   return l;
 };
 
-// Course / Product ka dropdown hamesha Courses (Products) page se live aata hai: wahan course jodo / delete karo to form me bhi turant badal jata hai.
-// (Form me "Others" tha to wo aakhir me rehta hai. Courses page khali ho to form me save kiye hue options hi chalte hain.)
 const liveFields = async l => {
   const fields = parseFields(l.fields);
   const f = fields.find(x => x.map === 'product' && (x.type === 'select' || x.type === 'radio'));
@@ -90,11 +82,9 @@ const liveFields = async l => {
   return fields;
 };
 
-// Form kholne par: prefill + products ki list
 r.get('/:token', wrap(async (req, res) => {
   const l = await getLink(req.params.token);
-  if (l.fields) { // Form builder wala form
-    // Company ka naam + logo: form par usi company ki branding dikhe jiska ye link hai
+  if (l.fields) {
     let prof = {};
     try { prof = (await db.pool.query('SELECT name, logo, phone, email, website FROM company_profile ORDER BY id ASC LIMIT 1'))[0][0] || {}; } catch (e) { /* default branding */ }
     const tn = db.currentTenant();
@@ -112,9 +102,8 @@ r.post('/:token', wrap(async (req, res) => {
   const l = await getLink(req.params.token);
   const b = req.body || {};
 
-  if (l.fields) { // Form builder: ek link se kitne bhi log submit kar sakte hain, har jawab = ek nayi lead
+  if (l.fields) {
     const { lead: got, extra, docs } = readAnswers(await liveFields(l), b.answers, d => ({ ...checkDoc(d), doc_type: clean(d.type, 200) || 'Document' }));
-    // Pehle jagah "claim" karo (max responses ka dhyan rakhne ke liye)
     const [claim] = await db.pool.query(`UPDATE lead_forms SET responses=COALESCE(responses,0)+1 WHERE id=? AND status='Active' AND (max_responses IS NULL OR COALESCE(responses,0) < max_responses)`, [l.id]);
     if (!claim.affectedRows) throw wrap.err(410, 'This form is no longer accepting responses.');
     try {
@@ -131,14 +120,14 @@ r.post('/:token', wrap(async (req, res) => {
         followup_date: got.followup_date || db.today, followup_type: 'Call', followup_subject: `New lead from form "${l.title || l.label}" - call and confirm details`,
         form_link_id: l.id, form_answers: extra.length ? JSON.stringify(extra) : null,
       };
-      for (let n = 1; n <= 12; n++) lead['ex' + n] = got['ex' + n] || null; // business ke hisaab se extra sawalo ke jawab
+      for (let n = 1; n <= 12; n++) lead['ex' + n] = got['ex' + n] || null;
       const [x] = await db.pool.query('INSERT INTO customers SET ?', [lead]);
       for (const d of docs) await db.pool.query('INSERT INTO lead_docs SET ?', [{ ...d, customer_id: x.insertId, link_id: l.id }]);
       const body = `${l.title || l.label}${lead.city ? ' - ' + lead.city : ''}${docs.length ? ` (${docs.length} file${docs.length > 1 ? 's' : ''})` : ''}`;
       await notify({ to_role: 'admin', kind: 'task_done', title: `New lead: ${name}`, body, link: '/admin/customers' });
       if (l.assigned_id) await notify({ to_role: 'employee', to_id: l.assigned_id, kind: 'task', title: `New lead assigned: ${name}`, body, link: '' });
-      wa.enquiryThanks({ name: got.contact || got.business, phone: got.whatsapp || got.phone }); // WhatsApp thank-you (ON ho tabhi)
-      wa.adminAlert(db.currentTenant(), { name: got.contact || got.business, phone: got.whatsapp || got.phone, about: l.title || l.label }); // admin ko alert
+      wa.enquiryThanks({ name: got.contact || got.business, phone: got.whatsapp || got.phone });
+      wa.adminAlert(db.currentTenant(), { name: got.contact || got.business, phone: got.whatsapp || got.phone, about: l.title || l.label });
       return res.json({ ok: true });
     } catch (e) {
       await db.pool.query('UPDATE lead_forms SET responses=GREATEST(COALESCE(responses,1)-1,0) WHERE id=?', [l.id]).catch(() => {});
@@ -161,7 +150,6 @@ r.post('/:token', wrap(async (req, res) => {
   const docs = (Array.isArray(b.docs) ? b.docs : []).slice(0, MAX_DOCS).map(checkDoc);
   if (Array.isArray(b.docs) && b.docs.length > MAX_DOCS) throw wrap.err(400, `You can upload up to ${MAX_DOCS} files`);
 
-  // Ek link se sirf ek baar submit: pehle "claim" karo taaki double click / do baar na ho
   const [claim] = await db.pool.query(`UPDATE lead_forms SET status='Submitting' WHERE id=? AND status='Active'`, [l.id]);
   if (!claim.affectedRows) throw wrap.err(409, 'This form has already been submitted.');
 
@@ -187,8 +175,8 @@ r.post('/:token', wrap(async (req, res) => {
     const body = `${contact}${city ? ' - ' + city : ''}${docs.length ? ` (${docs.length} file${docs.length > 1 ? 's' : ''})` : ''}`;
     await notify({ to_role: 'admin', kind: 'task_done', title: `New lead: ${business}`, body, link: '/admin/customers' });
     if (l.assigned_id) await notify({ to_role: 'employee', to_id: l.assigned_id, kind: 'task', title: `New lead assigned: ${business}`, body, link: '' });
-    wa.enquiryThanks({ name: contact || business, phone: whatsapp || phone }); // WhatsApp thank-you (ON ho tabhi)
-    wa.adminAlert(db.currentTenant(), { name: contact || business, phone: whatsapp || phone, about: l.label || 'Enquiry form' }); // admin ko alert
+    wa.enquiryThanks({ name: contact || business, phone: whatsapp || phone });
+    wa.adminAlert(db.currentTenant(), { name: contact || business, phone: whatsapp || phone, about: l.label || 'Enquiry form' });
     res.json({ ok: true });
   } catch (e) {
     await db.pool.query(`UPDATE lead_forms SET status='Active' WHERE id=? AND status='Submitting'`, [l.id]).catch(() => {});

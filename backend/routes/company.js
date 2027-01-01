@@ -1,4 +1,3 @@
-// Company branding: har CRM (company) ki apni 1 row. Quotation / salary slip / offer letter ke PDF me yahi dikhta hai.
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
 const cleanFor = require('../utils/clean');

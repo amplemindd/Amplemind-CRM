@@ -2,8 +2,6 @@ import { useRef } from 'react';
 import Icon from './Icon';
 import { useUI } from './UI';
 
-// Signature chunne ka box. Safed kagaz par sign karke saaf photo / scan upload karo:
-// safed background apne aap transparent ho jata hai, taaki PDF me signature seedha chhapa dikhe.
 const toTransparentPng = file => new Promise((resolve, reject) => {
   if (!file || !/^image\//.test(file.type)) return reject(new Error('Please choose an image of the signature'));
   const url = URL.createObjectURL(file), img = new Image();

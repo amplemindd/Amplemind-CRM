@@ -20,7 +20,6 @@ const readAsDataUrl = file => new Promise((resolve, reject) => {
   r.readAsDataURL(file);
 });
 
-// Photo chhoti ho kar JPG banti hai, PDF / Word file jaisi hai waisi (max 3 MB)
 const toData = async file => {
   if (/^image\//.test(file.type)) return fileToDataUrl(file, 1600, 0.78);
   const ext = (file.name.split('.').pop() || '').toLowerCase();
@@ -49,7 +48,7 @@ function Field({ label, req, err, full, hint, children }) {
 
 export default function LeadForm() {
   const { token } = useParams();
-  const [info, setInfo] = useState(null);      // server se: prefill, products, doc types
+  const [info, setInfo] = useState(null);
   const [fail, setFail] = useState('');        // link galat / band / expire
   const [v, setV] = useState(EMPTY);
   const [sameWa, setSameWa] = useState(true);
@@ -127,7 +126,7 @@ export default function LeadForm() {
     <div className="lf-page" ref={top}>{head}
       <main className="lf-card lf-msg"><div className="lf-ic bad">!</div><h1>Link not available</h1><p>{fail}</p></main>{foot}</div>);
   if (!info) return <div className="lf-page" ref={top}>{head}<main className="lf-card lf-msg"><p>Loading…</p></main>{foot}</div>;
-  if (info.builder) return <BuilderForm token={token} info={info} />; // admin ka banaya hua custom form
+  if (info.builder) return <BuilderForm token={token} info={info} />;
   if (done) return (
     <div className="lf-page" ref={top}>{head}
       <main className="lf-card lf-msg"><div className="lf-ic ok">✓</div><h1>Thank you!</h1>

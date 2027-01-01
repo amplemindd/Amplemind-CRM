@@ -1,4 +1,4 @@
-/* Admin form link screen. Classes fb- se shuru hoti hain. */
+
 .fb-tabs{display:flex;gap:8px;margin:0 0 14px}
 .fb-tabs .btn.on{background:var(--primary);border-color:var(--primary);color:#fff}
 .fb-hint{color:var(--muted);font-size:13px;margin-top:4px}

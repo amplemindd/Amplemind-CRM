@@ -1,9 +1,7 @@
-// Admin ke liye attendance: din ke hisab se aur mahine ke summary
 const router = require('express').Router();
 const db = require('../config/db');
 const wrap = require('../utils/wrap');
 
-// GET /api/attendance?date=2026-11-23  -> sab active employees, present ya absent
 router.get('/', wrap(async (req, res) => {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : null;
   const [rows] = await db.pool.query(
@@ -13,7 +11,6 @@ router.get('/', wrap(async (req, res) => {
   res.json(rows);
 }));
 
-// GET /api/attendance/summary?month=2026-11 -> har employee ke kitne din present, kitne ghante
 router.get('/summary', wrap(async (req, res) => {
   const m = /^\d{4}-\d{2}$/.test(req.query.month || '') ? req.query.month + '-01' : null;
   const [rows] = await db.pool.query(
