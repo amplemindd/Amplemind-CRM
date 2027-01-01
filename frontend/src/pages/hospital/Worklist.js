@@ -10,6 +10,17 @@ const low = (r) => r.Quantity !== '' && r['Reorder level'] !== '' && +r.Quantity
 const expired = (r, d) => r.Expiry && r.Expiry <= d;
 const number = (rows, k) => rows.reduce((a, r) => a + (+r[k] || 0), 0);
 const names = {
+  requests: ['Log request', 'Patient', 'Date|Time|Doctor|Department', 'Doctor', 'Review request'],
+  feedback: ['New case', 'Subject', 'Patient|Date|Details|Response', null, 'Respond'],
+  fees: ['New rate', 'Name', 'Service|Price', 'Service', 'Update rate'],
+  closing: ['Close shift', 'Cashier', 'Date|Opening|Cash collected|Refunds|Counted cash', null, 'Reconcile'],
+  settlements: ['New settlement', 'Doctor', 'From|To|Amount|Reference', 'Doctor', 'Settle'],
+  returns: ['Request return', 'Name', 'Batch|Quantity|Type|Reason', 'Type', 'Review return'],
+  leave: ['Request leave', 'Staff', 'From|To|Reason', null, 'Review leave'],
+  roster: ['Assign shift', 'Staff', 'Date|Ward|Shift|From|To', 'Shift', 'Change shift'],
+  enquiries: ['New enquiry', 'Name', 'Phone|Follow-up date|Assigned to|Source', 'Source', 'Follow up'],
+  assets: ['Book service', 'Equipment', 'Serial no|Department|Next service|Supplier', 'Department', 'Service log'],
+  branches: ['Add branch', 'Name', 'Location|Contact|Manager', null, 'Branch profile'],
   history: ['Register patient', 'Patient', 'Allergies|Medical history|Blood group', 'Gender', 'Timeline'],
   discharge: [
     'Admit patient',
@@ -125,6 +136,8 @@ const cost = [
 export default function Worklist({
   m,
   mode,
+  portal,
+  record,
   pageTitle,
   rows,
   edit,
@@ -142,6 +155,7 @@ export default function Worklist({
   add,
 }) {
   const k = m.key;
+  const [selected, pick] = useState(record);
   const [query, search] = useState('');
   const [date, filterDate] = useState('');
   const [choice, choose] = useState('');
@@ -171,21 +185,28 @@ export default function Worklist({
       ]),
     ].sort();
   const stock = ['medicines', 'inventory'].includes(k);
-  const alerts = stock
-    ? { 'Low stock': low, 'Expired / due today': (r) => expired(r, today) }
-    : k === 'bills'
-      ? { 'Balance due': (r) => due(r) > 0 }
-      : k === 'lab'
-        ? { Critical: (r) => r.Critical === 'Yes' }
-        : k === 'patients'
-          ? { 'Missing phone': (r) => !r.Phone }
-          : k === 'opd'
-            ? { 'Follow-up today': (r) => r['Follow-up date'] === today }
-            : k === 'blood'
-              ? { 'Expired / due today': (r) => expired(r, today) }
-              : {};
+  const alerts =
+    k === 'bills'
+      ? {
+          'Approval requested': (r) => +r['Discount requested'] > 0 || +r['Refund requested'] > 0,
+          'Balance due': (r) => due(r) > 0,
+        }
+      : stock
+        ? { 'Low stock': low, 'Expired / due today': (r) => expired(r, today) }
+        : k === 'bills'
+          ? { 'Balance due': (r) => due(r) > 0 }
+          : k === 'lab'
+            ? { Critical: (r) => r.Critical === 'Yes' }
+            : k === 'patients'
+              ? { 'Missing phone': (r) => !r.Phone }
+              : k === 'opd'
+                ? { 'Follow-up today': (r) => r['Follow-up date'] === today }
+                : k === 'blood'
+                  ? { 'Expired / due today': (r) => expired(r, today) }
+                  : {};
   const base = rows.filter(
     (r) =>
+      (!selected || String(r.id) === selected) &&
       (!date || r[day] === date) &&
       (!choice || r[facet] === choice) &&
       (!alert || alerts[alert](r)) &&
@@ -268,6 +289,7 @@ export default function Worklist({
   const chart = ['beds', 'blood', 'emergency'].includes(k);
   const link = links[k];
   const clear = () => {
+    pick(null);
     search('');
     choose('');
     setAnchor(today);
@@ -289,19 +311,21 @@ export default function Worklist({
             : rows.length.toLocaleString('en-IN') + ' ' + (rows.length === 1 ? 'record' : 'records'))
         }
       >
-        <button
-          className="btn"
-          onClick={() =>
-            csvDownload(
-              k,
-              columns,
-              view.map((r) => columns.map((f) => value(r, f) ?? '')),
-            )
-          }
-        >
-          <Icon name="download" />
-          Export CSV
-        </button>
+        {m.caps.Export && (
+          <button
+            className="btn"
+            onClick={() =>
+              csvDownload(
+                k,
+                columns,
+                view.map((r) => columns.map((f) => value(r, f) ?? '')),
+              )
+            }
+          >
+            <Icon name="download" />
+            Export CSV
+          </button>
+        )}
         {admin && link && (
           <Link className="btn" to={'/admin/hms/' + link[0]}>
             {link[1]} →
@@ -411,7 +435,7 @@ export default function Worklist({
               ))}
             </select>
           )}
-          {(group || date || choice || query || status || alert) && (
+          {(selected || group || date || choice || query || status || alert) && (
             <button className="btn sm" onClick={clear}>
               Reset
             </button>
@@ -462,7 +486,14 @@ export default function Worklist({
                       r.status
                     ]
                   : m.status[m.status.indexOf(r.status) + 1];
-              const advance = step && target && m.status.includes(r.status) && !support;
+              const advance =
+                !m.locked &&
+                !m.statusOnly &&
+                !(k === 'lab' && r.status === 'Completed' && !m.caps.Approve) &&
+                step &&
+                target &&
+                m.status.includes(r.status) &&
+                !support;
               const editRow = () => edit(r);
               const focus =
                 k === 'patients' && !support
@@ -541,10 +572,15 @@ export default function Worklist({
                         ))}
                     </div>
                     <div className="hw-actions">
+                      {k === 'bills' && (+r['Discount requested'] > 0 || +r['Refund requested'] > 0) && (
+                        <span className="hw-tag amber">Review request</span>
+                      )}
                       {r.status && <span className={'hw-tag ' + (colors[r.status] || '')}>{r.status}</span>}
-                      {(focus !== editRow || m.canEdit !== false) && <button className="btn sm" onClick={focus}>
-                        {label}
-                      </button>}
+                      {(k === 'patients' || (!r.final && m.canEdit)) && (
+                        <button className="btn sm" onClick={focus}>
+                          {label}
+                        </button>
+                      )}
                       <button
                         aria-label="More actions"
                         aria-expanded={open === r.id}
@@ -557,7 +593,34 @@ export default function Worklist({
                   </div>
                   {open === r.id && (
                     <div className="hw-tools">
-                      {focus !== editRow && m.canEdit !== false && (
+                      <div className="ht-detail">
+                        {r.Dispensed && (
+                          <div>
+                            <small>Dispensed</small>
+                            <div>{r.Dispensed}</div>
+                          </div>
+                        )}
+                        {m.fields
+                          .filter((f) => r[f.label])
+                          .map((f) => (
+                            <div key={f.label}>
+                              <small>{f.label}</small>
+                              <div>{r[f.label]}</div>
+                            </div>
+                          ))}
+                      </div>
+                      {admin && k === 'patients' && (
+                        <>
+                          <button className="btn sm" onClick={() => portal(r, false)}>
+                            Issue portal code
+                          </button>
+                          <button className="btn sm" onClick={() => portal(r, true)}>
+                            Revoke portal access
+                          </button>
+                        </>
+                      )}
+
+                      {focus !== editRow && m.canEdit && !r.final && (
                         <button className="btn sm" onClick={editRow}>
                           Edit
                         </button>
@@ -567,29 +630,31 @@ export default function Worklist({
                           Timeline
                         </button>
                       )}
-                      <button className="btn sm" onClick={() => print(r)}>
-                        Print
-                      </button>
-                      {!support && (
+                      {m.caps.Print && (
+                        <button className="btn sm" onClick={() => print(r)}>
+                          Print
+                        </button>
+                      )}
+                      {m.caps.Files && (
                         <button className="btn sm" onClick={() => files(r)}>
                           Files
                         </button>
                       )}
-                      {patient && !support && (
+                      {patient && m.caps.Share && (
                         <button className="btn sm" onClick={() => whatsapp(r)}>
                           WhatsApp
                         </button>
                       )}
-                      {k === 'prescriptions' && (admin || ['Pharmacy', 'Hospital Administration'].includes(user.department)) && !r.billed && r.status !== 'Dispensed' && (
+                      {k === 'prescriptions' && m.caps.Dispense && !r.billed && r.status !== 'Dispensed' && (
                         <button className="btn sm" onClick={() => dispense(r)}>
                           Dispense
                         </button>
                       )}
                       {remove && m.canDelete && (
-                          <button className="btn sm red" onClick={() => remove(r)}>
-                            Delete
-                          </button>
-                        )}
+                        <button className="btn sm red" onClick={() => remove(r)}>
+                          Delete
+                        </button>
+                      )}
                     </div>
                   )}
                 </article>

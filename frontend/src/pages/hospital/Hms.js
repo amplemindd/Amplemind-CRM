@@ -43,7 +43,7 @@ export default function Hms() {
   const { mod } = useParams();
   const [params] = useSearchParams();
   if (mod === 'admin') return <AdminDesk />;
-  return <ModulePage key={JSON.stringify([mod, params.get('m')])} />;
+  return <ModulePage key={JSON.stringify([mod, params.get('m'), params.get('record')])} />;
 }
 
 function ModulePage() {
@@ -57,6 +57,7 @@ function ModulePage() {
   const [params, setParams] = useSearchParams();
   const [mods, setMods] = useState([]);
   const [rows, setRows] = useState([]);
+  const [directory, setDirectory] = useState({ people: [], beds: [] });
   const [patients, setPatients] = useState([]);
   const [form, setForm] = useState(null);
   const [line, setLine] = useState(null);
@@ -75,6 +76,7 @@ function ModulePage() {
       .then(setMods)
       .catch((e) => setError(e.message));
     if (center || !key) return;
+    api('GET', 'hms/directory').then(setDirectory).catch(fail);
     api('GET', 'hms/patients').then(setPatients).catch(fail);
     api('GET', 'hms/settings')
       .then((s) => setSign(s.signature))
@@ -118,27 +120,60 @@ function ModulePage() {
   }, [ui]);
   const dispense = async (r) => {
     try {
-      const meds = await api('GET', 'hms/r/medicines');
+      const meds = (await api('GET', 'hms/r/medicines')).filter((x) => x.Expiry > today() && Number(x.Quantity) > 0);
       const name = (x) => `${x.Name} ${x.Batch || ''} (stock ${x.Quantity || 0}) #${x.id}`;
-      if (!meds.length) return ui.toast('Add medicines in Medicine stock first', 'err');
+      if (!meds.length) return ui.toast('No eligible batches in stock', 'err');
       const v = await ui.ask(
         `Dispense for ${r.patient}`,
         [
           { name: 'm', label: 'Medicine', opts: meds.map(name), def: name(meds[0]) },
-          { name: 'qty', label: 'Quantity' },
+          { name: 'qty', label: 'Quantity', type: 'number' },
+          {
+            name: 'complete',
+            label: 'Prescription fulfilment',
+            opts: ['More items pending', 'Complete prescription'],
+            def: 'More items pending',
+          },
         ],
         'Dispense',
       );
       if (!v) return null;
-      await api('POST', `hms/r/prescriptions/${r.id}/dispense`, { medicine: v.m.split('#').pop(), qty: v.qty });
+      await api('POST', `hms/r/prescriptions/${r.id}/dispense`, {
+        medicine: v.m.split('#').pop(),
+        qty: v.qty,
+        complete: v.complete === 'Complete prescription',
+      });
       return load();
     } catch (x) {
       return fail(x);
     }
   };
+  const portal = async (r, revoke) => {
+    if (
+      !(await ui.confirm(
+        (revoke ? 'Revoke portal access for ' : 'Issue a new private 24-hour access code for ') +
+          r.Name +
+          '? Previous codes will stop working.',
+        revoke ? 'Revoke' : 'Issue code',
+      ))
+    )
+      return;
+    try {
+      const { code } = await api('POST', 'hms/portal/' + r.id, { revoke });
+      if (code)
+        ui.notice(
+          'Give only to the verified patient',
+          window.location.origin + '/hospital-patient\n' + code + '\nExpires in 24 hours.',
+        );
+      else ui.toast('Access revoked');
+    } catch (e) {
+      fail(e);
+    }
+  };
   const whatsapp = (r) => {
     const p = patients.find((x) => x.label === (r.patient || `${r.Name} (${r.UHID})`));
     const phone = String((p && p.phone) || '').replace(/\D/g, '');
+    if (!p?.consent) return ui.toast('Patient consent is required for WhatsApp', 'err');
     if (!phone) return ui.toast('No phone number for this patient', 'err');
     const msg = `Dear ${p.label.split(' (')[0]}, this is a message from ${crm.name || 'our hospital'} about your ${m.title.toLowerCase()}${r.Date ? ` dated ${r.Date}` : ''}${r['Follow-up date'] ? `. Follow-up: ${r['Follow-up date']}` : ''}.`;
     return window.open(
@@ -177,9 +212,21 @@ function ModulePage() {
       ui.toast('Please allow pop-ups to print', 'err');
   };
 
-  if (mod === 'desk') return <><Notices /><SupportDesk name={user.name} /></>;
+  if (mod === 'desk')
+    return (
+      <>
+        <Notices />
+        <SupportDesk name={user.name} />
+      </>
+    );
   if (mod === 'reports') return <DeskReport />;
-  if (mod === 'home') return <><Notices /><Dashboard name={user.name} /></>;
+  if (mod === 'home')
+    return (
+      <>
+        <Notices />
+        <Dashboard name={user.name} />
+      </>
+    );
   if (mod === 'rx') return <NewPrescription />;
   if (mod === 'signature') return <Profile />;
   if (error)
@@ -211,6 +258,14 @@ function ModulePage() {
     return (
       <div className="hx hw">
         <PageHead title="Reports & settings" desc="Hospital administration" />
+        <div className="hw-tools">
+          <a className="btn" href="/hospital-login" target="_blank" rel="noreferrer">
+            Staff sign-in pages ↗
+          </a>
+          <a className="btn" href="/hospital-patient" target="_blank" rel="noreferrer">
+            Patient portal ↗
+          </a>
+        </div>
         {extras}
         <details className="card">
           <summary>All hospital modules</summary>
@@ -358,6 +413,7 @@ function ModulePage() {
             <label>
               Patient
               <input
+                readOnly={!!form.id}
                 list="hms-patients"
                 required
                 value={form.patient || ''}
@@ -366,7 +422,65 @@ function ModulePage() {
               />
             </label>
           )}
+          {key === 'requests' && (
+            <p className="wide hw-change">Choose Booked and save to create a confirmed appointment.</p>
+          )}
+          {key === 'fees' && (
+            <p className="wide hw-change">
+              Match the name to the test, scan or surgery. Use OPD or Emergency for general charges.
+            </p>
+          )}
+          {key === 'closing' && (
+            <p className="wide hw-change">
+              Cash difference · ₹
+              {Number(form['Counted cash'] || 0) -
+                Number(form.Opening || 0) -
+                Number(form['Cash collected'] || 0) +
+                Number(form.Refunds || 0)}
+            </p>
+          )}
+          {key === 'bills' && admin && (+form['Discount requested'] || +form['Refund requested']) > 0 && (
+            <div className="wide hw-change">
+              Review · {form['Request reason']}{' '}
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  setForm({
+                    ...form,
+                    Discount: form['Discount requested'] || form.Discount,
+                    Refund: form['Refund requested'] || form.Refund,
+                    'Discount requested': '',
+                    'Refund requested': '',
+                  })
+                }
+              >
+                Apply requested amounts
+              </button>{' '}
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setForm({ ...form, 'Discount requested': '', 'Refund requested': '' })}
+              >
+                Decline
+              </button>{' '}
+              Save to confirm.
+            </div>
+          )}
           {m.fields.map((f) => {
+            const role = {
+              Doctor: 'Doctors',
+              'Assigned nurse': 'Nursing Staff',
+              Driver: 'Ambulance Driver',
+              Surgeon: 'Doctors',
+            }[f.label];
+            const options =
+              f.label === 'Ward / room / bed'
+                ? directory.beds
+                : role || ['Staff', 'Assigned to'].includes(f.label)
+                  ? directory.people.filter((x) => !role || x.department === role).map((x) => x.label)
+                  : null;
+            if (key === 'leave' && m.self && f.label === 'Staff') return null;
             const p = {
               value: form[f.label] ?? '',
               step: f.type === 'number' ? 'any' : undefined,
@@ -376,7 +490,14 @@ function ModulePage() {
             return (
               <label key={f.label} className={f.type === 'area' ? 'wide' : ''}>
                 {f.label}
-                {f.type === 'area' ? (
+                {options && !f.ro ? (
+                  <select {...p}>
+                    <option value="">Select</option>
+                    {[...new Set([form[f.label], ...options].filter(Boolean))].map((o) => (
+                      <option key={o}>{o}</option>
+                    ))}
+                  </select>
+                ) : f.type === 'area' ? (
                   <textarea rows="3" {...p} />
                 ) : f.type === 'select' ? (
                   <select {...p}>
@@ -395,7 +516,7 @@ function ModulePage() {
             <label>
               Status
               <select
-                disabled={m.status.length === 1 && !!form.id}
+                disabled={m.locked || (m.status.length === 1 && !!form.id)}
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
               >
@@ -449,6 +570,8 @@ function ModulePage() {
       )}
       <div hidden={!!form || !!files || !!line}>
         <Worklist
+          portal={portal}
+          record={params.get('record')}
           pageTitle={pageTitle}
           mode={mod}
           m={m}
@@ -468,11 +591,7 @@ function ModulePage() {
           whatsapp={whatsapp}
           remove={desk ? null : del}
           dispense={dispense}
-          add={
-            ['discharge', 'history'].includes(mod) || m.canAdd === false
-              ? null
-              : add
-          }
+          add={['discharge', 'history'].includes(mod) || m.canAdd === false ? null : add}
         />
       </div>
       {!mod && !admin && !desk && user.department !== 'Doctors' && (

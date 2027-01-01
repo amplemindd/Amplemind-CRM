@@ -91,6 +91,7 @@ router.get('/crm', authenticate, wrap(async (req, res) => {
   res.json({ ...INDUSTRIES.crmInfo(t.industry), name: t.id ? t.name : '', departments: DEPTS.forIndustry(t.industry), stages: STAGES.forIndustry(t.industry) });
 }));
 
+router.get('/hospital-departments',(req,res)=>res.json(DEPTS.forIndustry('hospital')));
 router.get('/departments', (req, res) => res.json(DEPTS.ALL));
 
 router.get('/me', authenticate, (req, res) => res.json(req.user));

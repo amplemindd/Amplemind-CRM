@@ -1,3 +1,4 @@
+import Portal, {StaffLogin} from './pages/hospital/Portal';
 import { Routes, Route, Navigate, useParams } from 'react-router-dom';
 import RequireRole from './components/RequireRole';
 import AdminLayout from './components/AdminLayout';
@@ -67,6 +68,8 @@ function OldLogin() { const { slug } = useParams(); return <Navigate to={'/' + s
 export default function App() {
   return (
     <Routes>
+      <Route path="/hospital-login" element={<StaffLogin/>}/>
+      <Route path="/hospital-patient" element={<Portal/>}/>
       <Route path="/" element={<Welcome />} />
       <Route path="/register" element={<Navigate to="/" replace />} />
       <Route path="/login" element={<Welcome />} />

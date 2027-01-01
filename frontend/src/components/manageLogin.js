@@ -4,8 +4,9 @@ import { copyText, deptUrl, genPassword, wa } from '../utils';
 
 const slugOf = key => (DEPARTMENTS.find(d => d.key === key) || DEPARTMENTS[0]).slug;
 
-export const showCreds = (ui, name, phone, department, username, password) => {
-  const text = `Employee: ${name}\nDepartment: ${department}\nLogin page: ${deptUrl(slugOf(department))}\nUsername: ${username.trim().toLowerCase()}\nPassword: ${password}`;
+export const showCreds = (ui, name, phone, department, username, password, departments = []) => {
+  const hospital = departments.some(d => d.key === 'Hospital Administration');
+  const text = `Employee: ${name}\nDepartment: ${department}\nLogin page: ${deptUrl(hospital ? departments.find(d=>d.key===department)?.slug || 'hospital-login' : slugOf(department)) + (hospital ? '?hospital=1' : '')}\nUsername: ${username.trim().toLowerCase()}\nPassword: ${password}`;
   ui.notice('Login is ready. Share these details', text, [
     { label: 'Copy', onClick: async t => ui.toast((await copyText(t)) ? 'Copied' : 'Copy failed', 'ok') },
     ...(phone ? [{ label: 'Send on WhatsApp', onClick: t => wa(phone, `Hi ${name}, your CRM login details:\n\n${t}\n\nPlease change your password after the first login.`) }] : []),
@@ -26,7 +27,7 @@ export const manageLogin = (r, reload, ui, depts = DEPARTMENTS) => async () => {
     await api('POST', `employees/${r.id}/login`, { username: v.username, password: v.password, department: v.department, enabled: v.access === 'Enabled' });
     reload();
     if (!v.password) return ui.toast('Login updated');
-    showCreds(ui, r.name, r.phone, v.department, v.username, v.password);
+    showCreds(ui, r.name, r.phone, v.department, v.username, v.password, depts);
   } catch (e) { ui.toast(e.message, 'err'); }
 };
 
@@ -42,6 +43,6 @@ export const newLogin = (reload, ui, department, depts = DEPARTMENTS) => async (
   try {
     await api('POST', 'employees/with-login', v);
     reload();
-    showCreds(ui, v.name, v.phone, v.department, v.username, v.password);
+    showCreds(ui, v.name, v.phone, v.department, v.username, v.password, depts);
   } catch (e) { ui.toast(e.message, 'err'); }
 };

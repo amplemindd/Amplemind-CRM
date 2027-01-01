@@ -1,0 +1,288 @@
+.ht-portal {
+  max-width: 1180px;
+  width: 100%;
+  margin: auto;
+  padding: clamp(16px, 4vw, 48px);
+  min-height: 100vh;
+}
+.ht-hero,
+.ht-signin .auth-art {
+  color: white;
+  background: radial-gradient(ellipse at 94% 0, #3177bf, transparent 60%), linear-gradient(120deg, #102753, #124b70);
+}
+.ht-hero {
+  border-radius: 21px;
+  padding: clamp(19px, 3vw, 35px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  box-shadow: 0 9px 28px #142b5412;
+}
+.ht-hero h1,
+.ht-hero p,
+.ht-signin .auth-art h2 {
+  color: white;
+}
+.ht-hero h1 {
+  font-size: clamp(22px, 2.3vw, 33px);
+  letter-spacing: -0.8px;
+  margin: 7px 0;
+}
+.ht-hero small,
+.ht-hero p {
+  color: #d2ecff;
+}
+.ht-hero small {
+  text-transform: uppercase;
+  letter-spacing: 1.3px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ht-cards,
+.ht-logins,
+.ht-grid,
+.ht-detail {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  margin: 16px 0;
+}
+.ht-grid {
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+  align-items: start;
+}
+.ht-grid > * {
+  min-width: 0;
+}
+.ht-cards .card {
+  cursor: pointer;
+  color: #203253;
+  text-align: left;
+  display: grid;
+  gap: 7px;
+  padding: 18px;
+  margin: 0;
+  font-size: 14px;
+  align-content: start;
+}
+.ht-cards .card:is(:hover, [aria-pressed='true']) {
+  border-color: #396bda;
+  box-shadow: 0 4px 14px #254fa014;
+}
+.ht-cards .card[aria-pressed='true'] {
+  background: linear-gradient(145deg, #f0f6ff, white);
+}
+.ht-cards .ico,
+.ht-access .ico {
+  color: #305ce3;
+  background: #e7efff;
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border-radius: 12px;
+}
+.ht-cards .tint1 .ico {
+  color: #087867;
+  background: #dff9ee;
+}
+.ht-cards .tint2 .ico {
+  color: #8254ba;
+  background: #f3e9ff;
+}
+.ht-cards .tint3 .ico {
+  color: #a3620a;
+  background: #fff2dc;
+}
+.ht-cards span,
+.ht-head {
+  font-weight: 700;
+}
+.ht-cards b {
+  font-size: 27px;
+}
+.ht-cards small,
+.ht-line small,
+.ht-detail small {
+  color: #627591;
+  font-size: 12px;
+  font-weight: 550;
+  display: block;
+}
+.ht-line,
+.ht-head,
+.ht-logins a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+.ht-line,
+.ht-logins a {
+  border-bottom: 1px solid #e8edf6;
+  padding: 15px 0;
+  color: #243959;
+  font-size: 14px;
+}
+.ht-line:hover,
+.ht-logins a:hover {
+  color: #2855cd;
+  background: #f5f9ff;
+}
+.ht-line span {
+  margin-left: auto;
+  text-align: center;
+  background: #ecf2ff;
+  color: #274fc1;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 650;
+  border-radius: 9px;
+}
+.ht-head {
+  margin-bottom: 15px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ht-head a,
+.ht-access a {
+  font-size: 13px;
+  text-decoration: none;
+  color: #264dba;
+}
+.ht-detail,
+.ht-strip {
+  width: 100%;
+  background: #f5f8fc;
+  border-radius: 12px;
+  padding: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ht-strip {
+  margin-bottom: 15px;
+}
+.ht-logins {
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+}
+.ht-logins a {
+  padding: 18px;
+  border: 1px solid #e0e7f4;
+  border-radius: 13px;
+  font-weight: 650;
+}
+.ht-logins a .ico:last-child {
+  margin-left: auto;
+}
+.ht-table {
+  overflow: auto;
+  max-height: 58vh;
+  margin: 14px 0;
+}
+.ht-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #edf3ff;
+}
+.ht-table td:first-child,
+.ht-table th:first-child {
+  position: sticky;
+  left: 0;
+  background: white;
+  max-width: 170px;
+  font-weight: 650;
+  z-index: 1;
+}
+.ht-table th:first-child {
+  z-index: 2;
+}
+.ht-table td:not(:first-child) {
+  text-align: center;
+}
+.ht-table input {
+  accent-color: #345ee1;
+  width: 17px;
+  height: 17px;
+}
+.ht-table input:disabled {
+  opacity: 0.42;
+}
+.ht-portal .ht-access {
+  max-width: 445px;
+  margin: 9vh auto;
+  padding: 32px;
+  display: grid;
+  gap: 18px;
+}
+.ht-portal form label,
+.ht-portal form textarea {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ht-portal input,
+.ht-portal select,
+.ht-portal textarea {
+  width: 100%;
+  min-width: 0;
+}
+.ht-patient {
+  border: 1px solid #dce5f2;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+  break-inside: avoid;
+}
+.ht-patient p {
+  margin: 8px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ht-patient strong {
+  display: block;
+  color: #647490;
+  font-size: 12px;
+}
+.ht-signin.auth.employee .auth-art {
+  background: linear-gradient(144deg, #102753, #165b81);
+  color: white;
+}
+@media (max-width: 960px) {
+  .ht-grid {
+    grid-template-columns: 1fr;
+  }
+  .ht-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .ht-cards .card {
+    padding: 14px;
+  }
+  .ht-table td,
+  .ht-table th {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .ht-hero .btn {
+    width: 100%;
+  }
+}
+@media print {
+  .ht-portal aside,
+  .ht-portal button,
+  .ht-portal .hw-tabs,
+  .ht-portal [role='status'] {
+    display: none;
+  }
+  .ht-portal .ht-grid {
+    display: block;
+  }
+  .ht-portal .ht-hero * {
+    color: black;
+  }
+}

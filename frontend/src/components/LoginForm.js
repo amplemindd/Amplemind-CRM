@@ -13,14 +13,21 @@ const ADMIN = {
 };
 
 export default function LoginForm({ role, dept }) {
-  const c = role === 'admin' ? ADMIN : {
+  const c = role === 'admin' ? {...ADMIN} : {
     badge: `${dept.label} login`, icon: 'user', title: `${dept.label} sign in`, sub: dept.desc,
     headline: `Welcome to the ${dept.label} panel.`,
     points: ['Your own username and password', 'Only the pages for your department', 'Check in and check out every day'],
     hint: 'Your username and password are given to you by your admin.',
   };
+  const hospital = new URLSearchParams(window.location.search).get('hospital')==='1';
+  if(hospital){
+    c.headline='Amplemind Hospital';
+    c.sub='Sign in with your hospital staff credentials.';
+    if(!dept){c.title='Hospital admin sign in';c.sub='Manage hospital operations, staff and access.';}
+    c.points=[dept?.label || 'Hospital administration','Your assigned workspace','Private, role-based access'];
+  }
   const { login } = useAuth();
-  const main = role === 'admin' && !MODE;
+  const main = role === 'admin' && !MODE && !hospital;
   const [u, setU] = useState('');
   const [p, setP] = useState('');
   const [show, setShow] = useState(false);
@@ -36,7 +43,7 @@ export default function LoginForm({ role, dept }) {
   };
 
   return (
-    <div className={'auth ' + (role === 'employee' ? 'employee' : '')}>
+    <div className={'auth ' + (hospital ? 'employee ht-signin' : role === 'employee' ? 'employee' : '')}>
       <section className="auth-art">
         <div className="brand"><i>A</i><div><b>Amplemind</b><span>{COMPANY}</span></div></div>
         <div>
@@ -47,7 +54,8 @@ export default function LoginForm({ role, dept }) {
       </section>
       <main className="auth-main">
         <form className="auth-card" onSubmit={submit} noValidate>
-          {!MODE && !main && <Link to="/" className="back"><Icon name="back" />Back to sign in</Link>}
+          {hospital&&<a href="/hospital-login" className="back">← Change department</a>}
+          {!hospital && !MODE && !main && <Link to="/" className="back"><Icon name="back" />Back to sign in</Link>}
           <span className="auth-badge"><Icon name={c.icon} />{main ? 'Sign in' : c.badge}</span>
           <h1>{main ? 'Welcome back' : c.title}</h1>
           <p className="muted">{main ? 'Sign in with your email or username and password.' : c.sub}</p>

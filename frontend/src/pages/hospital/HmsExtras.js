@@ -1,3 +1,4 @@
+import { Permissions } from './HospitalTeam';
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { useUI } from '../../components/UI';
@@ -125,8 +126,6 @@ export default function Extras({ mods, onSign, initialTab }) {
   const [range, setRange] = useState({ from: '', to: '' });
   const [data, setData] = useState(null);
   const [error, fail] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [dept, choose] = useState('');
   const admin = settings?.admin;
   useEffect(() => {
     api('GET', 'hms/settings')
@@ -157,25 +156,6 @@ export default function Extras({ mods, onSign, initialTab }) {
     };
   }, [admin, tab, range]);
   if (!settings) return <p>{error || 'Loading settings…'}</p>;
-  const departments = settings.departments;
-  const [name, keys] = departments.find(([d]) => d === dept) || departments[0] || ['', []];
-  const fixed = ['Doctors', 'Support Staff', 'Reception & Billing'].includes(name);
-  const toggle = async (key, on) => {
-    const changed = departments.map(([d, list]) => [
-      d,
-      d !== name ? list : on ? [...list, key] : list.filter((k) => k !== key),
-    ]);
-    setSaving(true);
-    try {
-      await api('PUT', 'hms/settings', { access: Object.fromEntries(changed) });
-      setSettings({ ...settings, departments: changed });
-      ui.toast('Permissions saved');
-    } catch (e) {
-      ui.toast(e.message, 'err');
-    } finally {
-      setSaving(false);
-    }
-  };
   return (
     <section className="card">
       {admin && (
@@ -240,31 +220,7 @@ export default function Extras({ mods, onSign, initialTab }) {
               ))
             : 'No activity recorded.'
           : !error && 'Loading activity…')}
-      {admin && tab === 'Permissions' && (
-        <>
-          <div className="hw-tools">
-            <select aria-label="Department" value={name} onChange={(e) => choose(e.target.value)}>
-              {departments.map(([d]) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
-            {fixed ? 'This role has fixed access.' : saving ? 'Saving…' : 'Changes save automatically.'}
-          </div>
-          <div className="hw-options">
-            {mods.map((m) => (
-              <label key={m.key}>
-                <input
-                  type="checkbox"
-                  checked={keys.includes(m.key)}
-                  disabled={fixed || saving}
-                  onChange={(e) => toggle(m.key, e.target.checked)}
-                />{' '}
-                {m.title}
-              </label>
-            ))}
-          </div>
-        </>
-      )}
+      {admin && tab === 'Permissions' && <Permissions />}
       {admin && tab === 'Backup' && (
         <>
           <h3>Hospital records · JSON</h3>

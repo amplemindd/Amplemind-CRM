@@ -46,6 +46,7 @@ app.use('/api/students', ...admin, require('./routes/students').admin);
 app.use('/api/mentors', ...admin, require('./routes/mentors'));
 app.use('/api/admissions', ...admin, require('./routes/admissions').admin);
 app.use('/api/employee-form', ...admin, require('./routes/employeeForm').admin);
+app.use('/api/hospital-portal', require('./routes/patientAccess').router);
 { const a = require('./middleware/auth'); app.use('/api/hms', a.authenticate, a.requireStaff, require('./routes/hms')); }
 app.use('/api/recycle', ...admin, require('./routes/recycle'));
 app.use('/api/dashboard', ...admin, require('./routes/dashboard'));
