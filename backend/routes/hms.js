@@ -205,6 +205,82 @@ const save = async (req, res) => {
   const id = await transaction(req, (c) => flow.save(req, c, moduleOf(req).key, req.body, Number(req.params.id) || 0));
   res.json({ ok: true, id });
 };
+
+router.post(
+  '/check-in',
+  wrap(async (req, res) => {
+    const { record, existing, doctor } = req.body;
+    assert(
+      ['Reception & Billing', 'Receptionist'].includes(req.user.department) &&
+        req.mods.some((m) => m.key === 'patients' && m.caps.View) &&
+        req.mods.some((m) => m.key === 'opdreg' && m.canAdd),
+      'Reception check-in permission required',
+      403,
+    );
+    const person = req.people.find((p) => p.department === 'Doctors' && tag(p) === doctor);
+    assert(person, 'Select an active doctor');
+    const result = await transaction(req, async (c) => {
+      const id = existing
+        ? Number(String(idOf(existing) || '').slice(2))
+        : await flow.save(req, c, 'patients', record || {});
+      const [p] = await flow.query(c, tid(req), "module='patients' AND id=?", [id], true);
+      assert(p && (!existing || p.UHID === idOf(existing)), 'Select a registered patient');
+      const patient = flow.label(p);
+      const visits = await flow.query(
+        c,
+        tid(req),
+        "module='opd' AND patient LIKE ? AND status='Waiting'",
+        ['%(' + p.UHID + ')'],
+        true,
+      );
+      assert(!visits.length, 'This patient is already waiting for a check-up.', 409);
+      const visit = await flow.save(req, c, 'opdreg', {
+        patient,
+        Date: day(),
+        Doctor: doctor,
+        Type: existing ? 'Follow-up' : 'New',
+        status: 'Waiting',
+      });
+      return { patient, doctor: person.name, visit };
+    });
+    res.json(result);
+  }),
+);
+
+router.get(
+  '/my-waiting',
+  wrap(async (req, res) => {
+    assert(isDoc(req.user) && req.mods.some((m) => m.key === 'opd' && m.caps.View), 'OPD access required', 403);
+    const waiting = await flow.query(db.raw, tid(req), "module='opd' AND status='Waiting'");
+    const mine = waiting.filter((v) => req.myDoctor(v.Doctor) && req.visible(v)).reverse();
+    if (!mine.length) return res.json([]);
+    const ids = mine.map((v) => Number(idOf(v.patient)?.slice(2))).filter(Number.isSafeInteger);
+    if (!ids.length) return res.json([]);
+    const people = await flow.query(db.raw, tid(req), "module='patients' AND id IN (?)", [ids]);
+    const byId = new Map(people.map((p) => [p.UHID, p]));
+    res.set('Cache-Control', 'no-store').json(
+      mine.flatMap((v) => {
+        const p = byId.get(idOf(v.patient));
+        return p
+          ? [
+              {
+                visit: v.id,
+                date: v.Date,
+                label: flow.label(p),
+                uhid: p.UHID,
+                name: p.Name,
+                age: p.Age,
+                gender: p.Gender,
+                phone: p.Phone,
+                blood: p['Blood group'],
+              },
+            ]
+          : [];
+      }),
+    );
+  }),
+);
+
 router.post(
   '/consultation',
   wrap(async (req, res) => {
@@ -212,7 +288,36 @@ router.post(
     const { base, prescription, orders } = req.body;
     assert(Array.isArray(orders) && orders.length <= 5, 'Invalid orders');
     const id = await transaction(req, async (c) => {
-      const rid = await flow.save(req, c, 'prescriptions', { ...prescription, ...base });
+      const { visit, withoutMedicine } = req.body;
+      if (visit || withoutMedicine) {
+        const [row] = await flow.query(c, tid(req), 'module=? AND id=?', ['opd', Number(visit)], true);
+        assert(
+          row && req.myDoctor(row.Doctor) && req.visible(row) && idOf(row.patient) === idOf(base.patient),
+          'Select your assigned visit',
+          403,
+        );
+        assert(row.status === 'Waiting', 'Visit already completed. Refresh the waiting list.', 409);
+        assert(
+          prescription?.Diagnosis?.trim() && prescription['Chief complaint']?.trim(),
+          'Enter symptoms and assessment',
+        );
+        await flow.save(
+          req,
+          c,
+          'opd',
+          {
+            patient: row.patient,
+            status: 'Completed',
+            Symptoms: prescription['Chief complaint'],
+            Diagnosis: prescription.Diagnosis,
+            'Treatment plan': [prescription.Advice, prescription['Clinical notes']].filter(Boolean).join('\n'),
+          },
+          row.id,
+        );
+      }
+      const rid = withoutMedicine
+        ? Number(visit)
+        : await flow.save(req, c, 'prescriptions', { ...prescription, ...base });
       for (const [key, values] of orders) {
         assert(['lab', 'radiology', 'nursing', 'admissions', 'followups'].includes(key), 'Unknown order');
         await flow.save(req, c, key, {

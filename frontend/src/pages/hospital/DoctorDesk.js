@@ -9,6 +9,7 @@ import { pickFile, Files } from './HmsExtras';
 import printSlip from './printSlip';
 import MedPicker, { fromMaster } from './MedPicker';
 import './hms.css';
+import './visit.css';
 
 const TIMES = ['Morning', 'Afternoon', 'Evening', 'Night'];
 const CLOCK = { Morning: '08:00 AM', Afternoon: '02:00 PM', Evening: '08:00 PM', Night: '10:00 PM' };
@@ -139,7 +140,7 @@ export function Profile() {
 export function NewPrescription() {
   return (
     <div className="hx">
-      <PageHead title="New prescription" desc="Fill the details, add medicines, then finalize" />
+      <PageHead title="New prescription" desc="Select a waiting patient, record the check-up and finish the visit." />
       <Workspace />
     </div>
   );
@@ -167,21 +168,41 @@ function Workspace({ onSaved }) {
   const [tab, setTab] = useState('opd');
   const [history, setHistory] = useState([]);
   const [docs, setDocs] = useState(null);
-  const DRAFT = `hms_rx_draft_${user.id}`;
+  const [query, search] = useState('');
+  const [queue, update] = useState([]);
+  const [problem, warn] = useState('');
+  const [noRx, skip] = useState(false);
+  const refresh = () =>
+    api('GET', 'hms/my-waiting')
+      .then((visits) => {
+        update(visits);
+        warn('');
+      })
+      .catch((e) => {
+        warn(e.message);
+        update([]);
+      });
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, []);
+  const DRAFT = `hms_rx_draft_${crm.name}_${user.id}`;
   const fail = (e) => ui.toast(e.message, 'err');
   const load = () =>
     Promise.all(
-      ['patients', 'r/medmaster', 'r/templates', 'settings', 'modules'].map((u) =>
+      ['r/medmaster', 'r/templates', 'settings', 'modules'].map((u) =>
         api('GET', `hms/${u}`).catch((e) => {
           if (u.startsWith('r/')) return [];
           throw e;
         }),
       ),
     )
-      .then(([patients, master, templates, s, modules]) =>
+      .then(([master, templates, s, modules]) =>
         setLists({
           canPrint: modules.find((m) => m.key === 'prescriptions')?.caps.Print,
-          patients,
           master,
           templates,
           sign: s.signature,
@@ -192,20 +213,49 @@ function Workspace({ onSaved }) {
     load();
     try {
       const x = JSON.parse(window.sessionStorage.getItem(DRAFT));
-      if (x) {
+      if (x?.f?.visit && (!requested || requested === x.f.visit)) {
+        skip(!!x.noRx);
         setF(x.f);
         setMeds(x.meds);
       }
     } catch (e) {}
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const patient = lists.patients.find((x) => x.label === f.patient);
+  const [requested, request] = useState(() => Number(new URLSearchParams(window.location.search).get('visit')));
   useEffect(() => {
+    const visit = queue.find((p) => p.visit === requested);
+    if (visit && !f.visit) {
+      setF((prev) => ({ ...prev, visit: visit.visit, patient: visit.label }));
+      request(0);
+    }
+  }, [queue, requested, f.visit]);
+  const patient = queue.find((x) => x.visit === f.visit && x.label === f.patient);
+  const options = queue.filter((x) =>
+    (x.label + ' ' + (x.phone || '')).toLowerCase().includes(query.toLowerCase().trim()),
+  );
+  const selectPatient = (p) => {
+    if (f.visit && p?.visit !== f.visit && !window.confirm('Change patient and clear the current form?')) return;
+    setF({ ...empty, patient: p?.label || '', visit: p?.visit });
+    setMeds([{ ...blank }]);
+    skip(false);
+    setTab('opd');
+    setDocs(null);
+    setHistory([]);
+    search('');
+    window.sessionStorage.removeItem(DRAFT);
+  };
+  useEffect(() => {
+    let current = true;
     setHistory([]);
     setDocs(null);
     if (patient)
       api('GET', `hms/timeline?patient=${encodeURIComponent(patient.label)}`)
-        .then(setHistory)
+        .then((x) => {
+          if (current) setHistory(x);
+        })
         .catch(fail);
+    return () => {
+      current = false;
+    };
   }, [patient && patient.label]); // eslint-disable-line react-hooks/exhaustive-deps
   const openTab = (t) => {
     setTab(t);
@@ -216,7 +266,7 @@ function Workspace({ onSaved }) {
         .catch(fail);
   };
   const saveDraft = () => {
-    window.sessionStorage.setItem(DRAFT, JSON.stringify({ f, meds }));
+    window.sessionStorage.setItem(DRAFT, JSON.stringify({ f, meds, noRx }));
     ui.toast('Draft saved');
   };
   const importCsv = async (file) => {
@@ -238,10 +288,24 @@ function Workspace({ onSaved }) {
     ui.toast(`${n} medicines imported`);
     load();
   };
+  const examples = {
+    complaint: 'Ex. 3 din se bukhar aur khansi',
+    diagnosis: 'Ex. Viral fever suspected',
+    notes: 'Ex. Temperature 100°F, reports pending',
+    advice: 'Ex. Next visit par test reports saath laayein',
+    lab: 'Ex. CBC',
+    nurse: 'Ex. Record temperature',
+  };
   const field = (k, label, type = 'text') => (
     <label>
       {label}
-      <input type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+      <input
+        type={type}
+        required={['complaint', 'diagnosis'].includes(k)}
+        placeholder={examples[k]}
+        value={f[k] === ' ' ? '' : f[k]}
+        onChange={(e) => setF({ ...f, [k]: e.target.value || (['nurse', 'lab'].includes(k) ? ' ' : '') })}
+      />
     </label>
   );
   const setMed = (i, patch) => setMeds(meds.map((m, j) => (j === i ? { ...m, ...patch } : m)));
@@ -276,7 +340,7 @@ function Workspace({ onSaved }) {
     return null;
   };
   const print = (preview) => {
-    const p = lists.patients.find((x) => x.label === f.patient);
+    const p = patient;
     const r = {
       patient: f.patient,
       Date: today(),
@@ -303,7 +367,10 @@ function Workspace({ onSaved }) {
   };
   const finalize = async (e) => {
     e.preventDefault();
-    if (!f.diagnosis.trim() || !filled.length) return ui.toast('Diagnosis and at least one medicine are needed', 'err');
+    if (!patient || busy) return;
+    if (!f.complaint.trim() || !f.diagnosis.trim()) return ui.toast('Enter symptoms and assessment', 'err');
+    if (!noRx && (!filled.length || filled.some((m) => !m.dose.trim() || !m.times.length || !(+m.days > 0))))
+      return ui.toast('Check medicine name, dose, timing and days', 'err');
     if ((f.lab && !f.lab.trim()) || (f.nurse && !f.nurse.trim()))
       return ui.toast('Fill the test name / nursing instruction, or untick it', 'err');
     setBusy(true);
@@ -325,9 +392,14 @@ function Workspace({ onSaved }) {
         f.admit && ['admissions', { Reason: f.diagnosis }],
         f.follow && ['followups', { Date: f.follow, Reason: f.diagnosis }],
       ].filter(Boolean);
-      await api('POST', 'hms/consultation', { base, prescription, orders });
-      ui.toast('Prescription and orders saved');
-      if (lists.canPrint) print();
+      await api('POST', 'hms/consultation', { visit: f.visit, withoutMedicine: noRx, base, prescription, orders });
+      update((old) => old.filter((x) => x.visit !== f.visit));
+      search('');
+      refresh();
+      skip(false);
+      setTab('opd');
+      ui.toast('Check-up complete · Visit saved to history');
+      if (lists.canPrint && !noRx) print();
       setF(empty);
       setMeds([{ ...blank }]);
       window.sessionStorage.removeItem(DRAFT);
@@ -356,306 +428,371 @@ function Workspace({ onSaved }) {
   );
   return (
     <>
-      <div className="dx-grid">
-        <aside className="dx-panel">
-          <header>Consultation</header>
-          <div className="dx-body">
-            <input
-              list="rx-patients"
-              aria-label="Patient"
-              placeholder="Search patient name or UHID"
-              value={f.patient}
-              onChange={(e) => setF({ ...f, patient: e.target.value })}
-            />
-            {patient ? (
-              <div className="dx-patient">
-                <i>{patient.name.slice(0, 1)}</i>
-                <div>
-                  <b>{patient.name}</b>
-                  <small>UHID: {patient.uhid}</small>
-                  <small>
-                    {[patient.age && `${patient.age} Y`, patient.gender, patient.blood].filter(Boolean).join(' · ')}
-                  </small>
-                  <small>{patient.phone}</small>
-                </div>
-              </div>
-            ) : (
-              <p className="hx-empty">Choose a patient to see the history.</p>
-            )}
-            {TABS.map(([t, l, ic]) => (
-              <button type="button" key={t} className={'dx-tab' + (tab === t ? ' on' : '')} onClick={() => openTab(t)}>
-                <Icon name={ic} />
-                {l}
-              </button>
-            ))}
-            {patient && tab !== 'docs' && (
-              <div className="dx-history">
-                {rows.map((r) => (
-                  <p key={r.id}>
-                    <b>{r.Date || r.UHID}</b> {summary(r) || r.status}
-                  </p>
-                ))}
-                {!rows.length && <p className="hx-empty">Nothing recorded.</p>}
-              </div>
-            )}
+      <div className="visit">
+        <section className="v-card v-queue">
+          <div className="v-title">
+            <h2>
+              <i>1</i> Select patient <small>{queue.length} waiting</small>
+            </h2>
+            <button type="button" className="btn sm" disabled={busy} onClick={refresh}>
+              Refresh list
+            </button>
           </div>
-        </aside>
-        <form className="dx-panel" onSubmit={finalize}>
-          <header>New prescription</header>
-          <div className="dx-body">
-            <div className="hms-form">
-              {field('complaint', 'Chief complaint *')}
-              {field('diagnosis', 'Diagnosis *')}
-              {field('notes', 'Clinical notes')}
+          {problem && <p role="alert">{problem}</p>}
+          {patient ? (
+            <div className="v-selected">
+              <div>
+                <small>SELECTED PATIENT · VISIT #{patient.visit}</small>
+                <h2>{patient.name}</h2>
+                <p>
+                  {patient.uhid} · {patient.date}
+                </p>
+              </div>
+              <button type="button" className="btn" disabled={busy} onClick={() => selectPatient(null)}>
+                Change patient
+              </button>
             </div>
-            <MedPicker master={lists.master} meds={meds} onChange={setMeds} reload={load} />
-            <div className="dx-head">
-              <h3>Prescription</h3>
-              <select aria-label="Add from favourite" value="" onChange={(e) => applyTemplate(e.target.value)}>
-                <option value="">★ Add from favourite</option>
-                {lists.templates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.Name}
-                  </option>
+          ) : (
+            <>
+              <label>
+                Patient ka naam, UHID ya mobile number yahan likhein
+                <input
+                  type="search"
+                  placeholder="Ex. Priya Sharma or UH000123"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </label>
+              <div className="v-choices">
+                {options.map((p) => (
+                  <button key={p.visit} type="button" onClick={() => selectPatient(p)}>
+                    <b>{p.name} →</b>
+                    <span>
+                      {p.uhid} · {p.date} · #{p.visit}
+                    </span>
+                  </button>
                 ))}
-              </select>
-            </div>
-            <datalist id="rx-patients">
-              {lists.patients.map((p) => (
-                <option key={p.label} value={p.label} />
-              ))}
-            </datalist>
-            <datalist id="rx-meds">
-              {lists.master.map((m) => (
-                <option key={m.id} value={m.Name}>
-                  {m.Strength}
-                </option>
-              ))}
-            </datalist>
-            <div className="hms-scroll">
-              <table className="dx-meds">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Medicine</th>
-                    <th>Strength</th>
-                    <th>Dosage</th>
-                    {TIMES.map((t) => (
-                      <th key={t}>
-                        {t}
-                        <small>{CLOCK[t]}</small>
-                      </th>
-                    ))}
-                    <th>Days</th>
-                    <th>Food</th>
-                    <th>Instructions</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {meds.map((m, i) => (
-                    <tr key={i}>
-                      <td>{i + 1}</td>
-                      <td>
-                        <input
-                          className="wide"
-                          list="rx-meds"
-                          aria-label="Medicine"
-                          value={m.name}
-                          onChange={(e) => {
-                            const hit = lists.master.find((x) => x.Name === e.target.value);
-                            setMed(i, hit ? fromMaster(hit) : { name: e.target.value });
-                          }}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          aria-label="Strength"
-                          value={m.strength}
-                          onChange={(e) => setMed(i, { strength: e.target.value })}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          aria-label="Dosage"
-                          value={m.dose}
-                          onChange={(e) => setMed(i, { dose: e.target.value })}
-                        />
-                      </td>
-                      {TIMES.map((t) => (
-                        <td key={t}>
-                          <input
-                            type="checkbox"
-                            aria-label={t}
-                            checked={m.times.includes(t)}
-                            onChange={(e) =>
-                              setMed(i, {
-                                times: TIMES.filter((x) => (x === t ? e.target.checked : m.times.includes(x))),
-                              })
-                            }
-                          />
-                        </td>
+              </div>
+              {!options.length && !problem && (
+                <p>
+                  {queue.length
+                    ? 'No matching patient. Check the name or UHID.'
+                    : 'No patients waiting. Reception se apne naam par check-in karwayein.'}
+                </p>
+              )}
+              {f.visit && (
+                <button className="btn" onClick={() => selectPatient(null)}>
+                  Clear previous selection
+                </button>
+              )}
+              <p>Completed visits are available in Patient history.</p>
+            </>
+          )}
+        </section>
+        {patient && (
+          <>
+            <div className="dx-grid">
+              <aside className="dx-panel">
+                <header>Patient history</header>
+                <div className="dx-body">
+                  {patient ? (
+                    <div className="dx-patient">
+                      <i>{patient.name.slice(0, 1)}</i>
+                      <div>
+                        <b>{patient.name}</b>
+                        <small>UHID: {patient.uhid}</small>
+                        <small>
+                          {[patient.age && `${patient.age} Y`, patient.gender, patient.blood]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </small>
+                        <small>{patient.phone}</small>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="hx-empty">Choose a patient to see the history.</p>
+                  )}
+                  {TABS.map(([t, l, ic]) => (
+                    <button
+                      type="button"
+                      key={t}
+                      className={'dx-tab' + (tab === t ? ' on' : '')}
+                      onClick={() => openTab(t)}
+                    >
+                      <Icon name={ic} />
+                      {l}
+                    </button>
+                  ))}
+                  {patient && tab !== 'docs' && (
+                    <div className="dx-history">
+                      {rows.map((r) => (
+                        <p key={r.id}>
+                          <b>{r.Date || r.UHID}</b> {summary(r) || r.status}
+                        </p>
                       ))}
-                      <td>
-                        <input
-                          type="number"
-                          min="1"
-                          aria-label="Days"
-                          value={m.days}
-                          onChange={(e) => setMed(i, { days: e.target.value })}
-                        />
-                      </td>
-                      <td>
+                      {!rows.length && <p className="hx-empty">Nothing recorded.</p>}
+                    </div>
+                  )}
+                </div>
+              </aside>
+              <form className="dx-panel" onSubmit={finalize}>
+                <header>2 &nbsp; Check-up details</header>
+                <div className="dx-body">
+                  <div className="hms-form">
+                    {field('complaint', 'Patient ko kya takleef hai? *')}
+                    {field('diagnosis', 'Doctor ka nateeja (Diagnosis) *')}
+                    {field('notes', 'Check-up ke extra notes')}
+                  </div>
+                  <div className="v-title">
+                    <h3>3 &nbsp; Medicines</h3>
+                    <label className="dx-check">
+                      <input type="checkbox" checked={noRx} onChange={(e) => skip(e.target.checked)} />
+                      No medicine needed
+                    </label>
+                  </div>
+                  {!noRx && (
+                    <>
+                      <MedPicker master={lists.master} meds={meds} onChange={setMeds} reload={load} />
+                      <div className="dx-head">
+                        <h3>Prescription</h3>
                         <select
-                          aria-label="Before or after food"
-                          value={m.food || 'After food'}
-                          onChange={(e) => setMed(i, { food: e.target.value })}
+                          aria-label="Add from favourite"
+                          value=""
+                          onChange={(e) => applyTemplate(e.target.value)}
                         >
-                          <option>After food</option>
-                          <option>Before food</option>
+                          <option value="">★ Add from favourite</option>
+                          {lists.templates.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.Name}
+                            </option>
+                          ))}
                         </select>
-                      </td>
-                      <td>
-                        <input
-                          aria-label="Instructions"
-                          value={m.note || ''}
-                          onChange={(e) => setMed(i, { note: e.target.value })}
-                        />
-                      </td>
-                      <td>
+                      </div>
+                      <datalist id="rx-meds">
+                        {lists.master.map((m) => (
+                          <option key={m.id} value={m.Name}>
+                            {m.Strength}
+                          </option>
+                        ))}
+                      </datalist>
+                      {meds.map((m, i) => (
+                        <div className="v-drug" key={i}>
+                          <div className="v-title">
+                            <b>Medicine {i + 1}</b>
+                            <button
+                              className="dx-x"
+                              type="button"
+                              onClick={() => setMeds(meds.filter((_, j) => i !== j))}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                          <div className="v-fields">
+                            <label>
+                              Medicine name
+                              <input
+                                list="rx-meds"
+                                placeholder="Type name or choose above"
+                                value={m.name}
+                                onChange={(e) => {
+                                  const hit = lists.master.find((x) => x.Name === e.target.value);
+                                  setMed(i, hit ? fromMaster(hit) : { name: e.target.value });
+                                }}
+                              />
+                            </label>
+                            <label>
+                              Strength
+                              <input
+                                placeholder="Ex. 100 mg"
+                                value={m.strength}
+                                onChange={(e) => setMed(i, { strength: e.target.value })}
+                              />
+                            </label>
+                            <label>
+                              Dose per use
+                              <input
+                                placeholder="Ex. 1 tablet"
+                                value={m.dose}
+                                onChange={(e) => setMed(i, { dose: e.target.value })}
+                              />
+                            </label>
+                            <label>
+                              Number of days
+                              <input
+                                type="number"
+                                min="1"
+                                placeholder="Ex. 5"
+                                value={m.days}
+                                onChange={(e) => setMed(i, { days: e.target.value })}
+                              />
+                            </label>
+                            <label>
+                              With meals
+                              <select
+                                value={m.food || 'After food'}
+                                onChange={(e) => setMed(i, { food: e.target.value })}
+                              >
+                                <option>Before food</option>
+                                <option>After food</option>
+                              </select>
+                            </label>
+                            <label>
+                              Extra instructions
+                              <input
+                                placeholder="Ex. Take with water"
+                                value={m.note || ''}
+                                onChange={(e) => setMed(i, { note: e.target.value })}
+                              />
+                            </label>
+                          </div>
+                          <div className="dx-orders">
+                            {TIMES.map((t) => (
+                              <label className="dx-check" key={t}>
+                                <input
+                                  type="checkbox"
+                                  checked={m.times.includes(t)}
+                                  onChange={(e) =>
+                                    setMed(i, {
+                                      times: TIMES.filter((x) => (x === t ? e.target.checked : m.times.includes(x))),
+                                    })
+                                  }
+                                />
+                                {t}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                      <button type="button" className="btn sm tint" onClick={() => setMeds([...meds, { ...blank }])}>
+                        + Add medicine
+                      </button>
+                    </>
+                  )}
+                  <h3>4 &nbsp; Advice & next visit</h3>
+                  <div className="hms-form">
+                    {field('advice', 'Patient ke liye salah')}
+                    {field('follow', 'Agli visit ki date', 'date')}
+                  </div>
+                  <h3>Also order (optional)</h3>
+                  <div className="dx-orders">
+                    {check('lab', 'Lab test')}
+                    {check('scan', 'Radiology')}
+                    {check('admit', 'Admission (IPD)')}
+                    {check('nurse', 'Nursing instructions')}
+                  </div>
+                  <div className="hms-form">
+                    {f.lab && field('lab', 'Test name')}
+                    {f.scan && (
+                      <label>
+                        Scan
+                        <select value={f.scan} onChange={(e) => setF({ ...f, scan: e.target.value })}>
+                          {['X-Ray', 'CT', 'MRI', 'Ultrasound'].map((x) => (
+                            <option key={x}>{x}</option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {f.nurse && field('nurse', 'Instruction for nurse')}
+                  </div>
+                  <div className="dx-actions">
+                    <button type="button" className="btn" onClick={saveTemplate}>
+                      Save as template
+                    </button>
+                    <span />
+                    <button type="button" className="btn" onClick={saveDraft}>
+                      Save draft
+                    </button>
+                    {lists.canPrint && !noRx && (
+                      <button type="button" className="btn" onClick={() => print(true)}>
+                        Preview
+                      </button>
+                    )}
+                    <button type="submit" className="btn primary" disabled={busy}>
+                      {noRx ? 'Complete check-up' : 'Finish check-up & sign'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+            {docs && docs.UHID === patient.uhid && <Files mod="patients" row={docs} onClose={() => setDocs(null)} />}
+            <details>
+              <summary>Medicine library, favourites & timings</summary>
+              <div className="dx-three">
+                <section className="dx-panel">
+                  <header>Medicine master</header>
+                  <div className="dx-body">
+                    <div className="dx-list">
+                      {lists.master.map((m) => (
                         <button
                           type="button"
-                          className="dx-x"
-                          aria-label="Remove medicine"
-                          onClick={() => setMeds(meds.filter((_, j) => j !== i))}
+                          key={m.id}
+                          title="Add to prescription"
+                          onClick={() => setMeds([...filled, fromMaster(m)])}
                         >
-                          ✕
+                          <span>{m.Name}</span>
+                          <small>
+                            {m.Strength} {m.Type}
+                          </small>
+                          <b>+</b>
                         </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <button type="button" className="btn sm tint" onClick={() => setMeds([...meds, { ...blank }])}>
-              + Add medicine
-            </button>
-            <div className="hms-form">
-              {field('advice', 'Instructions')}
-              {field('follow', 'Follow-up date', 'date')}
-            </div>
-            <h3>Also order (optional)</h3>
-            <div className="dx-orders">
-              {check('lab', 'Lab test')}
-              {check('scan', 'Radiology')}
-              {check('admit', 'Admission (IPD)')}
-              {check('nurse', 'Nursing instructions')}
-            </div>
-            <div className="hms-form">
-              {f.lab && field('lab', 'Test name')}
-              {f.scan && (
-                <label>
-                  Scan
-                  <select value={f.scan} onChange={(e) => setF({ ...f, scan: e.target.value })}>
-                    {['X-Ray', 'CT', 'MRI', 'Ultrasound'].map((x) => (
-                      <option key={x}>{x}</option>
+                      ))}
+                      {!lists.master.length && <p className="hx-empty">No medicines yet.</p>}
+                    </div>
+                    <label className="btn sm">
+                      Import (CSV)
+                      <input type="file" accept=".csv" hidden onChange={(e) => importCsv(e.target.files[0])} />
+                    </label>{' '}
+                    <Link className="btn sm" to="../medmaster" relative="path">
+                      Manage
+                    </Link>
+                  </div>
+                </section>
+                <section className="dx-panel">
+                  <header>Favourite medicines</header>
+                  <div className="dx-body">
+                    <div className="dx-list">
+                      {lists.templates.map((t) => (
+                        <button type="button" key={t.id} onClick={() => applyTemplate(String(t.id))}>
+                          <span>{t.Name}</span>
+                          <small>
+                            {String(t.Medicines || '')
+                              .split('\n')
+                              .map((l) => l.split('|')[0].trim())
+                              .join(', ')}
+                          </small>
+                          <b>+</b>
+                        </button>
+                      ))}
+                      {!lists.templates.length && <p className="hx-empty">Save a template to see it here.</p>}
+                    </div>
+                    <Link className="btn sm" to="../templates" relative="path">
+                      Manage templates
+                    </Link>
+                  </div>
+                </section>
+                <section className="dx-panel">
+                  <header>Medicine timing</header>
+                  <div className="dx-body">
+                    {TIMES.map((t, i) => (
+                      <div className="dx-time" key={t}>
+                        <i>
+                          <Icon name={['sun', 'cloudsun', 'sunset', 'moon'][i]} />
+                        </i>
+                        <span>
+                          <b>{t}</b>
+                          <small>{CLOCK[t]}</small>
+                        </span>
+                      </div>
                     ))}
-                  </select>
-                </label>
-              )}
-              {f.nurse && field('nurse', 'Instruction for nurse')}
-            </div>
-            <div className="dx-actions">
-              <button type="button" className="btn" onClick={saveTemplate}>
-                Save as template
-              </button>
-              <span />
-              <button type="button" className="btn" onClick={saveDraft}>
-                Save draft
-              </button>
-              {lists.canPrint && (
-                <button type="button" className="btn" onClick={() => print(true)}>
-                  Preview
-                </button>
-              )}
-              <button type="submit" className="btn primary" disabled={busy}>
-                Finalize & sign
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
-      {docs && <Files mod="patients" row={docs} onClose={() => setDocs(null)} />}
-      <div className="dx-three">
-        <section className="dx-panel">
-          <header>Medicine master</header>
-          <div className="dx-body">
-            <div className="dx-list">
-              {lists.master.map((m) => (
-                <button
-                  type="button"
-                  key={m.id}
-                  title="Add to prescription"
-                  onClick={() => setMeds([...filled, fromMaster(m)])}
-                >
-                  <span>{m.Name}</span>
-                  <small>
-                    {m.Strength} {m.Type}
-                  </small>
-                  <b>+</b>
-                </button>
-              ))}
-              {!lists.master.length && <p className="hx-empty">No medicines yet.</p>}
-            </div>
-            <label className="btn sm">
-              Import (CSV)
-              <input type="file" accept=".csv" hidden onChange={(e) => importCsv(e.target.files[0])} />
-            </label>{' '}
-            <Link className="btn sm" to="../medmaster" relative="path">
-              Manage
-            </Link>
-          </div>
-        </section>
-        <section className="dx-panel">
-          <header>Favourite medicines</header>
-          <div className="dx-body">
-            <div className="dx-list">
-              {lists.templates.map((t) => (
-                <button type="button" key={t.id} onClick={() => applyTemplate(String(t.id))}>
-                  <span>{t.Name}</span>
-                  <small>
-                    {String(t.Medicines || '')
-                      .split('\n')
-                      .map((l) => l.split('|')[0].trim())
-                      .join(', ')}
-                  </small>
-                  <b>+</b>
-                </button>
-              ))}
-              {!lists.templates.length && <p className="hx-empty">Save a template to see it here.</p>}
-            </div>
-            <Link className="btn sm" to="../templates" relative="path">
-              Manage templates
-            </Link>
-          </div>
-        </section>
-        <section className="dx-panel">
-          <header>Medicine timing</header>
-          <div className="dx-body">
-            {TIMES.map((t, i) => (
-              <div className="dx-time" key={t}>
-                <i>
-                  <Icon name={['sun', 'cloudsun', 'sunset', 'moon'][i]} />
-                </i>
-                <span>
-                  <b>{t}</b>
-                  <small>{CLOCK[t]}</small>
-                </span>
+                    <p className="muted">
+                      Prescription goes to Pharmacy, tests to Laboratory, instructions to Nursing.
+                    </p>
+                  </div>
+                </section>
               </div>
-            ))}
-            <p className="muted">Prescription goes to Pharmacy, tests to Laboratory, instructions to Nursing.</p>
-          </div>
-        </section>
+            </details>
+          </>
+        )}
       </div>
     </>
   );

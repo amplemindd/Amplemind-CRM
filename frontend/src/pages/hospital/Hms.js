@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import PageHead from '../../components/PageHead';
 import { useAuth } from '../../components/AuthContext';
 import { useUI } from '../../components/UI';
+import CheckIn from './CheckIn';
 import Worklist from './Worklist';
 import './workspace.css';
 import printSlip from './printSlip';
@@ -49,6 +50,9 @@ export default function Hms() {
 function ModulePage() {
   const ui = useUI();
   const { crm, user } = useAuth();
+  const navigate = useNavigate();
+  const { slug } = useParams();
+  const reception = ['Receptionist', 'Reception & Billing'].includes(user.department);
   const desk = user && user.role === 'employee' && user.department === 'Reception & Billing';
   const { mod } = useParams();
   const [loading, busy] = useState(true);
@@ -226,6 +230,16 @@ function ModulePage() {
         <Notices />
         <Dashboard name={user.name} />
       </>
+    );
+  if (reception && mod === 'register' && m?.canAdd)
+    return (
+      <CheckIn
+        doctors={directory.people.filter((x) => x.department === 'Doctors')}
+        patients={patients}
+        fields={m.fields}
+        refresh={load}
+        allowed={mods.some((x) => x.key === 'opdreg' && x.canAdd)}
+      />
     );
   if (mod === 'rx') return <NewPrescription />;
   if (mod === 'signature') return <Profile />;
@@ -485,7 +499,13 @@ function ModulePage() {
               value: form[f.label] ?? '',
               step: f.type === 'number' ? 'any' : undefined,
               onChange: (e) => setForm({ ...form, [f.label]: e.target.value }),
-              disabled: f.ro,
+              disabled: f.ro || (key === 'opdreg' && !!form.id && f.label === 'Doctor'),
+              placeholder: {
+                Symptoms: 'Ex. 3 din se bukhar',
+                Diagnosis: 'Ex. Viral fever suspected',
+                'Treatment plan': 'Ex. Review reports at next visit',
+                Doctor: 'Select doctor',
+              }[f.label],
             };
             return (
               <label key={f.label} className={f.type === 'area' ? 'wide' : ''}>
@@ -516,7 +536,7 @@ function ModulePage() {
             <label>
               Status
               <select
-                disabled={m.locked || (m.status.length === 1 && !!form.id)}
+                disabled={key === 'opdreg' || m.locked || (m.status.length === 1 && !!form.id)}
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
               >
@@ -574,14 +594,22 @@ function ModulePage() {
           record={params.get('record')}
           pageTitle={pageTitle}
           mode={mod}
-          m={m}
+          m={key === 'opdreg' ? { ...m, locked: true } : m}
           rows={rows}
           loading={loading}
           admin={admin}
           today={today()}
           user={user}
           reload={load}
-          edit={edit}
+          edit={(r) =>
+            user.department === 'Doctors' &&
+            key === 'opd' &&
+            r.status === 'Completed' &&
+            rows.some((old) => old.id === r.id && old.status === 'Waiting') &&
+            mods.some((x) => x.key === 'prescriptions' && x.canAdd)
+              ? navigate('/' + slug + '/hms/rx?visit=' + r.id)
+              : edit(r)
+          }
           timeline={timeline}
           files={(r) => {
             setFiles(r);
@@ -591,7 +619,15 @@ function ModulePage() {
           whatsapp={whatsapp}
           remove={desk ? null : del}
           dispense={dispense}
-          add={['discharge', 'history'].includes(mod) || m.canAdd === false ? null : add}
+          add={
+            ['discharge', 'history'].includes(mod) || m.canAdd === false
+              ? null
+              : reception && key === 'patients'
+                ? () => navigate('/' + slug + '/hms/register')
+                : user.department === 'Doctors' && key === 'prescriptions'
+                  ? () => navigate('/' + slug + '/hms/rx')
+                  : add
+          }
         />
       </div>
       {!mod && !admin && !desk && user.department !== 'Doctors' && (

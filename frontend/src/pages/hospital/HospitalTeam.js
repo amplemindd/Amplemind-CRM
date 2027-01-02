@@ -92,7 +92,7 @@ export function HospitalTeam({ badges }) {
   if (special[d] === 'desk') first.push(h('desk', 'Ward dashboard', 'grid'));
   if (['Doctors', 'Reception & Billing'].includes(d)) first.push(h('reports', 'Daily report', 'chart'));
   if (['Reception & Billing', 'Receptionist'].includes(d) && can('patients')?.canAdd)
-    first.push(h('register', 'Register patient', 'userplus'));
+    first.unshift(h('register', 'Patient registration', 'userplus'));
   const nav = [[d, first]];
   for (const group of new Set((mods || []).map((m) => m.group)))
     nav.push([
@@ -117,7 +117,8 @@ export function HospitalTeam({ badges }) {
       page('profile', 'My profile', 'user'),
     ],
   ]);
-  if (pathname === base || pathname === base + '/' || pathname === base + '/hms') return <Navigate to={home} replace />;
+  if (pathname === base || pathname === base + '/' || pathname === base + '/hms')
+    return mods ? <Navigate to={first[0][0]} replace /> : <p>Opening workspace…</p>;
   if (mods && !nav.some(([, links]) => links.some(([to]) => to === pathname.replace(/\/$/, ''))))
     return <Navigate to={home} replace />;
   return (

@@ -43,13 +43,14 @@ async function context(req) {
   const mine = (v) =>
     !!v &&
     (v === tag(u) || (norm(v) === norm(u.name) && req.people.filter((e) => norm(e.name) === norm(v)).length === 1));
+  req.myDoctor = (v) => (/ #\d+$/.test(v || '') ? v.endsWith(' #' + u.id) : mine(v));
   const patients = new Set();
   if (['Doctors', 'Nursing Staff'].includes(d)) {
     const links = await query(db.raw, t, "module IN ('appointments','opdreg','opd','admissions','patients')");
     for (const r of links) {
       if (
         d === 'Doctors' &&
-        ((r._owner === u.id && r.module === 'patients') || (mine(r.Doctor) && r.status !== 'Cancelled'))
+        ((r._owner === u.id && r.module === 'patients') || (req.myDoctor(r.Doctor) && r.status !== 'Cancelled'))
       )
         patients.add(idOf(r.patient) || r.UHID);
       if (d === 'Nursing Staff' && r.module === 'admissions' && r.status !== 'Discharged' && mine(r['Assigned nurse']))
@@ -68,7 +69,13 @@ async function context(req) {
       if (r.module === 'patients') return patients.has(r.UHID);
       if (d === 'Doctors' && ['medmaster', 'templates', 'schedule'].includes(r.module))
         return r._owner ? r._owner === u.id : mine(r.by);
-      if (d === 'Doctors' && r.module === 'appointments') return mine(r.Doctor);
+      if (
+        d === 'Doctors' &&
+        ['appointments', 'opd', 'admissions', 'prescriptions'].includes(r.module) &&
+        r.Doctor &&
+        !req.myDoctor(r.Doctor)
+      )
+        return false;
       if (r.patient && !patients.has(idOf(r.patient))) return false;
       if (d === 'Nursing Staff' && ['lab', 'radiology'].includes(r.module) && r.status !== 'Approved') return false;
     }
@@ -126,7 +133,7 @@ async function save(req, c, k, b, id = 0) {
   if (id) {
     assert(before && req.visible(before), 'Record unavailable', 403);
     assert(!locked(k, before), 'Final records are read-only', 409);
-    if (d === 'Doctors' && before.Doctor && !(before.Doctor === tag(u) || norm(before.Doctor) === norm(u.name)))
+    if (d === 'Doctors' && before.Doctor && !req.myDoctor(before.Doctor))
       throw wrap.err(403, 'Only the treating doctor can update this record');
   }
   const data = { _owner: before ? before._owner : u.role === 'employee' ? u.id : null };
@@ -163,6 +170,19 @@ async function save(req, c, k, b, id = 0) {
       403,
     );
   if (d === 'Doctors' && 'Doctor' in data) data.Doctor = tag(u);
+  if (k === 'opdreg') {
+    if (!before || data.Doctor !== before.Doctor)
+      assert(
+        req.people.some((person) => person.department === 'Doctors' && tag(person) === data.Doctor),
+        'Select an active doctor',
+      );
+    if (before)
+      assert(
+        data.Doctor === before.Doctor && before.status === status,
+        'The assigned doctor completes this visit from the consultation desk.',
+        409,
+      );
+  }
   if (k === 'leave' && (m.self || (!id && u.role !== 'admin'))) data.Staff = tag(u);
   if (k === 'ambulance' && d === 'Ambulance Driver') data.Driver = tag(u);
   if (['Support Staff', 'Housekeeping', 'Maintenance Staff'].includes(d) && 'Assigned to' in data)
@@ -174,6 +194,12 @@ async function save(req, c, k, b, id = 0) {
     assert(!dup, 'Patient already registered. Search by name or phone.', 409);
   }
   if (!m.patient) assert(data[fields[0].label], 'Please fill ' + fields[0].label);
+  if (k === 'appointments' && before?.status === 'Checked in')
+    assert(
+      before.Doctor === data.Doctor && before.Date === data.Date && ['Checked in', 'Consulted'].includes(status),
+      'This patient is already checked in. Complete the assigned visit first.',
+      409,
+    );
   if (k === 'appointments' || (k === 'requests' && status === 'Booked')) {
     assert(data.Doctor && data.Date && data.Time, 'Select a doctor, date and time');
     if (status !== 'Cancelled') {
@@ -385,14 +411,20 @@ async function save(req, c, k, b, id = 0) {
     before?.status !== status
   ) {
     const visits = await query(c, t, "module='opd' AND patient LIKE ?", ['%(' + idOf(patient) + ')'], true);
-    if (
-      !visits.some(
-        (v) => v._source === rid || (v.Date === data.Date && v.Doctor === data.Doctor && v.status === 'Waiting'),
-      )
-    )
+    assert(
+      !visits.some((v) => v.status === 'Waiting' && v.Doctor === data.Doctor),
+      'Already waiting for this doctor. Open the existing visit.',
+      409,
+    );
+    if (!visits.some((v) => v._source === rid))
       await insert('opd', 'Waiting', { Date: data.Date, Doctor: data.Doctor, _source: rid });
   }
-  if (k === 'opd' && status === 'Completed' && data._source) {
+  if (k === 'appointments' && before?.status === 'Checked in' && status === 'Consulted') {
+    const visits = await query(c, t, "module='opd' AND patient LIKE ?", ['%(' + idOf(patient) + ')'], true);
+    const linked = visits.find((v) => v._source === rid && v.status === 'Waiting');
+    if (linked) await update(linked, 'Completed', {});
+  }
+  if (k === 'opd' && status === 'Completed' && before?.status !== 'Completed' && data._source) {
     const [source] = await query(c, t, "id=? AND module IN ('appointments','opdreg')", [data._source], true);
     if (source) await update(source, source.module === 'appointments' ? 'Consulted' : 'Completed', {});
   }
