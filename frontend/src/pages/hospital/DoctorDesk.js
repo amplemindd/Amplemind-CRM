@@ -146,6 +146,238 @@ export function NewPrescription() {
   );
 }
 
+function MedicineEditor({ meds, setMeds, lists, reload, applyTemplate }) {
+  const [opened, open] = useState(0);
+  const [library, showLibrary] = useState(false);
+  const [removed, undo] = useState(null);
+  const count = meds.filter((m) => m.name.trim()).length;
+  const change = (i, patch) => setMeds(meds.map((m, j) => (i === j ? { ...m, ...patch } : m)));
+  const remove = (i) => {
+    const m = meds[i];
+    undo(m.name.trim() ? { m, i } : null);
+    setMeds(meds.filter((_, j) => i !== j));
+    open(opened === i ? -1 : opened > i ? opened - 1 : opened);
+  };
+  const add = () => {
+    let index = meds.findIndex((m) => !m.name.trim());
+    if (index < 0) {
+      index = meds.length;
+      setMeds([...meds, { ...blank }]);
+    }
+    open(index);
+    requestAnimationFrame(() => document.getElementById('rx-name-' + index)?.focus());
+  };
+  return (
+    <div
+      className="rx-editor"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault();
+      }}
+    >
+      <div className="rx-tools">
+        <b>
+          Prescription <span>{count}</span>
+        </b>
+        <button className="rx-library" type="button" aria-expanded={library} onClick={() => showLibrary(!library)}>
+          <Icon name="search" />
+          {library ? 'Hide library' : 'Saved medicines'}
+        </button>
+        <select
+          aria-label="Add from favourite"
+          value=""
+          disabled={!lists.templates.length}
+          onChange={(e) => {
+            applyTemplate(e.target.value);
+            open(count);
+          }}
+        >
+          <option value="">{lists.templates.length ? '★ Add from favourite' : 'No favourites yet'}</option>
+          {lists.templates.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.Name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {library && (
+        <MedPicker
+          master={lists.master}
+          meds={meds}
+          onChange={(next) => {
+            setMeds(next);
+            open(next.length - 1);
+          }}
+          reload={reload}
+        />
+      )}
+      <datalist id="rx-meds">
+        {lists.master.map((m) => (
+          <option key={m.id} value={m.Name}>
+            {m.Strength}
+          </option>
+        ))}
+      </datalist>
+      {removed && (
+        <div className="rx-undo" role="status">
+          <span>{removed.m.name} removed</span>
+          <button
+            type="button"
+            onClick={() => {
+              const next = meds.slice(),
+                i = Math.min(removed.i, next.length);
+              next.splice(i, 0, removed.m);
+              setMeds(next);
+              open(i);
+              undo(null);
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
+      {meds.map((m, i) => {
+        const active = i === opened;
+        const title = m.name.trim() ? [m.name, m.strength].filter(Boolean).join(' ') : 'Medicine ' + (i + 1);
+        const summary = [
+          m.dose,
+          m.times.join(' + '),
+          m.days && m.days + (Number(m.days) === 1 ? ' day' : ' days'),
+          m.food || 'After food',
+          m.note,
+        ]
+          .filter(Boolean)
+          .join('  ·  ');
+        const incomplete =
+          !m.name.trim() || !m.dose.trim() || !m.times.length || !Number.isInteger(+m.days) || +m.days < 1;
+        return (
+          <section key={i} className={'rx-entry' + (active ? ' is-open' : '')}>
+            <div className="rx-top">
+              <button
+                type="button"
+                className="rx-toggle"
+                aria-expanded={active}
+                aria-controls={'rx-edit-' + i}
+                onClick={() => open(active ? -1 : i)}
+              >
+                <span className="rx-index">{String(i + 1).padStart(2, '0')}</span>
+                <span className="rx-text">
+                  <b>{title}</b>
+                  {!active && <span>{m.name.trim() ? summary : 'Select or enter a medicine'}</span>}
+                </span>
+                {!active && incomplete && <span className="rx-warning">Incomplete</span>}
+                <span className="rx-edit">
+                  <Icon name={active ? 'check' : 'edit'} />
+                  {active ? 'Done' : 'Edit'}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="rx-delete"
+                aria-label={'Remove medicine ' + (i + 1)}
+                title="Remove medicine"
+                onClick={() => remove(i)}
+              >
+                <Icon name="trash" />
+              </button>
+            </div>
+            <div id={'rx-edit-' + i} hidden={!active}>
+              <div className="rx-fields">
+                <label className="rx-name">
+                  Medicine name
+                  <input
+                    id={'rx-name-' + i}
+                    placeholder="Search or type a name"
+                    list="rx-meds"
+                    value={m.name}
+                    onChange={(e) => {
+                      const matches = lists.master.filter((x) => x.Name === e.target.value);
+                      change(i, matches.length === 1 ? fromMaster(matches[0]) : { name: e.target.value });
+                    }}
+                  />
+                </label>
+                <label>
+                  Strength
+                  <input
+                    placeholder="Ex. 100 mg"
+                    value={m.strength}
+                    onChange={(e) => change(i, { strength: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Dose per use
+                  <input
+                    placeholder="Ex. 1 tablet"
+                    value={m.dose}
+                    onChange={(e) => change(i, { dose: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Days
+                  <input
+                    type="number"
+                    min="1"
+                    disabled={!active}
+                    placeholder="Ex. 5"
+                    value={m.days}
+                    onChange={(e) => change(i, { days: e.target.value })}
+                  />
+                </label>
+                <div className="rx-schedule" role="group" aria-label="Dose timings">
+                  <div>
+                    When to take{' '}
+                    <span>
+                      {m.times.length
+                        ? m.times.length + (m.times.length === 1 ? ' time' : ' times') + ' a day'
+                        : 'Choose a time'}
+                    </span>
+                  </div>
+                  <div className="rx-times">
+                    {TIMES.map((time, j) => (
+                      <button
+                        key={time}
+                        type="button"
+                        aria-pressed={m.times.includes(time)}
+                        onClick={() =>
+                          change(i, {
+                            times: TIMES.filter((x) => (x === time ? !m.times.includes(x) : m.times.includes(x))),
+                          })
+                        }
+                      >
+                        <Icon name={['sun', 'cloudsun', 'sunset', 'moon'][j]} />
+                        {time}
+                        <span>{m.times.includes(time) ? '✓' : ''}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <label className="rx-food">
+                  Meal timing
+                  <select value={m.food || 'After food'} onChange={(e) => change(i, { food: e.target.value })}>
+                    <option>Before food</option>
+                    <option>After food</option>
+                  </select>
+                </label>
+                <label className="rx-note">
+                  Extra instructions (optional)
+                  <input
+                    placeholder="Ex. Take with water"
+                    value={m.note || ''}
+                    onChange={(e) => change(i, { note: e.target.value })}
+                  />
+                </label>
+              </div>
+            </div>
+          </section>
+        );
+      })}
+      <button className="rx-new" type="button" onClick={add}>
+        <Icon name="plus" />
+        Add medicine
+      </button>
+    </div>
+  );
+}
+
 function Workspace({ onSaved }) {
   const ui = useUI();
   const { user, crm } = useAuth();
@@ -308,7 +540,7 @@ function Workspace({ onSaved }) {
       />
     </label>
   );
-  const setMed = (i, patch) => setMeds(meds.map((m, j) => (j === i ? { ...m, ...patch } : m)));
+
   const filled = meds.filter((m) => m.name.trim());
   const text = () => filled.map(lineOf).join('\n');
 
@@ -369,7 +601,11 @@ function Workspace({ onSaved }) {
     e.preventDefault();
     if (!patient || busy) return;
     if (!f.complaint.trim() || !f.diagnosis.trim()) return ui.toast('Enter symptoms and assessment', 'err');
-    if (!noRx && (!filled.length || filled.some((m) => !m.dose.trim() || !m.times.length || !(+m.days > 0))))
+    if (
+      !noRx &&
+      (!filled.length ||
+        filled.some((m) => !m.dose.trim() || !m.times.length || !Number.isInteger(+m.days) || +m.days < 1))
+    )
       return ui.toast('Check medicine name, dose, timing and days', 'err');
     if ((f.lab && !f.lab.trim()) || (f.nurse && !f.nurse.trim()))
       return ui.toast('Fill the test name / nursing instruction, or untick it', 'err');
@@ -551,122 +787,14 @@ function Workspace({ onSaved }) {
                     </label>
                   </div>
                   {!noRx && (
-                    <>
-                      <MedPicker master={lists.master} meds={meds} onChange={setMeds} reload={load} />
-                      <div className="dx-head">
-                        <h3>Prescription</h3>
-                        <select
-                          aria-label="Add from favourite"
-                          value=""
-                          onChange={(e) => applyTemplate(e.target.value)}
-                        >
-                          <option value="">★ Add from favourite</option>
-                          {lists.templates.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.Name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <datalist id="rx-meds">
-                        {lists.master.map((m) => (
-                          <option key={m.id} value={m.Name}>
-                            {m.Strength}
-                          </option>
-                        ))}
-                      </datalist>
-                      {meds.map((m, i) => (
-                        <div className="v-drug" key={i}>
-                          <div className="v-title">
-                            <b>Medicine {i + 1}</b>
-                            <button
-                              className="dx-x"
-                              type="button"
-                              onClick={() => setMeds(meds.filter((_, j) => i !== j))}
-                            >
-                              Remove
-                            </button>
-                          </div>
-                          <div className="v-fields">
-                            <label>
-                              Medicine name
-                              <input
-                                list="rx-meds"
-                                placeholder="Type name or choose above"
-                                value={m.name}
-                                onChange={(e) => {
-                                  const hit = lists.master.find((x) => x.Name === e.target.value);
-                                  setMed(i, hit ? fromMaster(hit) : { name: e.target.value });
-                                }}
-                              />
-                            </label>
-                            <label>
-                              Strength
-                              <input
-                                placeholder="Ex. 100 mg"
-                                value={m.strength}
-                                onChange={(e) => setMed(i, { strength: e.target.value })}
-                              />
-                            </label>
-                            <label>
-                              Dose per use
-                              <input
-                                placeholder="Ex. 1 tablet"
-                                value={m.dose}
-                                onChange={(e) => setMed(i, { dose: e.target.value })}
-                              />
-                            </label>
-                            <label>
-                              Number of days
-                              <input
-                                type="number"
-                                min="1"
-                                placeholder="Ex. 5"
-                                value={m.days}
-                                onChange={(e) => setMed(i, { days: e.target.value })}
-                              />
-                            </label>
-                            <label>
-                              With meals
-                              <select
-                                value={m.food || 'After food'}
-                                onChange={(e) => setMed(i, { food: e.target.value })}
-                              >
-                                <option>Before food</option>
-                                <option>After food</option>
-                              </select>
-                            </label>
-                            <label>
-                              Extra instructions
-                              <input
-                                placeholder="Ex. Take with water"
-                                value={m.note || ''}
-                                onChange={(e) => setMed(i, { note: e.target.value })}
-                              />
-                            </label>
-                          </div>
-                          <div className="dx-orders">
-                            {TIMES.map((t) => (
-                              <label className="dx-check" key={t}>
-                                <input
-                                  type="checkbox"
-                                  checked={m.times.includes(t)}
-                                  onChange={(e) =>
-                                    setMed(i, {
-                                      times: TIMES.filter((x) => (x === t ? e.target.checked : m.times.includes(x))),
-                                    })
-                                  }
-                                />
-                                {t}
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                      <button type="button" className="btn sm tint" onClick={() => setMeds([...meds, { ...blank }])}>
-                        + Add medicine
-                      </button>
-                    </>
+                    <MedicineEditor
+                      key={patient.visit}
+                      meds={meds}
+                      setMeds={setMeds}
+                      lists={lists}
+                      reload={load}
+                      applyTemplate={applyTemplate}
+                    />
                   )}
                   <h3>4 &nbsp; Advice & next visit</h3>
                   <div className="hms-form">
