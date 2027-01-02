@@ -1,0 +1,98 @@
+/* The same attendance card appears before the employee's daily work and history. */
+.app[data-employee] .page > .att {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 12px;
+}
+.app[data-employee] .page > .att > :is(h3, p, .att-time, .btn) { margin: 0; }
+.app[data-employee] .page > .att > .btn {
+  grid-area: 1 / 2 / 3 / 3;
+  min-height: 44px;
+  padding-inline: 16px;
+}
+.app[data-employee] .page > .att .att-time b { font-size: 18px; }
+.app[data-employee] .page > .att .att-time span { font-size: 12px; }
+.app[data-employee] .page > .att > .att-row,
+.app[data-employee] .page > .att .att-row + p { grid-column: 1 / -1; }
+.app[data-employee] .page > .att .att-row { gap: 12px; justify-content: space-between; max-width: 440px; }
+.app[data-employee] .page > .att .att-row .att-time { margin: 0; }
+
+.app[data-employee] .tk > .btns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: min(100%, 416px);
+}
+.app[data-employee] .tk > .btns > .btn {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 3px;
+  font-size: 13px;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  border-radius: 10px;
+}
+.app[data-employee] .tk > .btns > .btn.wa {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+
+@media (max-width: 960px) {
+  .app[data-employee] > .bnav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .app[data-employee] .tk > .btns { width: 100%; }
+  .app[data-employee] .tk > .tk-main { flex-basis: 100%; min-width: 0; }
+  /* The shell already reserves the bottom bar, including the safe area. */
+  .app[data-team-chat] {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .app[data-team-chat] > .page {
+    padding: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app[data-team-chat] .page > .tc {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    border: 0;
+    border-radius: 0;
+  }
+  .app[data-team-chat] :is(.tc-rooms, .tc-msgs) { overscroll-behavior-y: contain; }
+  .app[data-team-chat] .tc-tabs { overflow-x: auto; flex-shrink: 0; }
+  .app[data-team-chat] .tc-tabs button { flex: none; }
+}
+@media (max-width: 440px) {
+  .app[data-employee] .tk > .btns { gap: 4px; }
+  .app[data-employee] .tk > .btns > .btn { font-size: clamp(11px, 3.1vw, 13px); }
+  .app[data-employee] .page > .att { padding: 14px 12px; gap: 5px 8px; }
+  .app[data-employee] .page > .att > .btn { padding-inline: 10px; font-size: 14px; }
+  .app[data-employee] .page > .att h3 { font-size: 14px; }
+  .app[data-team-chat] .tc-tabs { padding-inline: 8px; gap: 4px; }
+  .app[data-team-chat] .tc-tabs button { padding-inline: 9px; font-size: 12px; }
+}
+
+@media (max-width: 960px) {
+  /* Keep direct messages accessible without covering a task's Chat action. */
+  .app[data-employee]:has(.tklist) > .topbar .tb-title { margin-right: 50px; }
+  .app[data-employee]:has(.tklist) > .fab {
+    top: calc(var(--sat) + (var(--top) - 40px) / 2);
+    right: 58px;
+    bottom: auto;
+    height: 40px;
+    width: 40px;
+    box-shadow: none;
+  }
+  .app[data-employee]:has(.tklist) > .fab .ico { width: 21px; height: 21px; }
+}

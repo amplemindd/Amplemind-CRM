@@ -34,6 +34,7 @@ export default function Dashboard() {
         desc={`${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}. ${todo ? `${todo} thing${todo > 1 ? 's' : ''} need${todo > 1 ? '' : 's'} your attention today.` : 'Nothing urgent today.'}`} />
       <StatStrip items={[['Open tasks', s.openTasks, true], ['Due today', s.dueToday, true], ['Overdue', s.overdue, true], ['Done this month', s.doneMonth, true],
         ...(user && capOf(user.department) === 'sales' ? [['My open leads', s.myLeads, true]] : [])]} />
+      <AttendanceCard today={a.today} reload={load} />
       <div className="dash">
         <div>
           <div className="sect"><h3>My tasks <em>{s.openTasks}</em><Link className="more" to="tasks">See all</Link></h3>
@@ -48,7 +49,6 @@ export default function Dashboard() {
           </div>
         </div>
         <div>
-          <AttendanceCard today={a.today} reload={load} />
           <div className="card"><h3>Notices from admin</h3>
             {n.length === 0 ? <p className="muted">No notices right now.</p> : n.slice(0, 4).map(x => (
               <div className="note" key={x.id}><b>{x.title}</b><small>{fmtDate(x.posted_on)}</small><p>{x.message}</p></div>))}</div>

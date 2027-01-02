@@ -17,8 +17,8 @@ export default function MyAttendance() {
   return (
     <>
       <PageHead title="Attendance" desc={`Your attendance for ${new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}.`} />
+      <AttendanceCard today={data.today} reload={load} />
       <StatStrip items={[['Days present', days, true], ['Total hours', fmtMins(total), true], ['Average per day', days ? fmtMins(Math.round(total / days)) : '—', true]]} />
-      <div className="dash">
         <div className="panel">
           {data.rows.length === 0 ? <div className="empty"><h3>No attendance yet this month</h3><p>Check in to start today’s record.</p></div> : (
             <div className="scroll"><table className="rt">
@@ -28,8 +28,7 @@ export default function MyAttendance() {
                   <td data-label="Worked">{fmtMins(r.minutes)}</td><td data-label="Day note">{r.note || <span className="muted">—</span>}</td></tr>))}</tbody>
             </table></div>)}
         </div>
-        <div><AttendanceCard today={data.today} reload={load} /></div>
-      </div>
+
     </>
   );
 }

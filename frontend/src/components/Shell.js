@@ -5,6 +5,7 @@ import { brand } from '../company';
 import { useAuth } from './AuthContext';
 import Icon from './Icon';
 import { LiveProvider } from './LiveProvider';
+import './employeeMobile.css';
 import MessageFab from './MessageFab';
 
 const QUICK = ['Dashboard', 'Customers & leads', 'My leads', 'Employees', 'Tasks', 'My tasks', 'Payments', 'Follow-ups', 'My attendance', 'Pipeline', 'Campaigns', 'Quotations'];
@@ -60,7 +61,8 @@ export default function Shell({ portal, root, nav, badges = {}, theme = '', chil
 
   return (
     <LiveProvider>
-    <div className={'app ' + theme}>
+    <div className={'app ' + theme} data-employee={urole === 'employee' ? 'yes' : undefined}
+      data-team-chat={urole === 'employee' && pathname.replace(/\/$/, '') === root + '/chat' ? 'yes' : undefined}>
       <header className="topbar">
         <button type="button" className="tb-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" /></button>
         <div className="tb-title"><b>{title}</b><small>Amplemind {portal}</small></div>
@@ -92,7 +94,7 @@ export default function Shell({ portal, root, nav, badges = {}, theme = '', chil
             <Icon name={icon} /><span className="lbl">{label.replace('Customers & leads', 'Leads').replace('Follow-ups', 'Follow-up').replace('My attendance', 'Attendance').replace('My tasks', 'Tasks').replace('My leads', 'Leads')}</span>
             {badge(key) > 0 && <span className="cnt">{badge(key)}</span>}
           </NavLink>))}
-        <button type="button" className="bn" aria-label="Open full menu" onClick={() => setOpen(true)}><Icon name="menu" /><span className="lbl">Menu</span></button>
+        {urole !== 'employee' && <button type="button" className="bn" aria-label="Open full menu"  onClick={() => setOpen(true)}><Icon name="menu" /><span className="lbl">Menu</span></button>}
       </nav>
 
       <MessageFab who={root === '/admin' ? 'admin' : 'employee'} count={(root === '/admin' ? badges.messages : badges.unread) || 0} />
